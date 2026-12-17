@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+*.apk
+*.keystore
+*.jks
+keystore.properties
+
+# Internal plans, backlog and notes: kept local, never published.
+internal/
