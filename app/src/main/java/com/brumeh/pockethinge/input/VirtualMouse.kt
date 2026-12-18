@@ -29,6 +29,9 @@ object UinputJson {
     fun move(dx: Int, dy: Int) = inject("$EV_REL,$REL_X,$dx,$EV_REL,$REL_Y,$dy")
     fun button(code: Int, down: Boolean) = inject("$EV_KEY,$code,${if (down) 1 else 0}")
     fun wheel(ticks: Int) = inject("$EV_REL,$REL_WHEEL,$ticks")
+
+    /** The command waits before the next line. */
+    fun delay(ms: Int) = """{"id":1,"command":"delay","duration":$ms}"""
 }
 
 /** Whole steps out of a float stream, keeping the rest for the next call (slow fingers still move). */
@@ -74,8 +77,10 @@ class VirtualMouse(private val process: Process) {
         if (sx != 0 || sy != 0) send(UinputJson.move(sx, sy))
     }
 
+    /** Held for a few frames: an emulator that reads the buttons once a frame misses a 1 ms click. */
     fun click(code: Int) {
         send(UinputJson.button(code, true))
+        send(UinputJson.delay(CLICK_MS))
         send(UinputJson.button(code, false))
     }
 
@@ -95,5 +100,6 @@ class VirtualMouse(private val process: Process) {
     companion object {
         /** Its output is not read, so it goes nowhere (a full pipe would stall the process). */
         const val COMMAND = "uinput - >/dev/null 2>&1"
+        const val CLICK_MS = 50
     }
 }

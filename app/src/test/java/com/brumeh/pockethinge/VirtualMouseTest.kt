@@ -26,6 +26,7 @@ class VirtualMouseTest {
         assertEquals("[2,0,5,2,1,-3,0,0,0]", events(UinputJson.move(5, -3)).toString())
         assertEquals("[1,272,1,0,0,0]", events(UinputJson.button(UinputJson.BTN_LEFT, true)).toString())
         assertEquals("[2,8,-2,0,0,0]", events(UinputJson.wheel(-2)).toString())
+        assertEquals("50", obj(UinputJson.delay(50))["duration"].toString())
     }
 
     @Test

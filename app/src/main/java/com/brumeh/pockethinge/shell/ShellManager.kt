@@ -1,7 +1,16 @@
 package com.brumeh.pockethinge.shell
 
 import android.content.Context
+import android.os.SystemClock
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import android.util.Log
+import java.io.File
+import java.io.FileDescriptor
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +37,7 @@ data class BackendsStatus(
  * everything because they survive reboots; Shizuku covers SHELL-level commands when there is no root.
  */
 class ShellManager(context: Context) {
+    private val cacheDir = context.cacheDir
     val xsu = XsuShell(context.cacheDir)
     val root = RootShell()
     val shizuku = ShizukuShell(context.applicationContext)
@@ -67,10 +77,58 @@ class ShellManager(context: Context) {
 
     /** A long-lived SHELL-level [command] with its stdin piped to us; null without a backend. */
     suspend fun spawn(command: String): Process? = when (shellFor(Privilege.SHELL)) {
-        xsu -> runCatching { ProcessBuilder(XsuShell.XSU_PATH, command).start() }.getOrNull()
+        xsu -> xsuSpawn(command)
         root -> runCatching { ProcessBuilder("su", "-c", command).start() }.getOrNull()
         shizuku -> shizuku.spawn(arrayOf("sh", "-c", command))
         else -> null
+    }
+
+    /** xsu does not pass our stdin on, so the command reads a FIFO in our cache instead. */
+    private fun xsuSpawn(command: String): Process? {
+        val fifo = File(cacheDir, "spawn.fifo")
+        return runCatching {
+            fifo.delete()
+            Os.mkfifo(fifo.path, "600".toInt(8))
+            val p = ProcessBuilder(XsuShell.XSU_PATH, "$command < ${fifo.path}").start()
+            val probe = readerOpened(fifo) ?: run {
+                p.destroy()
+                fifo.delete()
+                return null
+            }
+            // A reader is there now, so this blocking open returns at once; the probe stays open
+            // until then, or the command would read end-of-file in between and quit.
+            val out = FileOutputStream(fifo)
+            Os.close(probe)
+            FifoProcess(p, out, fifo)
+        }.getOrNull()
+    }
+
+    /** Waits up to 3 s for the command to open [fifo]; a plain open would block forever if xsu failed. */
+    private fun readerOpened(fifo: File): FileDescriptor? {
+        val until = SystemClock.uptimeMillis() + 3_000
+        while (SystemClock.uptimeMillis() < until) {
+            try {
+                return Os.open(fifo.path, OsConstants.O_WRONLY or OsConstants.O_NONBLOCK, 0)
+            } catch (e: ErrnoException) {
+                if (e.errno != OsConstants.ENXIO) return null
+                Thread.sleep(50)
+            }
+        }
+        return null
+    }
+
+    /** The xsu client, with the FIFO as its stdin; closing it ends the command. */
+    private class FifoProcess(private val p: Process, private val out: OutputStream, private val fifo: File) : Process() {
+        override fun getOutputStream(): OutputStream = out
+        override fun getInputStream(): InputStream = p.inputStream
+        override fun getErrorStream(): InputStream = p.errorStream
+        override fun waitFor(): Int = p.waitFor()
+        override fun exitValue(): Int = p.exitValue()
+        override fun destroy() {
+            runCatching { out.close() }
+            p.destroy()
+            fifo.delete()
+        }
     }
 
     suspend fun exec(
