@@ -31,8 +31,8 @@ permission back.
 - **Screens:** brightness for each screen or the same on both; a light tint over the bottom screen; one screen off;
   what a screenshot captures and how it is saved.
 - **Apps:** the apps you played, the one on top first. Each app's page: Open app, the screen it opens on, and what
-  Hinge sets while it is in front (controller, top brightness, bottom screen off). An emulator's page lists the games
-  played in it.
+  Hinge sets while it is in front (controller, top brightness, bottom screen off), and whether it can use the bottom
+  screen. An emulator's page lists the games played in it.
 - **Guides:** one row per game, the game playing now first, then games in emulators and Android games. Each game's
   page holds its saved guides, guide links, a note, a checklist and your own files, and links to its app's screen
   settings.
@@ -84,8 +84,8 @@ Hinge remembers the value of every system setting it finds before changing it.
 
 ## Bottom panel
 
-Turn it on in Home or Panel. While a game runs on top and the bottom screen shows only AYANEO's launcher, the panel
-sits over the launcher:
+Turn it on in Home or Panel. While a game or app runs on top, the bottom screen is the panel's: it shows over
+whatever is there, AYANEO's launcher, a frontend's second screen or another app:
 
 <p align="center"><img src="media/both-screens-panel.png" width="480" alt="Pocket DS with Raposa do Sol on the top screen and Hinge's bottom panel on the bottom one: 62 FPS with a target of 60, Pocket Nuts' AutoTDP holding, charging, 39 °C, battery 19 %, and tiles for Screenshot, Swap, Controller (Top), Screens, Touchpad and More"></p>
 <p align="center"><sub>Game in the screenshots: Raposa do Sol by tibonev (MIT licence).</sub></p>
@@ -105,11 +105,10 @@ The Pocket Nuts parts (AutoTDP state, Performance) need Pocket Nuts 0.9.8 or lat
 
 <p align="center"><img src="media/both-screens-performance.png" width="480" alt="Pocket DS with Pocket Nuts' full overlay over Raposa do Sol on top, and the panel's Performance tab on the bottom: FPS target 60, Balanced mode, AYANEO fan, Nuts overlay Full"></p>
 
-The panel steps aside when a dual-screen game uses the bottom screen, and while the keyboard or the touchpad is on.
-A dual-screen frontend (RetroHRAI, Cocoon, iisu, ES-DE and its companion) that stays on the bottom screen while its
-game runs on top counts as a launcher: the panel covers it, and it comes back when the panel goes. While the
-frontend itself is on top, the panel stays away, and so it does while Hinge is on top. Each app's page in
-Apps has a "Bottom panel over this app" switch to change that, for these and for any other app.
+It steps aside for an app that can use the bottom screen: dual-screen emulators (melonDS, Azahar and the other
+Citra forks, Lime3DS, Cemu, SeedlessDS), an app set to open on the bottom, and any app you allow with "Can use the bottom
+screen" on its page in Apps. Such an app keeps the bottom while it is on either screen. The panel also steps aside while
+Hinge is on top and while the keyboard or the touchpad is on. When it goes, an app it covered is there again.
 It is never in a screenshot of the bottom screen. With the Hinge helper on, AYANEO's launcher pages can't cover it;
 without the helper they can, when one of them comes to the front.
 

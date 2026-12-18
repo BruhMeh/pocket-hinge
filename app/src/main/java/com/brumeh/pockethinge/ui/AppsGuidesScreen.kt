@@ -202,10 +202,10 @@ private fun AppPage(vm: HomeViewModel, pkg: String) {
             }
             ProfileRows(vm, pkg)
         }
-        SectionCard(stringResource(R.string.panel_over_title)) {
-            SwitchRow(checked = e?.panelOver ?: false, onCheckedChange = { vm.setPanelOver(pkg, it) }) {
-                Text(stringResource(R.string.panel_over_switch), style = MaterialTheme.typography.bodyLarge)
-                Text(stringResource(R.string.panel_over_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        SectionCard(stringResource(R.string.keeps_bottom_title)) {
+            SwitchRow(checked = e?.keepsBottom ?: false, onCheckedChange = { vm.setKeepsBottom(pkg, it) }) {
+                Text(stringResource(R.string.keeps_bottom_switch), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.keeps_bottom_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
         val played = emu.filter { it.pkg == pkg }.sortedByDescending { it.lastSeen }

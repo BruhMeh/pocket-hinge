@@ -36,12 +36,15 @@ class PanelLogicTest {
     }
 
     @Test
-    fun aDualScreenAppOnTheBottomOrTheLauncherOnTopHidesIt() {
-        // An emulator's second window on the bottom without a task of its own (dual-screen games).
-        val dual = PanelLogic.snap(tasks, windows("me.magnum.melondualds" to 2), self)
-        assertTrue(dual.bottomTaken)
+    fun theBottomIsThePanelsExceptForAnAppThatKeepsItOrTheLauncherOnTop() {
+        val dual = com.brumeh.pockethinge.apps.ProfileRules::dualScreen
+        // An emulator's second window on the bottom without a task of its own (dual-screen games): kept.
+        assertTrue(PanelLogic.snap(tasks, windows("me.magnum.melondualds" to 2), self, dual).bottomTaken)
+        // Any other app on the bottom: the panel shows over it, and it is noted as there.
         val bottomTask = tasks.replace("type=home U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}\n    * Task{f37259f", "type=standard A=10153:com.github.stenzek.duckstation U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}\n    * Task{f37259f")
-        assertTrue(PanelLogic.snap(bottomTask, "", self).bottomTaken)
+        assertEquals(Screensnap("com.retroarch.aarch64", bottomTaken = false, bottomApp = true), PanelLogic.snap(bottomTask, "", self, dual))
+        // The user lets it keep the bottom.
+        assertTrue(PanelLogic.snap(bottomTask, "", self) { it == "com.github.stenzek.duckstation" }.bottomTaken)
         val home = PanelLogic.snap(tasks.replace("type=standard A=10159:com.retroarch.aarch64", "type=home A=1000:com.ayaneo.home.launcher"), "", self)
         assertNull(home.topApp)
         assertFalse(PanelLogic.shows(true, true, home, null, false, false))
@@ -62,7 +65,7 @@ class PanelLogicTest {
     }
 
     @Test
-    fun aFrontendLeftOnTheBottomCountsAsALauncherWhileItsGameRunsOnTop() {
+    fun aFrontendOnEitherScreenIsCoveredUnlessItMayKeepTheBottom() {
         // As on the Pocket DS: a game started from RetroHRAI, whose second-screen task stays on the bottom.
         val dump = """
             Display #2 (activities from top to bottom):
@@ -74,22 +77,30 @@ class PanelLogicTest {
                 * Hist  #0: ActivityRecord{1 u0 org.mupen64plusae.v3.fzurita.pro/paulscode.android.mupen64plusae.game.GameActivity} t718}
         """.trimIndent()
         val win = windows("com.retrohrai.launcher/com.retrohrai.launcher.SecondaryDisplayActivity" to 2)
-        val frontends = setOf("com.retrohrai.launcher")
-        assertEquals(Screensnap("org.mupen64plusae.v3.fzurita.pro", bottomTaken = false, frontendBelow = true), PanelLogic.snap(dump, win, self, frontends::contains))
-        // Not a frontend (the switch off): the bottom app is left alone.
-        assertTrue(PanelLogic.snap(dump, win, self) { false }.bottomTaken)
-        // The frontend itself on top: its own bottom view is in use.
+        assertEquals(Screensnap("org.mupen64plusae.v3.fzurita.pro", bottomTaken = false, bottomApp = true), PanelLogic.snap(dump, win, self))
+        // RetroHRAI itself on top, browsing: the panel shows over its bottom view too.
         val browsing = dump.replace("A=10168:org.mupen64plusae.v3.fzurita.pro", "A=10180:com.retrohrai.launcher")
             .replace("org.mupen64plusae.v3.fzurita.pro/paulscode.android.mupen64plusae.game.GameActivity", "com.retrohrai.launcher/.MainActivity")
-        assertTrue(PanelLogic.snap(browsing, win, self, frontends::contains).bottomTaken)
-        // The frontend on top with its bottom view sent behind AYANEO's page: still no panel under it.
-        val hidden = browsing.replace("A=10180:com.retrohrai.launcher.secondary U=0 visible=true", "A=10180:com.retrohrai.launcher.secondary U=0 visible=false")
-        assertTrue(PanelLogic.snap(hidden, "", self, frontends::contains).bottomTaken)
-        // The game gone to home with the frontend's view on the bottom: the panel leaves without calling AYANEO's page over it.
+        assertFalse(PanelLogic.snap(browsing, win, self).bottomTaken)
+        // Let keep the bottom: left alone with a game on top, and while it is on top even with its view sent behind.
+        val keeps = { p: String -> p == "com.retrohrai.launcher" }
+        assertTrue(PanelLogic.snap(dump, win, self, keeps).bottomTaken)
+        val hidden = browsing.replace("com.retrohrai.launcher.secondary U=0 visible=true", "com.retrohrai.launcher.secondary U=0 visible=false")
+        assertTrue(PanelLogic.snap(hidden, "", self, keeps).bottomTaken)
+        // The game gone to home with an app's view on the bottom: the panel leaves without calling AYANEO's page over it.
         val home = dump.replace("type=standard A=10168:org.mupen64plusae.v3.fzurita.pro", "type=home A=1000:com.ayaneo.home.launcher")
-        val gone = PanelLogic.snap(home, win, self, frontends::contains)
-        assertEquals(null, gone.topApp)
+        val gone = PanelLogic.snap(home, win, self)
+        assertNull(gone.topApp)
         assertFalse(PanelLogic.freesBottom(gone, keysShowing = false))
+    }
+
+    @Test
+    fun onlyAnExplicitOffOfTheOldOptInCarriesOver() {
+        val (set, remove) = com.brumeh.pockethinge.apps.GameRules.migrate(
+            mapOf("panel_over.a" to false, "panel_over.b" to true, "rule.a" to "TOP"), "panel_over.", "keeps_bottom.",
+        )
+        assertEquals(mapOf("keeps_bottom.a" to true), set)
+        assertEquals(setOf("panel_over.a", "panel_over.b"), remove.toSet())
     }
 
     @Test

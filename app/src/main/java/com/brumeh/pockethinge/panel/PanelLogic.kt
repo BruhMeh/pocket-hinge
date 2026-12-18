@@ -8,10 +8,10 @@ import com.brumeh.pockethinge.nuts.NutsState
 data class Screensnap(
     /** The app in front on the top screen; null when it is the home launcher. */
     val topApp: String?,
-    /** Something other than AYANEO's launcher owns the bottom: a task or a window of another app. */
+    /** An app that may use the bottom screen is on it (a dual-screen emulator, one the user lets keep it). */
     val bottomTaken: Boolean,
-    /** A dual-screen frontend's view is on the bottom (the panel may cover it, but never sends it away). */
-    val frontendBelow: Boolean = false,
+    /** Any app shows on the bottom: the panel may cover it, but never calls AYANEO's page over it. */
+    val bottomApp: Boolean = false,
 )
 
 /**
@@ -24,7 +24,7 @@ object PanelLogic {
 
     /**
      * The panel shows when the user turned it on and may draw over apps, an app other than the
-     * launcher is in front on top, nothing but AYANEO's launcher has the bottom, the user did not
+     * launcher is in front on top, no app that may keep the bottom is on it, the user did not
      * hide it for this app, and both screens are on.
      */
     fun shows(on: Boolean, overlay: Boolean, snap: Screensnap?, hiddenFor: String?, screenOff: Boolean, keysShowing: Boolean): Boolean =
@@ -35,7 +35,7 @@ object PanelLogic {
      * `dumpsys window windows | grep -E "Window #|mDisplayId=|isVisible="`. [self]: Hinge, whose own
      * windows (this panel, the keys) never count as an app on the bottom.
      */
-    fun snap(tasks: String, windows: String, self: String, frontend: (String) -> Boolean = { false }): Screensnap {
+    fun snap(tasks: String, windows: String, self: String, keeps: (String) -> Boolean = { false }): Screensnap {
         var display = -1
         var top: String? = null
         var topSeen = false
@@ -72,20 +72,18 @@ object PanelLogic {
         }
         // Hinge's own pages on top are no game.
         if (top == self) top = null
-        // A dual-screen frontend left on the bottom while another app (its game) runs on top is a launcher.
-        fun uses(pkg: String) = pkg != self && !(pkg != top && frontend(pkg))
-        val bottomTask = bottom.any(::uses)
-        var frontendBelow = bottom.any { it != self && frontend(it) }
-        // A frontend on top holds both screens, its bottom view shown or not: it is no game to put the panel under.
-        val frontendTop = top?.let(frontend) == true
-        var bottomWindow = false
+        // The bottom belongs to the panel while something runs on top, except for an app that may keep it.
+        val others = bottom.filter { it != self }
+        // An app that keeps the bottom holds it from the top too (a dual-screen emulator's second window comes later).
+        var bottomTaken = others.any(keeps) || top?.let(keeps) == true
+        var bottomApp = others.isNotEmpty()
         var name: String? = null
         var onBottom = false
         fun close() {
             val pkg = name?.substringBefore('/')
-            if (onBottom && pkg != null && '.' in pkg && OWN_BOTTOM.none { pkg == it || pkg.startsWith(it) }) {
-                if (uses(pkg)) bottomWindow = true
-                if (pkg != self && frontend(pkg)) frontendBelow = true
+            if (onBottom && pkg != null && '.' in pkg && pkg != self && OWN_BOTTOM.none { pkg == it || pkg.startsWith(it) }) {
+                bottomApp = true
+                if (keeps(pkg)) bottomTaken = true
             }
         }
         windows.lineSequence().forEach { line ->
@@ -97,7 +95,7 @@ object PanelLogic {
             if (Regex("""mDisplayId=2\b""").containsMatchIn(line)) onBottom = true
             if (line.contains("isVisible=true")) close()
         }
-        return Screensnap(top, bottomTask || bottomWindow || frontendTop, frontendBelow)
+        return Screensnap(top, bottomTaken, bottomApp)
     }
 
     /** The command that prints both dumps, small: filtered on the device. */
@@ -194,9 +192,9 @@ object PanelLogic {
     fun profileFor(profiles: List<NutsProfile>, top: String?): NutsProfile? =
         profiles.firstOrNull { top != null && it.key == top } ?: profiles.firstOrNull { it.key == "" }
 
-    /** The panel left because the top went home and nothing holds the bottom (a frontend's view stays): AYANEO's page must come back. */
+    /** The panel left because the top went home and no app shows on the bottom: AYANEO's page must come back. */
     fun freesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean =
-        snap != null && snap.topApp == null && !snap.bottomTaken && !snap.frontendBelow && !keysShowing
+        snap != null && snap.topApp == null && !snap.bottomTaken && !snap.bottomApp && !keysShowing
 
     /** AYANEO's bottom launcher, its home intent delivered again (no chooser: limited to its package). */
     const val FREE_BOTTOM_COMMAND =

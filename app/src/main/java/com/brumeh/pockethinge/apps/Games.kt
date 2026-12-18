@@ -29,10 +29,13 @@ enum class OpensOn(val display: Int) { TOP(Placement.TOP), BOTTOM(Placement.BOTT
 object GameRules {
     /** Apps that never go in the Games list: Hinge, AYANEO's own, the system's. */
     /**
-     * Dual-screen frontends: they keep a view on the bottom screen while the game they started runs on top, so
-     * the bottom panel may cover them by default (each app's page can change it).
+     * 0.9.1's "Bottom panel over this app" choices ([old] key prefix) as "Can use the bottom screen" ([new]): only an
+     * explicit off (the app kept the bottom) carries over; an on is the default now. Returns what to set and remove.
      */
-    val FRONTENDS = setOf("com.retrohrai.launcher", "rip.moth.cocoonshell", "com.iisulauncher", "com.esde.companion", "org.es_de.frontend")
+    fun migrate(saved: Map<String, *>, old: String, new: String): Pair<Map<String, Boolean>, List<String>> {
+        val keys = saved.keys.filter { it.startsWith(old) }
+        return keys.filter { saved[it] == false }.associate { new + it.removePrefix(old) to true } to keys
+    }
 
     fun listed(pkg: String, self: String) =
         pkg != self && !pkg.startsWith("com.ayaneo.") && !pkg.startsWith("com.android.") && pkg != "android"
@@ -79,9 +82,14 @@ object GameRules {
  */
 class Games(private val context: Context, private val shell: ShellManager, private val placement: AppPlacement) {
     private val prefs = context.getSharedPreferences("games", Context.MODE_PRIVATE)
+
+    init {
+        val (set, remove) = GameRules.migrate(prefs.all, PANEL_OVER, KEEPS_BOTTOM)
+        if (remove.isNotEmpty()) prefs.edit { set.forEach { (k, v) -> putBoolean(k, v) }; remove.forEach { remove(it) } }
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    data class Entry(val pkg: String, val lastSeen: Long, val rule: OpensOn?, val panelOver: Boolean = false)
+    data class Entry(val pkg: String, val lastSeen: Long, val rule: OpensOn?, val keepsBottom: Boolean = false)
 
     private val _list = MutableStateFlow(read())
     /** Most recently seen first. */
@@ -90,7 +98,7 @@ class Games(private val context: Context, private val shell: ShellManager, priva
     private fun read(): List<Entry> {
         val seen = runCatching { JSONObject(prefs.getString(SEEN, "{}")!!) }.getOrDefault(JSONObject())
         return seen.keys().asSequence().map { p ->
-            Entry(p, seen.getLong(p), prefs.getString(RULE + p, null)?.let { r -> OpensOn.entries.firstOrNull { it.name == r } }, panelOver(p))
+            Entry(p, seen.getLong(p), prefs.getString(RULE + p, null)?.let { r -> OpensOn.entries.firstOrNull { it.name == r } }, keepsBottom(p))
         }.sortedByDescending { it.lastSeen }.toList()
     }
 
@@ -101,11 +109,15 @@ class Games(private val context: Context, private val shell: ShellManager, priva
         _list.value = read()
     }
 
-    /** The bottom panel may cover [pkg] on the bottom screen while another app is on top. */
-    fun panelOver(pkg: String) = prefs.getBoolean(PANEL_OVER + pkg, pkg in GameRules.FRONTENDS)
+    /**
+     * [pkg] may keep the bottom screen: the bottom panel, which otherwise shows over whatever is there while an app
+     * runs on top, leaves it alone. By default dual-screen emulators and apps set to open on the bottom.
+     */
+    fun keepsBottom(pkg: String) =
+        prefs.getBoolean(KEEPS_BOTTOM + pkg, ProfileRules.dualScreen(pkg) || rule(pkg) == OpensOn.BOTTOM)
 
-    fun setPanelOver(pkg: String, on: Boolean) {
-        prefs.edit { putBoolean(PANEL_OVER + pkg, on) }
+    fun setKeepsBottom(pkg: String, on: Boolean) {
+        prefs.edit { putBoolean(KEEPS_BOTTOM + pkg, on) }
         _list.value = read()
     }
 
@@ -162,6 +174,9 @@ class Games(private val context: Context, private val shell: ShellManager, priva
     private companion object {
         const val SEEN = "seen"
         const val RULE = "rule."
+        const val KEEPS_BOTTOM = "keeps_bottom."
+
+        /** 0.9.1's opt-in "Bottom panel over this app": only an explicit off (the app kept the bottom) carries over. */
         const val PANEL_OVER = "panel_over."
     }
 }
