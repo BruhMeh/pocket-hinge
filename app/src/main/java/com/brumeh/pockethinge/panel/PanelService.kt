@@ -331,7 +331,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     /** The Guide tab's game and its notes, read again (notes change on the top screen). */
     private fun refreshGuide() {
-        val key = PanelLogic.guideKey(topApp, app.companion.current.value, picked)
+        // Hinge, home or AYANEO's launcher on top is no game: the tab offers the list instead.
+        val key = PanelLogic.guideKey(topApp?.takeIf { app.games.counts(it) }, app.companion.current.value, picked)
         val name = when {
             key == null -> ""
             key.startsWith(com.brumeh.pockethinge.companion.Companion.APP) -> app.placement.label(key.removePrefix(com.brumeh.pockethinge.companion.Companion.APP))

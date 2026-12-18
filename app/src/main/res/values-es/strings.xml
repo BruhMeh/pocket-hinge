@@ -28,8 +28,9 @@
     <string name="grant_shizuku">Conceder permiso a Shizuku</string>
     <string name="access_guide">Configurar el acceso paso a paso</string>
     <string name="access_full">Todas las funciones disponibles.</string>
-    <string name="access_shell">La mayoría de las funciones están disponibles. El brillo de la pantalla inferior y el bloqueo táctil necesitan root.</string>
+    <string name="access_shell">La mayoría de las funciones están disponibles. El brillo de la pantalla inferior necesita root, y el bloqueo táctil solo funciona del todo con root.</string>
     <string name="access_none">Sin acceso: instala e inicia Shizuku para continuar.</string>
+    <string name="access_grant">Todavía sin acceso: permite Pocket Hinge en Shizuku para continuar.</string>
     <string name="shizuku_install">Instalar Shizuku</string>
     <string name="shizuku_install_desc">Shizuku da a esta app acceso al sistema sin root. Se descarga de la versión oficial en GitHub y se comprueba la firma de su desarrollador antes de instalarlo.</string>
     <string name="shizuku_downloading">Descargando Shizuku… %1$d%%</string>
@@ -250,7 +251,7 @@
     <string name="opens_bottom">Abajo</string>
     <string name="opens_unset">Sin regla</string>
     <string name="games_open">Abrir app</string>
-    <string name="games_reopen_note">Solo se abre en su pantalla cuando la inicias con Abrir aquí: no puede moverse mientras está abierta.</string>
+    <string name="games_reopen_note">Solo se abre en su pantalla cuando la inicias con Abrir app: no puede moverse mientras está abierta.</string>
     <string name="helper_title">Ayudante de Hinge</string>
     <string name="helper_unlocks">Recuerda la pantalla de cada app y ve qué juego está delante.</string>
     <string name="helper_on">activo</string>
@@ -270,7 +271,7 @@
     <string name="ob_extras_title">Qué desbloquea cada permiso</string>
     <string name="ob_extras_lead">Todo opcional: lo que omitas queda apagado, con el motivo al lado. Puedes cambiar cada uno más tarde en Ajustes.</string>
     <string name="nav_screens">Pantallas</string>
-    <string name="act_screenshot">Capturar ambas</string>
+    <string name="act_screenshot">Captura de pantalla</string>
     <string name="shot_title">Capturas de pantalla</string>
     <string name="shot_what">Qué incluye la captura</string>
     <string name="shot_auto">Auto</string>
@@ -347,6 +348,13 @@
     <string name="kbd_key_symbols">\?123</string>
     <string name="kbd_key_accents">áé</string>
     <string name="kbd_key_space">espacio</string>
+    <string name="kbd_name_shift">Mayúscula</string>
+    <string name="kbd_name_delete">Borrar</string>
+    <string name="kbd_name_enter">Intro</string>
+    <string name="kbd_name_hide">Ocultar teclado</string>
+    <string name="kbd_name_letters">Letras</string>
+    <string name="kbd_name_symbols">Símbolos</string>
+    <string name="kbd_name_accents">Letras con acento</string>
     <string name="kbd_keeps_nothing">El teclado de Hinge no guarda nada de lo que escribes, ni contraseñas: sin historial, sin sugerencias, nada enviado a ningún sitio.</string>
     <string name="panel_switch">Panel abajo mientras juegas</string>
     <string name="panel_switch_desc">Sobre el launcher de AYANEO, nunca le quita el mando al juego</string>
@@ -380,7 +388,8 @@
     <string name="glance_nuts_idle">Pocket Nuts no está midiendo</string>
     <string name="glance_nuts_missing">Instala Pocket Nuts para el AutoTDP</string>
     <string name="glance_nuts_update">Actualiza Pocket Nuts para conectar</string>
-    <string name="glance_a11y">%1$s FPS, objetivo %2$d, AutoTDP %3$s</string>
+    <string name="glance_a11y_fps">%1$s FPS</string>
+    <string name="glance_a11y_target">objetivo %1$d</string>
     <string name="glance_power">Potencia</string>
     <string name="glance_charging">Cargando</string>
     <string name="glance_cpu">CPU</string>
@@ -448,7 +457,8 @@
     <string name="auto_err_swap">no hecho: cambiar cerraría %1$s</string>
     <string name="tile_touchpad">Touchpad</string>
     <string name="pad_hint">Un dedo mueve el puntero en la pantalla de arriba · toca para hacer clic · dos dedos desplazan</string>
-    <string name="pad_hint_mouse">Un dedo mueve el puntero en la pantalla de arriba · toca para hacer clic · toque con dos dedos para clic derecho · dos dedos desplazan</string>
+    <string name="pad_hint_mouse">Un dedo mueve el puntero en la pantalla de arriba · toca para hacer clic
+Toque con dos dedos para clic derecho · dos dedos desplazan</string>
     <string name="tp_title">Touchpad</string>
     <string name="tp_desc">La pantalla de abajo mueve un puntero en la de arriba: un dedo lo mueve, un toque hace clic, dos dedos desplazan. El juego conserva el mando. Listo, en la pantalla de abajo, lo termina.</string>
     <string name="tp_mouse_needs_shell">Los juegos que usan ratón (juegos de DOS, por ejemplo) necesitan Shizuku o root: entonces el panel funciona como un ratón de verdad.</string>

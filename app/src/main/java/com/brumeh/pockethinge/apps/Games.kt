@@ -216,7 +216,10 @@ class HingeHelper : AccessibilityService() {
         if (!isActivity(pkg, event.className?.toString())) return
         val app = application as PocketHingeApp
         app.games.onFront(pkg, event.displayId)
-        if (event.displayId == Placement.TOP && app.games.counts(pkg)) app.companion.onFront(pkg)
+        if (event.displayId == Placement.TOP) {
+            // Home or AYANEO's launcher on top: the game that was in front is gone (Hinge itself keeps it).
+            if (app.games.counts(pkg)) app.companion.onFront(pkg) else if (pkg != packageName) app.companion.onLeft()
+        }
         if (event.displayId == Placement.TOP) app.profiles.onFront(pkg)
     }
 

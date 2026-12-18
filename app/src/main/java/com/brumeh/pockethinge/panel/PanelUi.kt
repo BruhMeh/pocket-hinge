@@ -1,5 +1,6 @@
 package com.brumeh.pockethinge.panel
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.heightIn
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
@@ -202,7 +203,12 @@ private fun Header(s: PanelState, lo: Color, compact: Boolean = false) {
 @Composable
 private fun Live(s: PanelState, hi: Color, lo: Color) {
     val wordText = wordText(s.word)
-    val a11y = stringResource(R.string.glance_a11y, s.fps, s.target ?: 0, wordText ?: "")
+    // "AutoTDP off" already names AutoTDP; no target is said rather than read as "target 0".
+    val a11y = listOfNotNull(
+        stringResource(R.string.glance_a11y_fps, s.fps),
+        s.target?.takeIf { it > 0 }?.let { stringResource(R.string.glance_a11y_target, it) },
+        wordText?.takeIf { it.isNotBlank() }?.let { if (it.contains("AutoTDP")) it else "AutoTDP $it" },
+    ).joinToString(", ")
     Row(
         Modifier.fillMaxWidth().padding(start = Side, end = Side, top = 56.dp)
             // One node for TalkBack, not a live region: a word that changes every few seconds must not interrupt.
@@ -398,7 +404,8 @@ private fun Tabs(s: PanelState, a: PanelActions) {
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.Seg(icon: ImageVector, word: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(12.dp)).background(if (selected) Pressed else Color.Transparent).clickable(onClick = onClick),
+        Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(12.dp)).background(if (selected) Pressed else Color.Transparent)
+            .selectable(selected, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -477,7 +484,8 @@ private fun PerfRow(label: String, values: List<String>, selected: String?, name
             val on = v == selected
             Row(
                 Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Pressed else Tile)
-                    .border(1.dp, Edge, RoundedCornerShape(16.dp)).clickable { onPick(v) },
+                    .border(1.dp, Edge, RoundedCornerShape(16.dp))
+                    .selectable(on, role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(v) },
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (on) Icon(Icons.Rounded.Check, null, tint = TouchHi, modifier = Modifier.size(18.dp).padding(end = 2.dp))
@@ -850,7 +858,8 @@ private fun SheetSlider(label: String, pct: Int?, enabled: Boolean, onChange: (I
         steps = 19,
         enabled = enabled && pct != null,
         colors = SliderDefaults.colors(thumbColor = Mark, activeTrackColor = Mark, inactiveTrackColor = Pressed),
-        modifier = Modifier.fillMaxWidth().height(56.dp).systemGestureExclusion(),
+        // TalkBack names it, not only its value: the label above is a separate text.
+        modifier = Modifier.fillMaxWidth().height(56.dp).systemGestureExclusion().semantics { contentDescription = label },
     )
 }
 

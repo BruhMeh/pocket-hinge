@@ -1,5 +1,7 @@
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -171,7 +173,8 @@ private fun PctSlider(label: String, pct: Int?, enabled: Boolean, onChange: (Int
         // The ring is drawn outside the slider: the padding keeps it off the label above.
         // 8 + the column's 8: the label and what follows sit 16 dp off the ring.
         modifier = Modifier.padding(vertical = 8.dp).fillMaxWidth().heightIn(min = ControlHeight).focusRing(24)
-            .dpadSlider(v, 0f..100f, 5f) { onChange(it.toInt().coerceAtLeast(1)) },
+            .dpadSlider(v, 0f..100f, 5f) { onChange(it.toInt().coerceAtLeast(1)) }
+            .semantics { contentDescription = label },
     )
 }
 

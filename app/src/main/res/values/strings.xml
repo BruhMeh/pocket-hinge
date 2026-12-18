@@ -34,8 +34,9 @@
     <string name="grant_shizuku">Grant Shizuku permission</string>
     <string name="access_guide">Set up access step by step</string>
     <string name="access_full">All features available.</string>
-    <string name="access_shell">Most features are available. Bottom screen brightness and touch lock need root.</string>
+    <string name="access_shell">Most features are available. Bottom screen brightness needs root, and the touch lock works fully only with root.</string>
     <string name="access_none">No access: install and start Shizuku to continue.</string>
+    <string name="access_grant">No access yet: allow Pocket Hinge in Shizuku to continue.</string>
     <string name="shizuku_install">Install Shizuku</string>
     <string name="shizuku_install_desc">Shizuku gives this app system access without root. It is downloaded from the official GitHub release and checked against its developer\'s signature before installing.</string>
     <string name="shizuku_downloading">Downloading Shizuku… %1$d%%</string>
@@ -267,7 +268,7 @@
     <string name="opens_bottom">Bottom</string>
     <string name="opens_unset">Not set</string>
     <string name="games_open">Open app</string>
-    <string name="games_reopen_note">Opens on its screen only when started with Open here: it can\'t move while it runs.</string>
+    <string name="games_reopen_note">Opens on its screen only when started with Open app: it can\'t move while it runs.</string>
     <string name="helper_title">Hinge helper</string>
     <string name="helper_unlocks">Remembers each app\'s screen and sees which game is in front.</string>
     <string name="helper_on">on</string>
@@ -287,7 +288,7 @@
     <string name="ob_extras_title">What each permission unlocks</string>
     <string name="ob_extras_lead">All optional: what you skip stays off, with the reason next to it. You can change each one later in Settings.</string>
     <string name="nav_screens">Screens</string>
-    <string name="act_screenshot">Screenshot both</string>
+    <string name="act_screenshot">Screenshot</string>
     <string name="shot_title">Screenshots</string>
     <string name="shot_what">What Screenshot captures</string>
     <string name="shot_auto">Auto</string>
@@ -364,6 +365,13 @@
     <string name="kbd_key_symbols">\?123</string>
     <string name="kbd_key_accents">áé</string>
     <string name="kbd_key_space">space</string>
+    <string name="kbd_name_shift">Shift</string>
+    <string name="kbd_name_delete">Delete</string>
+    <string name="kbd_name_enter">Enter</string>
+    <string name="kbd_name_hide">Hide keyboard</string>
+    <string name="kbd_name_letters">Letters</string>
+    <string name="kbd_name_symbols">Symbols</string>
+    <string name="kbd_name_accents">Accented letters</string>
     <string name="kbd_keeps_nothing">Hinge keyboard keeps nothing you type, passwords included: no history, no suggestions, nothing sent anywhere.</string>
     <string name="panel_switch">Bottom panel while playing</string>
     <string name="panel_switch_desc">Over AYANEO\'s launcher, never takes the pad from the game</string>
@@ -397,7 +405,8 @@
     <string name="glance_nuts_idle">Pocket Nuts isn\'t measuring</string>
     <string name="glance_nuts_missing">Install Pocket Nuts for AutoTDP</string>
     <string name="glance_nuts_update">Update Pocket Nuts to connect</string>
-    <string name="glance_a11y">%1$s FPS, target %2$d, AutoTDP %3$s</string>
+    <string name="glance_a11y_fps">%1$s FPS</string>
+    <string name="glance_a11y_target">target %1$d</string>
     <string name="glance_power">Power</string>
     <string name="glance_charging">Charging</string>
     <string name="glance_cpu">CPU</string>
@@ -465,7 +474,8 @@
     <string name="auto_err_swap">not done: swap would close %1$s</string>
     <string name="tile_touchpad">Touchpad</string>
     <string name="pad_hint">One finger moves the pointer on the top screen · tap to click · two fingers scroll</string>
-    <string name="pad_hint_mouse">One finger moves the pointer on the top screen · tap to click · two-finger tap for right click · two fingers scroll</string>
+    <string name="pad_hint_mouse">One finger moves the pointer on the top screen · tap to click
+Two-finger tap for right click · two fingers scroll</string>
     <string name="tp_title">Touchpad</string>
     <string name="tp_desc">The bottom screen moves a pointer on the top one: one finger moves it, a tap clicks, two fingers scroll. The game keeps the pad. Done, on the bottom screen, ends it.</string>
     <string name="tp_mouse_needs_shell">Games that use a mouse (DOS games, for example) need Shizuku or root: then the pad works as a real mouse.</string>

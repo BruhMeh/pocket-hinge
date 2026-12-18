@@ -95,7 +95,7 @@ fun HomeScreen(vm: HomeViewModel, onSetup: () -> Unit) {
         UpdateCard(update, onInstall = vm::installUpdate)
         if (state.backends.checked && !state.backends.hasShell) {
             SectionCard(stringResource(R.string.section_access)) {
-                Muted(stringResource(R.string.access_none))
+                Muted(stringResource(if (state.backends.shizuku == com.brumeh.pockethinge.shell.ShizukuState.NO_PERMISSION) R.string.access_grant else R.string.access_none))
                 Button(modifier = Modifier.control(), onClick = onSetup) { Text(stringResource(R.string.access_guide)) }
             }
         }
@@ -330,6 +330,8 @@ private fun BackendsCard(
         val summary = when {
             b.hasRoot -> R.string.access_full
             b.hasShell -> R.string.access_shell
+            // Shizuku runs and only Hinge's permission is missing: say that, not "install".
+            b.shizuku == com.brumeh.pockethinge.shell.ShizukuState.NO_PERMISSION -> R.string.access_grant
             else -> R.string.access_none
         }
         Text(stringResource(summary), color = MaterialTheme.colorScheme.onSurfaceVariant)

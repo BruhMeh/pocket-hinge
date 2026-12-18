@@ -145,8 +145,10 @@ class HingeIme : InputMethodService() {
             addState(intArrayOf(android.R.attr.state_pressed), shape(R.color.kbd_key_pressed))
             addState(intArrayOf(), shape(if (key == Key.Shift && shift) R.color.kbd_key_pressed else normal))
         }
-        contentDescription = label(key)
-        if (key == Key.Back) setOnTouchListener(::repeatBack) else setOnClickListener { press(key) }
+        contentDescription = keyName(c, key) ?: label(key)
+        // Delete repeats while held (its touch listener); the click is for TalkBack and switch access.
+        setOnClickListener { press(key) }
+        if (key == Key.Back) setOnTouchListener(::repeatBack)
     }
 
     private fun label(key: Key): String = when (key) {

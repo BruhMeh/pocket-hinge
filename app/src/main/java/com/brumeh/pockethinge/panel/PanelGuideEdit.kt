@@ -244,6 +244,7 @@ internal fun PanelKeys(text: String, address: Boolean = false, onText: (String) 
 @Composable
 private fun KeyButton(key: Key, keys: PanelEdit.KeyState, modifier: Modifier, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
+    val name = com.brumeh.pockethinge.keyboard.keyName(LocalContext.current, key)
     val pressed by source.collectIsPressedAsState()
     val label = when (key) {
         is Key.Text -> Keys.typed(key.s, keys.shift && keys.layer != KbLayer.SYMBOLS)
@@ -267,7 +268,7 @@ private fun KeyButton(key: Key, keys: PanelEdit.KeyState, modifier: Modifier, on
     }
     Box(
         modifier.padding(3.dp).height(56.dp).clip(RoundedCornerShape(8.dp)).background(colorResource(fill))
-            .clickable(interactionSource = source, indication = null, onClick = onClick).semantics { contentDescription = label },
+            .clickable(interactionSource = source, indication = null, onClick = onClick).semantics { contentDescription = name ?: label },
         contentAlignment = Alignment.Center,
     ) { Text(label, color = colorResource(R.color.kbd_text), fontSize = if (key is Key.Text) 22.sp else 16.sp) }
 }

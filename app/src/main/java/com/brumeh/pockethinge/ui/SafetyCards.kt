@@ -114,20 +114,20 @@ fun SafetyCard(vm: HomeViewModel) {
  * with its label.
  */
 @Composable
-fun SwitchRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, label: @Composable ColumnScope.() -> Unit) {
+fun SwitchRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, label: @Composable ColumnScope.() -> Unit) {
     Row(
         modifier
             .rowFocus()
             .fillMaxWidth()
             .heightIn(min = ControlHeight)
             .clip(RoundedCornerShape(8.dp))
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), content = label)
         Spacer(Modifier.width(12.dp))
         Box(Modifier.size(52.dp, 32.dp), contentAlignment = Alignment.Center) {
-            Switch(checked = checked, onCheckedChange = null)
+            Switch(checked = checked, onCheckedChange = null, enabled = enabled)
         }
     }
 }

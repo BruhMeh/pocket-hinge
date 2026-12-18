@@ -106,6 +106,12 @@ class Companion(private val context: Context, private val shell: ShellManager) {
         scope.launch { refresh() }
     }
 
+    /** Something that isn't a game (home, the launcher) is in front: nothing is playing now. */
+    fun onLeft() {
+        front = null
+        _current.value = null
+    }
+
     /**
      * Looks again for the game the app in front runs (an emulator can load another one any time).
      * [top]: the app another part of Hinge sees on top, for when the helper's event was missed.

@@ -34,8 +34,10 @@ class AppPlacement(private val context: Context, private val shell: ShellManager
         return Placement.parse(r.output).entries.firstNotNullOfOrNull { (d, tasks) -> tasks.firstOrNull { it.pkg == pkg }?.let { it to d } }
     }
 
+    /** The app's name; a debug build says so, as it shares its name with the release one. */
     fun label(pkg: String): String =
-        runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+        runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg) +
+            if (pkg.endsWith(".debug")) " (debug)" else ""
 
     /** True when every move and reopen took. */
     suspend fun swap(plan: SwapPlan): Boolean {
