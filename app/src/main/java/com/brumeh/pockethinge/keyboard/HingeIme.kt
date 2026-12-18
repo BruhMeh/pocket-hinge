@@ -39,6 +39,7 @@ class HingeIme : InputMethodService() {
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(langListener)
     }
 
@@ -61,6 +62,7 @@ class HingeIme : InputMethodService() {
     override fun onDestroy() {
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(langListener)
         hideKeys()
+        if (instance === this) instance = null
         super.onDestroy()
     }
 
@@ -231,6 +233,12 @@ class HingeIme : InputMethodService() {
     companion object {
         /** The keys are on the bottom screen now: the bottom panel steps aside meanwhile. */
         val showing = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+        /** The running keyboard, while Android has it bound. */
+        @Volatile private var instance: HingeIme? = null
+
+        /** The keys on the bottom now, for the field the top app has (the panel's Keyboard tile); false when Hinge's keyboard is not running. */
+        fun showNow(): Boolean = instance?.run { showKeys(); window != null } ?: false
         const val PREFS = "keyboard"
         const val KEY_LANG = "lang"
         private const val BOTTOM = 2
