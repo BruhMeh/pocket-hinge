@@ -250,6 +250,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun saveNotes(key: String, n: com.brumeh.pockethinge.companion.GameNotes) = deps.companion.save(key, n)
     fun refreshGame() { viewModelScope.launch { deps.companion.refresh() } }
     fun canFindGames() = deps.shell.status.value.hasShell
+    val gameGrants = deps.companion.grants
+    fun grantSource(src: com.brumeh.pockethinge.companion.Source, tree: android.net.Uri) = deps.companion.grant(src, tree)
+    fun sourceFound(src: com.brumeh.pockethinge.companion.Source) = deps.companion.found(src)
 
     fun setOpensOn(pkg: String, rule: OpensOn?) = deps.games.setRule(pkg, rule)
 

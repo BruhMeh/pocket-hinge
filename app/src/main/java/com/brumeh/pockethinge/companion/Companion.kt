@@ -1,6 +1,9 @@
 package com.brumeh.pockethinge.companion
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.core.content.edit
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
@@ -14,8 +17,20 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** A game an emulator ran: [key] is "rom:<file name>". */
-data class EmuGame(val key: String, val name: String, val pkg: String, val lastSeen: Long)
+/** A game an emulator ran: [key] is "rom:<file name>", the only thing kept from any log. */
+data class EmuGame(val key: String, val pkg: String, val lastSeen: Long) {
+    val name get() = GameDetect.nameOf(key.removePrefix(Companion.ROM))
+}
+
+/**
+ * A file that names the game started, for reading without the shell through a folder the user
+ * granted: [bytes] from its end (logs) or its start (RetroArch's history lists the newest first).
+ */
+enum class Source(val section: String, val file: String, val fromEnd: Boolean, val bytes: Int) {
+    ESDE("ESDE", "logs/es_log.txt", true, 16_384),
+    COCOON("COCOON", "launch_debug.log", true, 6_000),
+    RETROARCH("RA", "playlists/builtin/content_history.lpl", false, 1_500),
+}
 
 data class Link(val title: String, val url: String)
 data class Check(val text: String, val done: Boolean)
@@ -30,7 +45,7 @@ data class GameNotes(val links: List<Link> = emptyList(), val text: String = "",
  * inside an emulator is found from front-end logs and the emulator's history (shell), or the ROM it
  * holds open (root), and keyed by its file name so every source agrees.
  */
-class Companion(context: Context, private val shell: ShellManager) {
+class Companion(private val context: Context, private val shell: ShellManager) {
     private val prefs = context.getSharedPreferences("companion", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -45,6 +60,10 @@ class Companion(context: Context, private val shell: ShellManager) {
     private val _edits = MutableStateFlow(0)
     /** Bumps on every change to anyone's notes, so open views re-read. */
     val edits: StateFlow<Int> = _edits.asStateFlow()
+
+    private val _grants = MutableStateFlow(readGrants())
+    /** Without the shell: the folder the user granted for each source. */
+    val grants: StateFlow<Map<Source, Uri>> = _grants.asStateFlow()
 
     private var front: String? = null
     private var frontAt = 0L
@@ -65,19 +84,19 @@ class Companion(context: Context, private val shell: ShellManager) {
     suspend fun refresh() {
         val pkg = front ?: return
         // A process the helper started may not have looked for its shell yet.
-        if (!shell.status.value.hasShell && !shell.refresh().hasShell) return
+        val hasShell = shell.status.value.hasShell || runCatching { shell.refresh().hasShell }.getOrDefault(false)
         val p = shell.readPrivilege
-        val out = runCatching { shell.exec(p, GameDetect.READ_COMMAND).output }.getOrDefault("")
+        val out = if (hasShell) runCatching { shell.exec(p, GameDetect.READ_COMMAND).output }.getOrDefault("") else readGranted()
         // Someone else's file format: a surprise in it must not take the app down.
         var launch = GameDetect.pick(pkg, frontAt, runCatching { GameDetect.parseAll(out) }.getOrDefault(emptyList()), kept[pkg])
-        if (p == Privilege.ROOT) {
+        if (hasShell && p == Privilege.ROOT) {
             val pid = runCatching { shell.exec(p, "pidof $pkg").output.trim().split(' ').first().toInt() }.getOrNull()
             val rom = pid?.let { runCatching { GameDetect.openRom(shell.exec(p, GameDetect.fdCommand(it)).output) }.getOrNull() }
             if (rom != null && rom != launch?.rom) launch = Launch(GameDetect.nameOf(rom), pkg, rom, System.currentTimeMillis())
         }
         if (front != pkg || launch == null) return
         kept[pkg] = launch
-        val g = EmuGame(ROM + launch.key, launch.name, pkg, System.currentTimeMillis())
+        val g = EmuGame(ROM + launch.key, pkg, System.currentTimeMillis())
         saveGame(g)
         _current.value = g
     }
@@ -104,7 +123,7 @@ class Companion(context: Context, private val shell: ShellManager) {
 
     private fun saveGame(g: EmuGame) {
         val all = runCatching { JSONObject(prefs.getString(GAMES, "{}")!!) }.getOrDefault(JSONObject())
-        all.put(g.key, JSONObject().put("name", g.name).put("pkg", g.pkg).put("seen", g.lastSeen))
+        all.put(g.key, JSONObject().put("pkg", g.pkg).put("seen", g.lastSeen))
         prefs.edit { putString(GAMES, all.toString()) }
         _games.value = readGames()
     }
@@ -112,8 +131,50 @@ class Companion(context: Context, private val shell: ShellManager) {
     private fun readGames(): List<EmuGame> {
         val all = runCatching { JSONObject(prefs.getString(GAMES, "{}")!!) }.getOrDefault(JSONObject())
         return all.keys().asSequence().map { k ->
-            all.getJSONObject(k).let { EmuGame(k, it.optString("name"), it.optString("pkg"), it.optLong("seen")) }
+            all.getJSONObject(k).let { EmuGame(k, it.optString("pkg"), it.optLong("seen")) }
         }.sortedByDescending { it.lastSeen }.toList()
+    }
+
+    /** The user picked [tree] for [s]: kept across restarts, the folder picked before let go. */
+    fun grant(s: Source, tree: Uri) {
+        val r = context.contentResolver
+        runCatching { r.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        _grants.value[s]?.takeIf { it != tree }?.let { old -> runCatching { r.releasePersistableUriPermission(old, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
+        prefs.edit { putString(GRANT + s.name, tree.toString()) }
+        _grants.value = readGrants()
+    }
+
+    /** Whether the granted folder for [s] holds its file (the user may have picked another folder). */
+    fun found(s: Source) = read(s) != null
+
+    private fun readGrants() = Source.entries.mapNotNull { s -> prefs.getString(GRANT + s.name, null)?.let { s to Uri.parse(it) } }.toMap()
+
+    /** The file of [s] in its granted folder: only the part that names the latest launch. */
+    private fun read(s: Source): String? = runCatching {
+        val tree = _grants.value[s] ?: return null
+        val doc = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree) + "/" + s.file)
+        context.contentResolver.openFileDescriptor(doc, "r")!!.use { pfd ->
+            java.io.FileInputStream(pfd.fileDescriptor).use { ins ->
+                if (s.fromEnd && pfd.statSize > s.bytes) ins.channel.position(pfd.statSize - s.bytes)
+                val buf = ByteArray(s.bytes)
+                var n = 0
+                while (n < buf.size) { val r = ins.read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                val text = String(buf, 0, n)
+                if (s != Source.RETROARCH) return@use text
+                val at = context.contentResolver.query(doc, arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)
+                    ?.use { c -> if (c.moveToFirst()) c.getLong(0) / 1000 else 0 } ?: 0
+                "$at\n$text"
+            }
+        }
+    }.getOrNull()
+
+    /** The same sections as the shell's read, from the granted folders. */
+    private fun readGranted() = buildString {
+        for (s in _grants.value.keys) {
+            val text = read(s) ?: continue
+            // RetroArch's text starts with its change time, which goes on the section line.
+            append("@@").append(s.section).append(if (s == Source.RETROARCH) " " else "\n").append(text).append('\n')
+        }
     }
 
     companion object {
@@ -121,6 +182,7 @@ class Companion(context: Context, private val shell: ShellManager) {
         const val APP = "app:"
         private const val GAMES = "games"
         private const val NOTES = "n."
+        private const val GRANT = "grant."
 
         /** A search on GameFAQs for [name]: a link the user keeps, nothing fetched or stored by us. */
         fun gameFaqsSearch(name: String) = Link(

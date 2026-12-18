@@ -442,5 +442,10 @@
     <string name="comp_apps_title">Apps</string>
     <string name="comp_in">En %1$s</string>
     <string name="comp_in_now">En %1$s · jugando ahora</string>
-    <string name="comp_needs_shell">Los juegos dentro de emuladores aparecen aquí con Shizuku o root: Hinge lee los registros de inicio de ES-DE y Cocoon y el historial de RetroArch.</string>
+    <string name="comp_find_title">Encontrar juegos en emuladores</string>
+    <string name="comp_find_why">Sin Shizuku ni root, Hinge necesita tu permiso para leer un archivo en cada carpeta de abajo, para saber qué juego abriste. Lee solo el inicio más reciente, guarda solo el nombre del archivo del juego y nada sale de este dispositivo.</string>
+    <string name="comp_src_pick">Elegir la carpeta de %1$s</string>
+    <string name="comp_src_change">Elegir otra carpeta de %1$s</string>
+    <string name="comp_src_ok">Permitido: lee %1$s</string>
+    <string name="comp_src_missing">No hay %1$s en esa carpeta: elige la correcta</string>
 </resources>

@@ -44,7 +44,7 @@ fun GamesScreen(vm: HomeViewModel) {
         val helperOn = remember(tick) { vm.helperOn() }
         if (!helperOn) SectionCard(stringResource(R.string.helper_title)) { HelperRow(vm, onChanged = { tick++ }) }
         if (emu.isNotEmpty()) Label(stringResource(R.string.comp_emu_title))
-        else if (remember(tick) { !vm.canFindGames() }) Desc(stringResource(R.string.comp_needs_shell))
+        if (remember(tick) { !vm.canFindGames() }) SectionCard(stringResource(R.string.comp_find_title)) { SourceRows(vm) }
         emu.forEach { g ->
             SectionCard(g.name) {
                 val emulator = remember(g.pkg) { vm.gameLabel(g.pkg) }
@@ -182,3 +182,33 @@ private fun Label(text: String) = Text(text, style = MaterialTheme.typography.ti
 @Composable
 private fun Desc(text: String) =
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+
+/**
+ * Without Shizuku or root: one folder grant per source, asked here with the reason. Each row says
+ * whether its file is there, since the picker lets the user choose any folder.
+ */
+@Composable
+private fun SourceRows(vm: HomeViewModel) {
+    val grants by vm.gameGrants.collectAsStateWithLifecycle()
+    var asked by remember { mutableStateOf<com.brumeh.pockethinge.companion.Source?>(null) }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(),
+    ) { uri -> val s = asked; if (uri != null && s != null) vm.grantSource(s, uri) }
+    Desc(stringResource(R.string.comp_find_why))
+    listOf(
+        com.brumeh.pockethinge.companion.Source.ESDE to "ES-DE",
+        com.brumeh.pockethinge.companion.Source.COCOON to "Cocoon",
+        com.brumeh.pockethinge.companion.Source.RETROARCH to "RetroArch",
+    ).forEach { (src, label) ->
+        Label(label)
+        val granted = grants[src] != null
+        if (granted) {
+            val found = remember(grants) { vm.sourceFound(src) }
+            StatusLine(found, stringResource(if (found) R.string.comp_src_ok else R.string.comp_src_missing, src.file))
+        }
+        OutlinedButton(
+            onClick = { asked = src; runCatching { pick.launch(null) } },
+            modifier = Modifier.control(),
+        ) { Text(stringResource(if (granted) R.string.comp_src_change else R.string.comp_src_pick, label)) }
+    }
+}
