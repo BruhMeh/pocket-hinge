@@ -47,13 +47,6 @@ class PanelEditTest {
         assertEquals("example.com/x", PanelEdit.typedLink("example.com/x/")?.title)
     }
 
-    @Test fun keepAddsAPageOnce() {
-        val one = PanelEdit.keep(emptyList(), "https://a.b/c", "Walkthrough")!!
-        assertEquals(listOf(com.brumeh.pockethinge.companion.Link("Walkthrough", "https://a.b/c")), one)
-        assertEquals(null, PanelEdit.keep(one, "https://a.b/c", "Again"))
-        assertEquals("a.b/d", PanelEdit.keep(one, "https://a.b/d", " ")!!.last().title)
-    }
-
     @Test fun commaTypesSlashWhileTheFieldHoldsAnAddress() {
         assertEquals(Key.Text("/"), PanelEdit.slash(Key.Text(","), address = true))
         assertEquals(Key.Text(","), PanelEdit.slash(Key.Text(","), address = false))

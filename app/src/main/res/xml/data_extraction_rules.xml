@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saved guides are the user's private copies: never in a cloud backup or a device transfer. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="guides/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="guides/" />
+    </device-transfer>
+</data-extraction-rules>

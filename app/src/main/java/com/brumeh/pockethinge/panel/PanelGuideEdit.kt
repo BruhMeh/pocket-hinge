@@ -352,7 +352,10 @@ internal fun GuideEdit(s: PanelState, a: PanelActions) {
         Text(stringResource(R.string.guide_edit_line), color = TouchLo, fontSize = 14.sp)
         val rows = n.links.mapIndexed { i, l -> GuideTarget(GuideTarget.Part.LINK, i, l.title) to Icons.AutoMirrored.Rounded.OpenInNew } +
             n.files.mapIndexed { i, f -> GuideTarget(GuideTarget.Part.FILE, i, f.name) to Icons.Rounded.Description } +
-            n.checks.mapIndexed { i, c -> GuideTarget(GuideTarget.Part.CHECK, i, c.text) to (if (c.done) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank) }
+            n.checks.mapIndexed { i, c -> GuideTarget(GuideTarget.Part.CHECK, i, c.text) to (if (c.done) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank) } +
+            g.saved.mapIndexed { i, sg ->
+                GuideTarget(GuideTarget.Part.SAVED, i, sg.title) to (if (sg.kind == com.brumeh.pockethinge.companion.SavedKind.TEXT) Icons.Rounded.Description else Icons.Rounded.Image)
+            }
         rows.forEach { (t, icon) ->
             if (g.confirm == t) {
                 Column(
@@ -360,7 +363,7 @@ internal fun GuideEdit(s: PanelState, a: PanelActions) {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(stringResource(R.string.guide_remove_ask, t.text), color = TouchHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(stringResource(R.string.guide_remove_gone), color = TouchLo, fontSize = 14.sp)
+                    Text(stringResource(if (t.part == GuideTarget.Part.SAVED) R.string.guide_remove_saved else R.string.guide_remove_gone), color = TouchLo, fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SheetButton(stringResource(R.string.keep), Modifier.weight(1f)) { a.guideAsk(null) }
                         SheetButton(stringResource(R.string.guide_remove), Modifier.weight(1f), Red) { a.guideRemove(t) }

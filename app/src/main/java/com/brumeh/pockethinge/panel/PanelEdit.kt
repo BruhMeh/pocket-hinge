@@ -7,9 +7,9 @@ import com.brumeh.pockethinge.keyboard.Keys
 /** What the Guide tab is editing; NONE is the reading view. */
 enum class GuideEditor { NONE, ADD, NOTE, ITEM, LINK, FILE, EDIT, RENAME }
 
-/** One row in Edit: a guide link, a file or a checklist item, by position and the text shown. */
+/** One row in Edit: a guide link, a file, a checklist item or a saved guide, by position and the text shown. */
 data class GuideTarget(val part: Part, val index: Int, val text: String) {
-    enum class Part { LINK, FILE, CHECK }
+    enum class Part { LINK, FILE, CHECK, SAVED }
 }
 
 /**
@@ -40,11 +40,6 @@ object PanelEdit {
     fun typedLink(text: String): com.brumeh.pockethinge.companion.Link? =
         com.brumeh.pockethinge.companion.Companion.linkUrl(text)?.let { com.brumeh.pockethinge.companion.Link(it.substringAfter("://").trimEnd('/'), it) }
 
-    /** The links with the page kept at the end; null when its URL is already there. */
-    fun keep(links: List<com.brumeh.pockethinge.companion.Link>, url: String, title: String?): List<com.brumeh.pockethinge.companion.Link>? =
-        if (links.any { it.url == url }) null
-        else links + com.brumeh.pockethinge.companion.Link(title?.takeIf { it.isNotBlank() } ?: url.substringAfter("://").trimEnd('/'), url)
-
     /** While the field holds an address, the letters' "," types "/" (addresses need it, not commas). */
     fun slash(key: Key, address: Boolean): Key = if (address && key == Key.Text(",")) Key.Text("/") else key
 
@@ -52,6 +47,8 @@ object PanelEdit {
         GuideTarget.Part.LINK -> n.links.map { it.title }
         GuideTarget.Part.FILE -> n.files.map { it.name }
         GuideTarget.Part.CHECK -> n.checks.map { it.text }
+        // Saved guides live in their own store (SavedGuides), not in the notes.
+        GuideTarget.Part.SAVED -> emptyList()
     }
 
     /**
@@ -68,6 +65,7 @@ object PanelEdit {
             GuideTarget.Part.LINK -> n.copy(links = n.links.without())
             GuideTarget.Part.FILE -> n.copy(files = n.files.without())
             GuideTarget.Part.CHECK -> n.copy(checks = n.checks.without())
+            GuideTarget.Part.SAVED -> n
         }
     }
 
@@ -79,6 +77,7 @@ object PanelEdit {
             GuideTarget.Part.LINK -> n.copy(links = n.links.mapIndexed { j, l -> if (j == i) l.copy(title = new) else l })
             GuideTarget.Part.FILE -> n.copy(files = n.files.mapIndexed { j, f -> if (j == i) f.copy(name = new) else f })
             GuideTarget.Part.CHECK -> n.copy(checks = n.checks.mapIndexed { j, c -> if (j == i) c.copy(text = new) else c })
+            GuideTarget.Part.SAVED -> n
         }
     }
 

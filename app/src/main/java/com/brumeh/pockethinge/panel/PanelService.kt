@@ -121,6 +121,11 @@ data class GuideState(
     /** Edit: the row being renamed, and the row whose Remove asks now. */
     val target: GuideTarget? = null,
     val confirm: GuideTarget? = null,
+    /** The game's saved guides (text and images), for reading offline. */
+    val saved: List<com.brumeh.pockethinge.companion.SavedGuide> = emptyList(),
+    /** Save guide is at work, or failed, on this page URL. */
+    val saving: String? = null,
+    val saveFailed: String? = null,
 )
 
 /** Nuts' controls as Nuts reports them; [state] says whether they can be used. */
@@ -331,12 +336,13 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             else -> com.brumeh.pockethinge.companion.GameDetect.nameOf(key.removePrefix(com.brumeh.pockethinge.companion.Companion.ROM))
         }
         val notes = key?.let { app.companion.notes(it) } ?: com.brumeh.pockethinge.companion.GameNotes()
+        val saved = key?.let { app.savedGuides.list(it) }.orEmpty()
         _state.update {
             // Another game: its editor closes (the note is saved; an unfinished item waits in itemDrafts).
             // Not while the folder picker is in front: Add › File is back when that game is.
             val other = key != it.guide.key && folderFor == null
             val g = if (other) it.guide.copy(editor = GuideEditor.NONE, draft = "", justAdded = null, target = null, confirm = null) else it.guide
-            it.copy(guide = g.copy(key = key, name = name, notes = notes))
+            it.copy(guide = g.copy(key = key, name = name, notes = notes, saved = saved))
         }
         if (key == folderFor) folderFor = null
     }
@@ -598,7 +604,11 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             val n = app.companion.notes(key)
             val i = PanelEdit.find(n, t)
             // A file also lets go of its read permission when no other game lists it.
-            if (t.part == GuideTarget.Part.FILE && i >= 0) app.companion.removeFile(key, n.files[i]) else app.companion.save(key, PanelEdit.remove(n, t))
+            when {
+                t.part == GuideTarget.Part.SAVED -> savedAt(t)?.let { app.savedGuides.remove(key, it.id) }
+                t.part == GuideTarget.Part.FILE && i >= 0 -> app.companion.removeFile(key, n.files[i])
+                else -> app.companion.save(key, PanelEdit.remove(n, t))
+            }
             _state.update { it.copy(guide = it.guide.copy(confirm = null)) }
             refreshGuide()
         }
@@ -643,7 +653,10 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             val g = _state.value.guide
             val key = g.key ?: return
             val t = g.target ?: return
-            app.companion.save(key, PanelEdit.rename(app.companion.notes(key), t, g.draft))
+            val title = g.draft.trim()
+            if (t.part == GuideTarget.Part.SAVED) {
+                if (title.isNotEmpty()) savedAt(t)?.let { s -> app.savedGuides.update(key, s.id) { it.copy(title = title) } }
+            } else app.companion.save(key, PanelEdit.rename(app.companion.notes(key), t, g.draft))
             _state.update { it.copy(guide = it.guide.copy(editor = GuideEditor.EDIT, target = null, draft = "")) }
             refreshGuide()
         }
@@ -664,12 +677,46 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             refreshGuide()
         }
 
-        /** The web view's page added to Guides with its title; nothing when that URL is already there. */
-        override fun guideKeep(url: String, title: String?) {
+        /** A saved guide row in Edit, by its place and title (the list may have changed meanwhile). */
+        private fun savedAt(t: GuideTarget): com.brumeh.pockethinge.companion.SavedGuide? {
+            val all = _state.value.guide.saved
+            return all.getOrNull(t.index)?.takeIf { it.title == t.text } ?: all.firstOrNull { it.title == t.text }
+        }
+
+        /**
+         * Save guide: the page the user has open, at their tap. Text goes to a .txt as the page shows
+         * it (an HTML guide gets a first line naming its title, author and address); a map is the image
+         * the page shows, read with the view's own session.
+         */
+        override fun guideSave(url: String, found: GuidePage.Found, text: String?, agent: String) {
             val key = _state.value.guide.key ?: return
-            val n = app.companion.notes(key)
-            PanelEdit.keep(n.links, url, title)?.let { app.companion.save(key, n.copy(links = it)) }
-            refreshGuide()
+            _state.update { it.copy(guide = it.guide.copy(saving = url, saveFailed = null)) }
+            lifecycleScope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        when (found.kind) {
+                            GuidePage.Kind.PLAIN -> app.savedGuides.saveText(key, url, found.title, found.author, text!!.ifBlank { error("empty") })
+                            GuidePage.Kind.HTML -> app.savedGuides.saveText(
+                                key, url, found.title, found.author,
+                                com.brumeh.pockethinge.companion.GuideSave.sourceLine(found.title, found.author, url) + "\n\n" + text!!.ifBlank { error("empty") },
+                            )
+                            GuidePage.Kind.IMAGE -> {
+                                val (bytes, ext) = GuideImage.read(found.image!!, url, agent) ?: error("image")
+                                app.savedGuides.saveImage(key, url, found.title, found.author, bytes, ext)
+                            }
+                        }
+                    }.isSuccess
+                }
+                _state.update { it.copy(guide = it.guide.copy(saving = null, saveFailed = if (ok) null else url)) }
+                refreshGuide()
+            }
+        }
+
+        override fun guideOpenSaved(g: com.brumeh.pockethinge.companion.SavedGuide) {
+            val key = _state.value.guide.key ?: return
+            val f = app.savedGuides.file(key, g)
+            val mime = if (g.kind == com.brumeh.pockethinge.companion.SavedKind.TEXT) "text/plain" else "image/" + f.extension.replace("jpg", "jpeg")
+            guideFile(com.brumeh.pockethinge.companion.FileRef(g.title, android.net.Uri.fromFile(f).toString(), mime))
         }
 
         override fun guideWeb(url: String?) = _state.update { it.copy(guide = it.guide.copy(web = url)) }
@@ -841,7 +888,9 @@ interface PanelActions {
     fun guideRename(t: GuideTarget)
     fun guideRenameDone()
     fun guideAddAddress()
-    fun guideKeep(url: String, title: String?)
+    /** Save guide on the page in view; [text] for text pages, [agent]: the view's user agent. */
+    fun guideSave(url: String, found: GuidePage.Found, text: String?, agent: String)
+    fun guideOpenSaved(g: com.brumeh.pockethinge.companion.SavedGuide)
     /** Opens [url] in the panel, or closes the page when null. */
     fun guideWeb(url: String?)
     /** Shows [f] in the panel (PDF, image, text), or closes it when null. */

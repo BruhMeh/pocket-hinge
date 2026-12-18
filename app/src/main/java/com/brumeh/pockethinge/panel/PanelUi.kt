@@ -1,5 +1,7 @@
 package com.brumeh.pockethinge.panel
 
+import androidx.compose.foundation.layout.heightIn
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -141,7 +143,7 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
         val guide = s.touch && s.tab == PanelTab.GUIDE && s.sheet == Sheet.NONE
         val web = s.guide.web
         if (guide && web != null) {
-            WebPage(web, s.guide.notes.links, actions)
+            WebPage(web, s.guide, actions)
             return@Box
         }
         if (guide && s.guide.editor in listOf(GuideEditor.NOTE, GuideEditor.ITEM, GuideEditor.LINK, GuideEditor.RENAME)) {
@@ -575,14 +577,16 @@ private fun Guide(s: PanelState, a: PanelActions) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(g.name, color = TouchHi, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             SheetButton(stringResource(R.string.guide_add), Modifier.width(120.dp), fill = true) { a.guideEditor(GuideEditor.ADD) }
-            if (g.notes.count > 0) SheetButton(stringResource(R.string.guide_edit), Modifier.width(104.dp)) { a.guideEditor(GuideEditor.EDIT) }
+            if (g.notes.count + g.saved.size > 0) SheetButton(stringResource(R.string.guide_edit), Modifier.width(104.dp)) { a.guideEditor(GuideEditor.EDIT) }
             SheetButton(stringResource(R.string.guide_other), Modifier.width(176.dp)) { a.guidePicking(true) }
         }
         val n = g.notes
-        if (n.count == 0) Text(stringResource(R.string.guide_empty), color = TouchLo, fontSize = 16.sp)
-        if (n.links.isNotEmpty()) {
+        if (n.count + g.saved.size == 0) Text(stringResource(R.string.guide_empty), color = TouchLo, fontSize = 16.sp)
+        if (n.links.isNotEmpty() || g.saved.isNotEmpty()) {
             Text(stringResource(R.string.comp_guides), color = TouchLo, fontSize = 14.sp)
-            n.links.forEach { l -> GuideRow(l.title, Icons.AutoMirrored.Rounded.OpenInNew) { a.guideWeb(l.url) } }
+            g.saved.forEach { sg -> SavedRow(sg) { a.guideOpenSaved(sg) } }
+            val web = stringResource(R.string.guide_web)
+            n.links.forEach { l -> GuideRow(l.title, Icons.AutoMirrored.Rounded.OpenInNew, end = web) { a.guideWeb(l.url) } }
         }
         if (n.files.isNotEmpty()) {
             Text(stringResource(R.string.comp_files), color = TouchLo, fontSize = 14.sp)
@@ -627,7 +631,7 @@ private fun Guide(s: PanelState, a: PanelActions) {
 
 /** One 56 dp row: an icon, then the text. */
 @Composable
-internal fun GuideRow(text: String, icon: ImageVector?, done: Boolean = false, checked: Boolean? = null, onClick: () -> Unit) {
+internal fun GuideRow(text: String, icon: ImageVector?, done: Boolean = false, checked: Boolean? = null, end: String? = null, onClick: () -> Unit) {
     // A checklist row is a checkbox to TalkBack (role and state), as on the top screen.
     val tap = if (checked != null) {
         Modifier.toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Checkbox) { onClick() }
@@ -644,19 +648,51 @@ internal fun GuideRow(text: String, icon: ImageVector?, done: Boolean = false, c
         Text(
             text, color = if (done) TouchLo else TouchHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             textDecoration = if (done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+            modifier = Modifier.weight(1f),
         )
+        if (end != null) Text(end, color = TouchLo, fontSize = 14.sp)
+    }
+}
+
+/** A saved guide: "<title> by <author>", when it was saved, and its type and size on the right. */
+@Composable
+private fun SavedRow(g: com.brumeh.pockethinge.companion.SavedGuide, onClick: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val size = android.text.format.Formatter.formatShortFileSize(ctx, g.bytes)
+    val text = g.kind == com.brumeh.pockethinge.companion.SavedKind.TEXT
+    val date = android.text.format.DateFormat.getMediumDateFormat(ctx).format(java.util.Date(g.savedAt))
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(16.dp)).background(Tile)
+            .border(1.dp, Edge, RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(if (text) Icons.Rounded.Description else Icons.Rounded.Image, null, tint = TouchHi, modifier = Modifier.size(24.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (g.author.isBlank()) g.title else stringResource(R.string.guide_by, g.title, g.author),
+                color = TouchHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(stringResource(R.string.guide_saved_on, date), color = TouchLo, fontSize = 14.sp, maxLines = 1)
+        }
+        Text(stringResource(if (text) R.string.guide_saved_text else R.string.guide_saved_image, size), color = TouchLo, fontSize = 14.sp)
     }
 }
 
 /**
- * A link opened inside the panel: the page as the site serves it, nothing changed or kept. Back and
- * Close sit at the bottom near the thumbs; the page stays clear of the pill and the edge-Back zones.
+ * A link opened inside the panel: the page as the site serves it. Save guide keeps a copy only at the
+ * user's tap, and only on a guide, map or chart page. Back, Save guide and Close sit at the bottom near
+ * the thumbs; the page stays clear of the pill and the edge-Back zones.
  */
 @Composable
-private fun WebPage(url: String, links: List<com.brumeh.pockethinge.companion.Link>, a: PanelActions) {
+private fun WebPage(url: String, g: GuideState, a: PanelActions) {
     var view by remember { androidx.compose.runtime.mutableStateOf<android.webkit.WebView?>(null) }
-    // The page on screen now, for Keep this page.
+    // The page on screen now, and what kind of guide page it is (null: not one), for Save guide.
     var page by remember { androidx.compose.runtime.mutableStateOf(url) }
+    var found by remember { androidx.compose.runtime.mutableStateOf<GuidePage.Found?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun measure(v: android.webkit.WebView, at: String) =
+        v.evaluateJavascript(GuidePage.MEASURE) { r -> if (page == at) found = r?.let(GuidePage::parse)?.let(GuidePage::kind) }
     Column(Modifier.fillMaxSize().padding(start = Side, end = Side, top = 48.dp, bottom = 16.dp)) {
         androidx.compose.ui.viewinterop.AndroidView(
             factory = { ctx ->
@@ -669,9 +705,17 @@ private fun WebPage(url: String, links: List<com.brumeh.pockethinge.companion.Li
                     var again = android.webkit.CookieManager.getInstance().getCookie(url) == null
                     var forget = false
                     webViewClient = object : android.webkit.WebViewClient() {
+                        override fun onPageStarted(v: android.webkit.WebView, started: String, icon: android.graphics.Bitmap?) {
+                            page = started
+                            found = null
+                        }
+
                         override fun onPageFinished(v: android.webkit.WebView, got: String) {
                             page = got
                             if (again) { again = false; forget = true; v.loadUrl(url) } else if (forget) { forget = false; v.clearHistory() }
+                            // Measured again a moment later: some pages fill in their text after loading.
+                            measure(v, got)
+                            scope.launch { kotlinx.coroutines.delay(1_500); if (page == got) measure(v, got) }
                         }
                     }
                     loadUrl(url)
@@ -681,14 +725,36 @@ private fun WebPage(url: String, links: List<com.brumeh.pockethinge.companion.Li
             modifier = Modifier.weight(1f).fillMaxWidth(),
             onRelease = { it.destroy() },
         )
+        val f = found
+        val state = when {
+            f == null -> null
+            f.kind == GuidePage.Kind.IMAGE -> if (g.saved.any { it.url == page }) com.brumeh.pockethinge.companion.SaveState.Saved else com.brumeh.pockethinge.companion.SaveState.New
+            else -> com.brumeh.pockethinge.companion.GuideSave.state(g.saved, page)
+        }
+        val busy = g.saving != null
+        when {
+            f == null -> Text(stringResource(R.string.guide_save_off), color = TouchLo, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+            g.saveFailed == page -> Text(stringResource(R.string.guide_save_failed), color = TouchHi, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+        }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SheetButton(stringResource(R.string.guide_back), Modifier.weight(1f)) {
                 val v = view
                 if (v != null && v.canGoBack()) v.goBack() else a.guideWeb(null)
             }
-            val kept = links.any { it.url == page }
-            SheetButton(stringResource(if (kept) R.string.guide_kept else R.string.guide_keep), Modifier.weight(1f), if (kept) Edge else TouchHi, fill = !kept) {
-                if (!kept) a.guideKeep(page, view?.title)
+            val on = f != null && state != com.brumeh.pockethinge.companion.SaveState.Saved && !busy
+            val label = when {
+                g.saving == page -> stringResource(R.string.guide_saving)
+                state == com.brumeh.pockethinge.companion.SaveState.Saved -> stringResource(R.string.guide_saved)
+                state is com.brumeh.pockethinge.companion.SaveState.More -> stringResource(R.string.guide_save_page, state.n)
+                else -> stringResource(R.string.guide_save)
+            }
+            SheetButton(label, Modifier.weight(1f), if (on) TouchHi else Edge, fill = on) {
+                val v = view ?: return@SheetButton
+                if (!on || f == null) return@SheetButton
+                val agent = v.settings.userAgentString
+                val at = page
+                if (f.kind == GuidePage.Kind.IMAGE) a.guideSave(at, f, null, agent)
+                else v.evaluateJavascript(GuidePage.text(f.kind)) { r -> a.guideSave(at, f, GuidePage.unquote(r).orEmpty(), agent) }
             }
             SheetButton(stringResource(R.string.comp_close), Modifier.weight(1f)) { a.guideWeb(null) }
         }

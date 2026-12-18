@@ -60,6 +60,7 @@ class PocketHingeApp : Application() {
     lateinit var games: Games
         private set
     lateinit var companion: com.brumeh.pockethinge.companion.Companion
+    lateinit var savedGuides: com.brumeh.pockethinge.companion.SavedGuides
         private set
     lateinit var profiles: com.brumeh.pockethinge.apps.Profiles
         private set
@@ -90,6 +91,7 @@ class PocketHingeApp : Application() {
         touchTests = TouchTests(this)
         games = Games(this, shell, placement)
         companion = com.brumeh.pockethinge.companion.Companion(this, shell)
+        savedGuides = com.brumeh.pockethinge.companion.SavedGuides(this)
         profiles = com.brumeh.pockethinge.apps.Profiles(this)
         helper = HelperAccess(this, shell, safety).also(safety::register)
         screenshots = Screenshots(this, shell, placement)
