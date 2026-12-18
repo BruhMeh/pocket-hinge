@@ -123,7 +123,8 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
     ) {
         val perf = s.touch && s.tab == PanelTab.PERFORMANCE && s.sheet == Sheet.NONE
         Header(s, lo, compact = perf)
-        if (!perf) Live(s, hi, lo)
+        // The Screens sheet reaches up into the live block: the block steps aside rather than show cut digits.
+        if (!perf && !(s.touch && s.sheet == Sheet.SCREENS)) Live(s, hi, lo)
         if (s.touch) {
             when (s.sheet) {
                 Sheet.NONE -> {
