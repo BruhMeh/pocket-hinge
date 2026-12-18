@@ -470,8 +470,7 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                 }
                 Sheet.MORE -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val hinge = androidx.compose.ui.platform.LocalContext.current.packageName
-                        TileView(Icons.Rounded.Tune, stringResource(R.string.tile_keyboard), null) { a.open(hinge) }
+                        TileView(Icons.Rounded.Tune, stringResource(R.string.tile_keyboard), null, onClick = a::keyboard)
                         // Not installed: dimmed and inert (the word alone fits; "Not installed" beside it did not).
                         val nuts = com.brumeh.pockethinge.nuts.NutsProvider.PACKAGES.firstOrNull(a::installed)
                         TileView(Icons.Rounded.Bolt, stringResource(R.string.tile_nuts), null, enabled = nuts != null) { nuts?.let(a::open) }

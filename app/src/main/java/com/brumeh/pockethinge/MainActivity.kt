@@ -128,6 +128,15 @@ class MainActivity : ComponentActivity() {
         toTopScreen()
     }
 
+    /** A section the launch asks for (the panel's Keyboard tile opens Input); cleared once shown. */
+    private val asked = mutableStateOf<Screen?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        asked.value = sectionOf(intent)
+    }
+
     /** Moves to the previous (-1) or next (1) open section; set while the sections are shown. */
     private var sectionStep: ((Int) -> Unit)? = null
 
@@ -135,6 +144,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (toTopScreen()) return
+        if (savedInstanceState == null) asked.value = sectionOf(intent)
         enableEdgeToEdge()
         val prefs = getSharedPreferences("ui", Context.MODE_PRIVATE)
         setContent {
@@ -148,6 +158,12 @@ class MainActivity : ComponentActivity() {
                 var setupAtAccess by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(Unit) { if (!hs.backends.checked) home.refresh() }
                 val toHome = { screen = Screen.HOME }
+                val want = asked.value
+                LaunchedEffect(want) {
+                    // Not before the first-run steps are done.
+                    if (want != null && screen != Screen.SETUP) screen = want
+                    asked.value = null
+                }
                 val toAccess = {
                     setupAtAccess = true
                     screen = Screen.SETUP
@@ -326,6 +342,12 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val KEY_ONBOARDED = "onboarded"
+
+        /** Extra naming the [Screen] to open. */
+        const val EXTRA_SECTION = "com.brumeh.pockethinge.SECTION"
+
+        fun sectionOf(intent: android.content.Intent?): Screen? =
+            intent?.getStringExtra(EXTRA_SECTION)?.let { s -> Screen.entries.firstOrNull { it.name == s } }
     }
 }
 

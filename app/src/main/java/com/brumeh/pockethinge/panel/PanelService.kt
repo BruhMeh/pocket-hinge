@@ -457,6 +457,16 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             _state.update { it.copy(sheet = Sheet.NONE) }
         }
 
+        /** The keys when Hinge's keyboard is in use; else Hinge on top at Input, where it is set up. */
+        override fun keyboard() {
+            _state.update { it.copy(sheet = Sheet.NONE) }
+            if (app.keyboard.on && HingeIme.showNow()) return
+            val i = packageManager.getLaunchIntentForPackage(packageName)
+                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                ?.putExtra(com.brumeh.pockethinge.MainActivity.EXTRA_SECTION, com.brumeh.pockethinge.Screen.INPUT.name) ?: return
+            runCatching { startActivity(i, ActivityOptions.makeBasic().setLaunchDisplayId(0).toBundle()) }
+        }
+
         override fun installed(pkg: String) = packageManager.getLaunchIntentForPackage(pkg) != null
 
         override fun tab(t: PanelTab) {
@@ -614,6 +624,7 @@ interface PanelActions {
     fun bright(top: Boolean, pct: Int)
     fun bottomOff()
     fun open(pkg: String)
+    fun keyboard()
     fun installed(pkg: String): Boolean
     fun hide()
     fun tab(t: PanelTab)
