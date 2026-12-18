@@ -278,4 +278,22 @@
     <string name="scr_intensity">Intensidade</string>
     <string name="need_root">Precisa de root. Use o controle da AYANEO enquanto isso.</string>
     <string name="scr_failed">Essa mudança não pegou. Confira o acesso em Configurações e tente de novo.</string>
+    <string name="scr_off_title">Tela desligada</string>
+    <string name="scr_off_none">As duas ligadas</string>
+    <string name="scr_off_bottom_state">Tela de baixo desligada</string>
+    <string name="scr_off_top_state">Tela de cima desligada</string>
+    <string name="act_bottom_off">Desligar a de baixo…</string>
+    <string name="act_top_off">Desligar a de cima…</string>
+    <string name="scr_off_ask_bottom">Desligar a tela de baixo?</string>
+    <string name="scr_off_ask_top">Desligar a tela de cima?</string>
+    <string name="scr_off_ways_root">Como voltar: Desfazer nos próximos 15 s; Ligar as duas telas aqui no Hinge, na tela que fica ligada, e na notificação do Hinge. Se o Hinge parar, as duas voltam em até 5 s.</string>
+    <string name="scr_off_ways">Como voltar: Desfazer nos próximos 15 s; Ligar as duas telas aqui no Hinge, na tela que fica ligada, e na notificação do Hinge. Se o Hinge parar, as duas voltam quando ele abrir de novo.</string>
+    <string name="scr_off_top_note">Com a de cima desligada, os apps dela e o Hinge aparecem na tela de baixo.</string>
+    <string name="scr_off_do">Desligar</string>
+    <string name="scr_off_confirm">Volta em %1$d s, a menos que você mantenha.</string>
+    <string name="scr_undo">Desfazer</string>
+    <string name="scr_both_on">Ligar as duas telas</string>
+    <string name="scr_off_notification">Toque em Ligar as duas telas para voltar.</string>
+    <string name="scr_off_ways_root_nn">Como voltar: Desfazer nos próximos 15 s, e Ligar as duas telas aqui no Hinge, na tela que fica ligada. Se o Hinge parar, as duas voltam em até 5 s.</string>
+    <string name="scr_off_ways_nn">Como voltar: Desfazer nos próximos 15 s, e Ligar as duas telas aqui no Hinge, na tela que fica ligada. Se o Hinge parar, as duas voltam quando ele abrir de novo.</string>
 </resources>

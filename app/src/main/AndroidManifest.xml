@@ -87,6 +87,15 @@
                 android:value="Keeps the user-chosen bottom-screen touch lock alive while a game runs on the top screen, and offers Unlock." />
         </service>
 
+        <service
+            android:name=".screens.ScreenOffService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a screen the user turned off in that state only while Hinge runs, and offers Both screens on." />
+        </service>
+
         <receiver
             android:name=".shell.ShizukuInstaller$InstallResultReceiver"
             android:exported="false" />

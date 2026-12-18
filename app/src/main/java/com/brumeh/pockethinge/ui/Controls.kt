@@ -207,8 +207,8 @@ fun rememberConfirm() = remember { Confirm() }
 
 /** The button that opens [c]'s confirm; it never runs the action itself. */
 @Composable
-fun ConfirmTrigger(c: Confirm, text: String, enabled: Boolean, modifier: Modifier = Modifier) {
-    OutlinedButton(c::ask, modifier.control().focusRequester(c.origin), enabled) { Text(text) }
+fun ConfirmTrigger(c: Confirm, text: String, enabled: Boolean, modifier: Modifier = Modifier, onAsk: () -> Unit = c::ask) {
+    OutlinedButton(onAsk, modifier.control().focusRequester(c.origin), enabled) { Text(text) }
     LaunchedEffect(Unit) { if (c.refocus) { c.refocus = false; runCatching { c.origin.requestFocus() } } }
 }
 

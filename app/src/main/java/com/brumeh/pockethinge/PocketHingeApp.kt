@@ -10,6 +10,7 @@ import com.brumeh.pockethinge.safety.Safety
 import com.brumeh.pockethinge.apps.AppPlacement
 import com.brumeh.pockethinge.screens.BottomBrightness
 import com.brumeh.pockethinge.screens.BottomTint
+import com.brumeh.pockethinge.screens.ScreenOff
 import com.brumeh.pockethinge.screens.Screenshots
 import com.brumeh.pockethinge.apps.Games
 import com.brumeh.pockethinge.apps.HelperAccess
@@ -58,6 +59,7 @@ class PocketHingeApp : Application() {
     lateinit var topBright: SettingsFix
     lateinit var bottomBright: BottomBrightness
     lateinit var tint: BottomTint
+    lateinit var screenOff: ScreenOff
         private set
 
     override fun onCreate() {
@@ -79,6 +81,7 @@ class PocketHingeApp : Application() {
         topBright = BottomBrightness.top(this, shell, safety).also(safety::register)
         bottomBright = BottomBrightness(this, shell, safety).also(safety::register)
         tint = BottomTint(this).also { it.restore() }
+        screenOff = ScreenOff(this, shell, safety).also(safety::register)
         guard()
     }
 
@@ -94,14 +97,20 @@ class PocketHingeApp : Application() {
             previous?.uncaughtException(t, e)
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        scope.launch { safety.onStart() }
+        scope.launch {
+            safety.onStart()
+            screenOff.refresh()
+        }
         // Registered by the process for now: only while Hinge runs. The system delivers SCREEN_ON
         // to a not-exported receiver too.
         ContextCompat.registerReceiver(
             this,
             object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
-                    scope.launch { safety.afterWake() }
+                    scope.launch {
+                        safety.afterWake()
+                        if (safety.state.value.wake) screenOff.afterWake()
+                    }
                 }
             },
             IntentFilter(Intent.ACTION_SCREEN_ON),

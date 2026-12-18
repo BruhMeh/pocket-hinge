@@ -26,9 +26,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brumeh.pockethinge.R
 import com.brumeh.pockethinge.apps.Placement
 import com.brumeh.pockethinge.apps.ScreenTask
+import com.brumeh.pockethinge.screens.ScreenOffMode
 
 /**
- * Home's first card: what each screen shows, Screenshot both, Swap screens and Close bottom app. Ending a running
+ * Home's first card: what each screen shows, Screenshot both, Swap screens, Bottom off… and Close bottom app. Ending a running
  * app (closing it, or reopening one that breaks when moved) asks first, in place, with the loss stated.
  */
 @Composable
@@ -38,6 +39,10 @@ fun BothScreensCard(vm: HomeViewModel) {
     val shell = s.backends.hasShell
     val confirm = rememberConfirm()
     val closing = rememberConfirm()
+    val bottomOff = rememberConfirm()
+    val off by vm.screenOff.collectAsStateWithLifecycle()
+    val wasOff = remember { booleanArrayOf(false) }
+    if (off.mode != ScreenOffMode.NONE) wasOff[0] = true
     val closeFocused = remember { booleanArrayOf(false) }
     val swapFocused = remember { booleanArrayOf(false) }
     val plan = screens?.let { Placement.swap(it) }
@@ -58,7 +63,7 @@ fun BothScreensCard(vm: HomeViewModel) {
     fun name(t: ScreenTask?) = t?.let { s.labels[it.pkg] ?: it.pkg }
     // While a confirm is open the whole card shows, title included: the block alone left the title out.
     val card = remember { BringIntoViewRequester() }
-    val asking = confirm.open || closing.open
+    val asking = confirm.open || closing.open || bottomOff.open
     LaunchedEffect(asking) {
         if (!asking) return@LaunchedEffect
         // After ConfirmBlock has focused Keep and brought itself in.
@@ -73,6 +78,20 @@ fun BothScreensCard(vm: HomeViewModel) {
         Text(stringResource(R.string.home_bottom, name(screens?.bottom) ?: home), style = MaterialTheme.typography.bodyLarge)
         if (shell && screens != null && plan?.empty == true) Desc(stringResource(R.string.swap_nothing))
         if (s.placeFailed) WarnLine(stringResource(R.string.place_failed))
+        if (off.mode != ScreenOffMode.NONE) {
+            ScreenOffNow(vm)
+            return@SectionCard
+        }
+        // Back on (Undo, the countdown, the notification): the focused button is gone, so focus
+        // returns to Bottom off… instead of falling to the top bar.
+        LaunchedEffect(Unit) { if (wasOff[0]) { wasOff[0] = false; withFrameNanos { }; runCatching { bottomOff.origin.requestFocus() } } }
+        if (bottomOff.open) {
+            ConfirmBlock(
+                bottomOff, stringResource(R.string.scr_off_ask_bottom), waysBack(s.backends.hasRoot),
+                stringResource(R.string.scr_off_do), { vm.turnScreenOff(ScreenOffMode.BOTTOM) },
+            )
+            return@SectionCard
+        }
         if (confirm.open && plan != null) {
             val names = plan.reopens.joinToString(", ") { name(it.first).orEmpty() }
             ConfirmBlock(
@@ -109,6 +128,7 @@ fun BothScreensCard(vm: HomeViewModel) {
                 enabled = canSwap,
                 modifier = Modifier.control().weight(1f).focusRequester(confirm.origin).onFocusChanged { swapFocused[0] = it.isFocused },
             ) { Text(stringResource(R.string.act_swap)) }
+            ConfirmTrigger(bottomOff, stringResource(R.string.act_bottom_off), shell, Modifier.weight(1f), askWithNotifications(bottomOff))
             val canClose = shell && screens?.bottom != null
             OutlinedButton(
                 onClick = closing::ask,

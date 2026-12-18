@@ -95,7 +95,7 @@ class Safety(private val context: Context, private val shell: ShellManager) {
     }
 
     /**
-     * A temporary state (bottom touch locked) and the shell command that ends it, or null once it has
+     * A temporary state (bottom touch locked, a screen off) and the shell command that ends it, or null once it has
      * ended. It never outlives Hinge's process: the root watchdog ends it if the process goes, and the
      * next start ends whatever is left.
      */
@@ -110,7 +110,7 @@ class Safety(private val context: Context, private val shell: ShellManager) {
     suspend fun onStart() {
         shell.refresh()
         // A temporary state from a process that is gone ends now (a reboot already ended it).
-        temporary().forEach { runCatching { shell.exec(Privilege.ROOT, it) } }
+        temporary().forEach { runCatching { shell.exec(shell.readPrivilege, it) } }
         prefs.edit(commit = true) { prefs.all.keys.filter { it.startsWith(TEMP) }.forEach { remove(it) } }
         val pending = ledger.pending
         if (pending.isNotEmpty()) ledger.pending = pending.filterNot { id -> putBack(id) }

@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,11 +28,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brumeh.pockethinge.R
 import com.brumeh.pockethinge.screens.Bright
+import com.brumeh.pockethinge.screens.ScreenOffMode
 import com.brumeh.pockethinge.screens.ShotFile
 import com.brumeh.pockethinge.screens.ShotWhat
 import com.brumeh.pockethinge.screens.TintKind
 
-private enum class ScreensItem { BRIGHT, SHOTS }
+private enum class ScreensItem { BRIGHT, OFF, SHOTS }
 
 /**
  * The two screens, master-detail: the list on the left, each with its state in one line; moving the
@@ -41,7 +43,11 @@ private enum class ScreensItem { BRIGHT, SHOTS }
 fun ScreensScreen(vm: HomeViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     val shots by vm.shots.collectAsStateWithLifecycle()
+    val off by vm.screenOff.collectAsStateWithLifecycle()
     var item by rememberSaveable { mutableStateOf(ScreensItem.BRIGHT) }
+    // A screen is off: its controls (the countdown, Both screens on) are what the page is for. Turning
+    // the top off moves Hinge to the bottom and restarts the page, so this is checked on every start.
+    LaunchedEffect(off.mode) { if (off.mode != ScreenOffMode.NONE) item = ScreensItem.OFF }
     val top = s.topBright?.let { Bright.topPct(it) }
     val bottom = s.bottomBright?.toIntOrNull()?.let { Bright.toPct(it) }
     val dash = stringResource(R.string.scr_unset)
@@ -63,12 +69,19 @@ fun ScreensScreen(vm: HomeViewModel) {
     Page(R.string.nav_screens, vm) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.width(232.dp).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ListItem(stringResource(R.string.scr_bright_title), brightSub, item == ScreensItem.BRIGHT) { item = ScreensItem.BRIGHT }
-                ListItem(stringResource(R.string.shot_title), shotsSub, item == ScreensItem.SHOTS) { item = ScreensItem.SHOTS }
+                ListItem(stringResource(R.string.scr_bright_title), brightSub, item == ScreensItem.BRIGHT, followFocus = off.mode == ScreenOffMode.NONE) { item = ScreensItem.BRIGHT }
+                val offSub = stringResource(when (off.mode) {
+                    ScreenOffMode.NONE -> R.string.scr_off_none
+                    ScreenOffMode.BOTTOM -> R.string.scr_off_bottom_state
+                    ScreenOffMode.TOP -> R.string.scr_off_top_state
+                })
+                ListItem(stringResource(R.string.scr_off_title), offSub, item == ScreensItem.OFF) { item = ScreensItem.OFF }
+                ListItem(stringResource(R.string.shot_title), shotsSub, item == ScreensItem.SHOTS, followFocus = off.mode == ScreenOffMode.NONE) { item = ScreensItem.SHOTS }
             }
             Column(Modifier.weight(1f)) {
                 when (item) {
                     ScreensItem.BRIGHT -> BrightnessCard(vm)
+                    ScreensItem.OFF -> ScreenOffCard(vm)
                     ScreensItem.SHOTS -> ScreenshotsCard(vm)
                 }
             }
@@ -76,9 +89,12 @@ fun ScreensScreen(vm: HomeViewModel) {
     }
 }
 
-/** A list row: selected while focused or last focused, so the detail beside it is its own. */
+/**
+ * A list row: selected while focused or last focused, so the detail beside it is its own. With
+ * [followFocus] off only a press selects it (a first focus landing on it must not swap the detail).
+ */
 @Composable
-private fun ListItem(title: String, sub: String, selected: Boolean, onSelect: () -> Unit) {
+private fun ListItem(title: String, sub: String, selected: Boolean, followFocus: Boolean = true, onSelect: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     Column(
         Modifier
@@ -87,7 +103,7 @@ private fun ListItem(title: String, sub: String, selected: Boolean, onSelect: ()
             .focusRing(12, inset = true)
             .clip(RoundedCornerShape(12.dp))
             .background(bg)
-            .onFocusChanged { if (it.isFocused) onSelect() }
+            .onFocusChanged { if (it.isFocused && followFocus) onSelect() }
             .clickable(onClick = onSelect)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {

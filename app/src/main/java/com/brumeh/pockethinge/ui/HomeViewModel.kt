@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import com.brumeh.pockethinge.R
 import com.brumeh.pockethinge.screens.Bright
+import com.brumeh.pockethinge.screens.ScreenOffMode
 import com.brumeh.pockethinge.screens.ShotFile
 import com.brumeh.pockethinge.screens.TintKind
 import com.brumeh.pockethinge.screens.TintSettings
@@ -108,6 +109,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             deps.safety.refresh()
             readScreens()
             readFixes()
+            deps.screenOff.refresh()
         }
     }
 
@@ -306,6 +308,26 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val tint = deps.tint.settings
+
+    val screenOff = deps.screenOff.state
+
+    fun turnScreenOff(mode: ScreenOffMode) {
+        viewModelScope.launch {
+            val ok = deps.screenOff.turnOff(mode)
+            _state.update { it.copy(screenFailed = !ok) }
+            readScreens()
+        }
+    }
+
+    fun keepScreenOff() = deps.screenOff.keep()
+
+    fun bothScreensOn() {
+        viewModelScope.launch {
+            val ok = deps.screenOff.bothOn()
+            _state.update { it.copy(screenFailed = !ok) }
+            readScreens()
+        }
+    }
 
     fun setTint(t: TintSettings) {
         viewModelScope.launch {

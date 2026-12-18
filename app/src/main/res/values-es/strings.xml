@@ -278,4 +278,22 @@
     <string name="scr_intensity">Intensidad</string>
     <string name="need_root">Necesita root. Usa el control de AYANEO mientras tanto.</string>
     <string name="scr_failed">Ese cambio no se aplicó. Revisa el acceso en Ajustes e inténtalo de nuevo.</string>
+    <string name="scr_off_title">Pantalla apagada</string>
+    <string name="scr_off_none">Ambas encendidas</string>
+    <string name="scr_off_bottom_state">Pantalla de abajo apagada</string>
+    <string name="scr_off_top_state">Pantalla de arriba apagada</string>
+    <string name="act_bottom_off">Apagar la de abajo…</string>
+    <string name="act_top_off">Apagar la de arriba…</string>
+    <string name="scr_off_ask_bottom">¿Apagar la pantalla de abajo?</string>
+    <string name="scr_off_ask_top">¿Apagar la pantalla de arriba?</string>
+    <string name="scr_off_ways_root">Cómo volver: Deshacer en los próximos 15 s; Encender ambas pantallas aquí en Hinge, en la pantalla que queda encendida, y en la notificación de Hinge. Si Hinge se detiene, ambas vuelven en 5 s.</string>
+    <string name="scr_off_ways">Cómo volver: Deshacer en los próximos 15 s; Encender ambas pantallas aquí en Hinge, en la pantalla que queda encendida, y en la notificación de Hinge. Si Hinge se detiene, ambas vuelven cuando se abra de nuevo.</string>
+    <string name="scr_off_top_note">Con la de arriba apagada, sus apps y Hinge se ven en la pantalla de abajo.</string>
+    <string name="scr_off_do">Apagar</string>
+    <string name="scr_off_confirm">Vuelve en %1$d s salvo que la mantengas.</string>
+    <string name="scr_undo">Deshacer</string>
+    <string name="scr_both_on">Encender ambas pantallas</string>
+    <string name="scr_off_notification">Toca Encender ambas pantallas para volver.</string>
+    <string name="scr_off_ways_root_nn">Cómo volver: Deshacer en los próximos 15 s, y Encender ambas pantallas aquí en Hinge, en la pantalla que queda encendida. Si Hinge se detiene, ambas vuelven en 5 s.</string>
+    <string name="scr_off_ways_nn">Cómo volver: Deshacer en los próximos 15 s, y Encender ambas pantallas aquí en Hinge, en la pantalla que queda encendida. Si Hinge se detiene, ambas vuelven cuando se abra de nuevo.</string>
 </resources>

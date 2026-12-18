@@ -295,4 +295,22 @@
     <string name="scr_intensity">Intensity</string>
     <string name="need_root">Needs root. Use AYANEO\'s slider meanwhile.</string>
     <string name="scr_failed">That change did not take. Check the access in Settings and try again.</string>
+    <string name="scr_off_title">Screen off</string>
+    <string name="scr_off_none">Both on</string>
+    <string name="scr_off_bottom_state">Bottom screen off</string>
+    <string name="scr_off_top_state">Top screen off</string>
+    <string name="act_bottom_off">Bottom off…</string>
+    <string name="act_top_off">Top off…</string>
+    <string name="scr_off_ask_bottom">Turn the bottom screen off?</string>
+    <string name="scr_off_ask_top">Turn the top screen off?</string>
+    <string name="scr_off_ways_root">Ways back: Undo in the next 15 s; Both screens on here in Hinge, on the screen that stays on, and in Hinge\'s notification. If Hinge stops, both come back on within 5 s.</string>
+    <string name="scr_off_ways">Ways back: Undo in the next 15 s; Both screens on here in Hinge, on the screen that stays on, and in Hinge\'s notification. If Hinge stops, both come back on when it starts again.</string>
+    <string name="scr_off_top_note">While the top is off, its apps and Hinge show on the bottom screen.</string>
+    <string name="scr_off_do">Turn off</string>
+    <string name="scr_off_confirm">Back on in %1$d s unless you keep it.</string>
+    <string name="scr_undo">Undo</string>
+    <string name="scr_both_on">Both screens on</string>
+    <string name="scr_off_notification">Tap Both screens on to bring it back.</string>
+    <string name="scr_off_ways_root_nn">Ways back: Undo in the next 15 s, and Both screens on here in Hinge, on the screen that stays on. If Hinge stops, both come back on within 5 s.</string>
+    <string name="scr_off_ways_nn">Ways back: Undo in the next 15 s, and Both screens on here in Hinge, on the screen that stays on. If Hinge stops, both come back on when it starts again.</string>
 </resources>
