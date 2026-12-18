@@ -466,24 +466,35 @@ fun PanelSwitchCard(vm: HomeViewModel) {
     val shell = s.backends.hasShell
     // The helper's state is read, not observed: read again on resume and after the disclosure.
     var tick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { tick++ }
     var asking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    // Turned on in Android's settings meanwhile: nothing left to ask.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { tick++; if (vm.helperOn()) asking = false }
+    // The switch had the pad's focus when it was turned on: then Agree takes it.
+    var padFocus by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var switchFocused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val switchFocus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     SectionCard(stringResource(R.string.panel_title)) {
         if (s.backends.checked && !shell) WarnLine(stringResource(R.string.need_shell))
-        SwitchRow(checked = on && shell, onCheckedChange = {
-            if (shell) {
-                vm.setPanel(it)
-                asking = com.brumeh.pockethinge.panel.PanelLogic.askHelper(it, vm.helperOn())
+        Box(Modifier.focusRequester(switchFocus).onFocusChanged { switchFocused = it.hasFocus }) {
+            SwitchRow(checked = on && shell, onCheckedChange = {
+                if (shell) {
+                    vm.setPanel(it)
+                    asking = com.brumeh.pockethinge.panel.PanelLogic.askHelper(it, vm.helperOn())
+                    padFocus = switchFocused
+                    tick++
+                }
+            }) {
+                Text(stringResource(R.string.panel_switch), style = MaterialTheme.typography.bodyLarge)
+                Muted(stringResource(R.string.panel_switch_desc))
             }
-        }) {
-            Text(stringResource(R.string.panel_switch), style = MaterialTheme.typography.bodyLarge)
-            Muted(stringResource(R.string.panel_switch_desc))
         }
         val running = androidx.compose.runtime.remember(tick) { vm.helperRunning() }
         if (asking && on) {
-            HelperDisclosure(vm) {
+            HelperDisclosure(vm, takeFocus = padFocus) {
                 asking = false
+                // Its buttons go away: the pad's focus goes back to the switch, not to the card above.
+                if (padFocus) runCatching { switchFocus.requestFocus() }
                 // The service binds a moment after it is turned on.
                 scope.launch { kotlinx.coroutines.delay(1500); tick++ }
             }

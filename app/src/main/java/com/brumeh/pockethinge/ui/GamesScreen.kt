@@ -128,30 +128,36 @@ private fun HelperRow(vm: HomeViewModel, onChanged: () -> Unit, focus: FocusRequ
 /**
  * Google's prominent disclosure, in place: what the helper reads and what it doesn't, then Agree and
  * turn on (Android's own screen when Hinge can't do it) / Not now. [onDone] runs after either.
+ * [takeFocus]: Agree takes focus, for the pad; not after a tap, where the page's first focus would
+ * scroll it back to its top.
  */
 @Composable
-internal fun HelperDisclosure(vm: HomeViewModel, onDone: () -> Unit) {
+internal fun HelperDisclosure(vm: HomeViewModel, takeFocus: Boolean = true, onDone: () -> Unit) {
     val context = LocalContext.current
-    Text(stringResource(R.string.helper_disclosure_title), style = MaterialTheme.typography.titleSmall)
-    Text(stringResource(R.string.helper_disclosure), style = MaterialTheme.typography.bodyMedium)
     val agree = remember { FocusRequester() }
+    // The whole block in view, title included: a zero-size marker below the buttons scrolled Home to its top.
     val block = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    ButtonGroup {
-        Button(
-            onClick = {
-                vm.turnOnHelper { ok ->
-                    if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    onDone()
-                }
-            },
-            modifier = Modifier.control().weight(1f).focusRequester(agree),
-        ) { Text(stringResource(R.string.helper_agree)) }
-        OutlinedButton(onClick = onDone, modifier = Modifier.control().weight(1f)) { Text(stringResource(R.string.helper_not_now)) }
+    androidx.compose.foundation.layout.Column(
+        Modifier.bringIntoViewRequester(block),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.helper_disclosure_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.helper_disclosure), style = MaterialTheme.typography.bodyMedium)
+        ButtonGroup {
+            Button(
+                onClick = {
+                    vm.turnOnHelper { ok ->
+                        if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        onDone()
+                    }
+                },
+                modifier = Modifier.control().weight(1f).focusRequester(agree),
+            ) { Text(stringResource(R.string.helper_agree)) }
+            OutlinedButton(onClick = onDone, modifier = Modifier.control().weight(1f)) { Text(stringResource(R.string.helper_not_now)) }
+        }
     }
-    // Below the buttons: bringing it in (with the focus margin) shows the buttons clear of the fade.
-    androidx.compose.foundation.layout.Spacer(Modifier.bringIntoViewRequester(block))
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        runCatching { agree.requestFocus() }
+        if (takeFocus) runCatching { agree.requestFocus() }
         androidx.compose.runtime.withFrameNanos { }
         block.bringIntoView()
     }
