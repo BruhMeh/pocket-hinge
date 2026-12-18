@@ -30,4 +30,11 @@ class PadMathTest {
         assertEquals(960f to 140f, PadMath.scroll(960f, 540f, 0f, -200f, 2f, 1920, 1080))
         assertEquals(960f to 0f, PadMath.scroll(960f, 540f, 0f, -400f, 2f, 1920, 1080))
     }
+
+    @Test fun modeIsMouseWithAShellUnlessTouchWasPicked() {
+        assertEquals(com.brumeh.pockethinge.input.PadMode.MOUSE, com.brumeh.pockethinge.input.PadMath.mode(null, hasShell = true))
+        assertEquals(com.brumeh.pockethinge.input.PadMode.TOUCH, com.brumeh.pockethinge.input.PadMath.mode(com.brumeh.pockethinge.input.PadMode.TOUCH, hasShell = true))
+        assertEquals(com.brumeh.pockethinge.input.PadMode.TOUCH, com.brumeh.pockethinge.input.PadMath.mode(com.brumeh.pockethinge.input.PadMode.MOUSE, hasShell = false))
+        assertEquals(com.brumeh.pockethinge.input.PadMode.TOUCH, com.brumeh.pockethinge.input.PadMath.mode(null, hasShell = false))
+    }
 }

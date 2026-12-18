@@ -137,6 +137,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun setAutomation(on: Boolean) = deps.automation.set(on)
     val touchpadActive = deps.touchpad.active
     val touchpadSpeed = deps.touchpad.speed
+    val touchpadMode = deps.touchpad.chosen
+    fun setTouchpadMode(m: com.brumeh.pockethinge.input.PadMode) = deps.touchpad.setMode(m)
 
     fun setTouchpadSpeed(s: com.brumeh.pockethinge.input.PadSpeed) = deps.touchpad.setSpeed(s)
 
@@ -269,6 +271,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         backTo = from
         goTo.value = to to page
     }
+
+    /** On a page inside Apps or Guides: where B goes, for the hint bar ("Ⓑ Guides"); null on a list. */
+    val backLabel = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     /** The page a link asked [s] to open, once. */
     fun takePage(s: com.brumeh.pockethinge.Screen): String? = pending.remove(s)

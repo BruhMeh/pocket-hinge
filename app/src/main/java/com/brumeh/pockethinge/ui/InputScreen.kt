@@ -206,9 +206,25 @@ private fun TouchpadCard(vm: HomeViewModel) {
     val speed by vm.touchpadSpeed.collectAsStateWithLifecycle()
     val helper = vm.helperRunning()
     val state by vm.state.collectAsStateWithLifecycle()
+    val chosen by vm.touchpadMode.collectAsStateWithLifecycle()
+    val shell = state.backends.hasShell
+    val mode = com.brumeh.pockethinge.input.PadMath.mode(chosen, shell)
     SectionCard(stringResource(R.string.tp_title)) {
         Desc(stringResource(R.string.tp_desc))
-        if (state.backends.checked && !state.backends.hasShell) Desc(stringResource(R.string.tp_mouse_needs_shell))
+        Label(stringResource(R.string.tp_mode))
+        // Without a shell only Touch works: the chips show it, off, with the reason below.
+        ChoiceChips(
+            listOf(
+                com.brumeh.pockethinge.input.PadMode.MOUSE to stringResource(R.string.tp_mode_mouse),
+                com.brumeh.pockethinge.input.PadMode.TOUCH to stringResource(R.string.tp_mode_touch),
+            ),
+            selected = mode,
+            onSelect = vm::setTouchpadMode,
+            enabled = shell,
+        )
+        Desc(stringResource(if (mode == com.brumeh.pockethinge.input.PadMode.MOUSE) R.string.tp_mode_mouse_desc else R.string.tp_mode_touch_desc))
+        if (state.backends.checked && !shell) Desc(stringResource(R.string.tp_mouse_needs_shell))
+        StackGap()
         if (!helper) WarnLine(stringResource(R.string.tp_needs_helper))
         if (active) {
             StatusLine(true, stringResource(R.string.tp_on))

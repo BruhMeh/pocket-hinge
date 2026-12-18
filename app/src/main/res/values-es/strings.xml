@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hint_bar">Ⓐ Seleccionar\u00A0\u00A0\u00A0 Ⓑ Atrás\u00A0\u00A0\u00A0 L1/R1 Secciones</string>
+    <string name="hint_bar_page">Ⓐ Seleccionar\u00A0\u00A0\u00A0 Ⓑ %1$s\u00A0\u00A0\u00A0 L1/R1 Secciones</string>
     <string name="hint_bar_setup">Ⓐ Seleccionar</string>
     <string name="nav_home">Inicio</string>
     <string name="nav_settings">Ajustes</string>
@@ -451,6 +452,11 @@
     <string name="tp_title">Touchpad</string>
     <string name="tp_desc">La pantalla de abajo mueve un puntero en la de arriba: un dedo lo mueve, un toque hace clic, dos dedos desplazan. El juego conserva el mando. Listo, en la pantalla de abajo, lo termina.</string>
     <string name="tp_mouse_needs_shell">Los juegos que usan ratón (juegos de DOS, por ejemplo) necesitan Shizuku o root: entonces el panel funciona como un ratón de verdad.</string>
+    <string name="tp_mode">Modo</string>
+    <string name="tp_mode_mouse">Ratón</string>
+    <string name="tp_mode_touch">Toque</string>
+    <string name="tp_mode_mouse_desc">Ratón: el juego recibe eventos de ratón de verdad, para juegos con su propio cursor (juegos de DOS, por ejemplo). Android dibuja su puntero en lo demás.</string>
+    <string name="tp_mode_touch_desc">Toque: el puntero de Hinge, y un toque es un toque en la pantalla de arriba donde apunta.</string>
     <string name="tp_start">Iniciar touchpad</string>
     <string name="tp_stop">Detener touchpad</string>
     <string name="tp_on">Activado: la pantalla de abajo es el touchpad</string>

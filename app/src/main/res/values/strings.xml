@@ -5,6 +5,7 @@
     <string name="repo_url" translatable="false">https://github.com/BruhMeh/pocket-hinge</string>
 
     <string name="hint_bar">Ⓐ Select\u00A0\u00A0\u00A0 Ⓑ Back\u00A0\u00A0\u00A0 L1/R1 Sections</string>
+    <string name="hint_bar_page">Ⓐ Select\u00A0\u00A0\u00A0 Ⓑ %1$s\u00A0\u00A0\u00A0 L1/R1 Sections</string>
     <string name="hint_bar_setup">Ⓐ Select</string>
     <string name="nav_home">Home</string>
     <string name="nav_settings">Settings</string>
@@ -468,6 +469,11 @@
     <string name="tp_title">Touchpad</string>
     <string name="tp_desc">The bottom screen moves a pointer on the top one: one finger moves it, a tap clicks, two fingers scroll. The game keeps the pad. Done, on the bottom screen, ends it.</string>
     <string name="tp_mouse_needs_shell">Games that use a mouse (DOS games, for example) need Shizuku or root: then the pad works as a real mouse.</string>
+    <string name="tp_mode">Mode</string>
+    <string name="tp_mode_mouse">Mouse</string>
+    <string name="tp_mode_touch">Touch</string>
+    <string name="tp_mode_mouse_desc">Mouse: the game gets real mouse events, for games with their own cursor (DOS games, for example). Android draws its pointer for the rest.</string>
+    <string name="tp_mode_touch_desc">Touch: Hinge\'s pointer, and a tap is a touch on the top screen where it points.</string>
     <string name="tp_start">Start touchpad</string>
     <string name="tp_stop">Stop touchpad</string>
     <string name="tp_on">On: the bottom screen is the touchpad</string>

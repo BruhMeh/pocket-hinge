@@ -7,6 +7,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/**
+ * Mouse: a virtual mouse (the game gets real mouse events; needs Shizuku or root). Touch: Hinge's
+ * pointer, a tap is a touch on the top screen (the helper alone does it).
+ */
+enum class PadMode { MOUSE, TOUCH }
+
 /** How far the cursor travels on top for a finger's travel on the bottom. */
 enum class PadSpeed(val gain: Float) { SLOW(1.5f), NORMAL(2f), FAST(3f) }
 
@@ -17,6 +23,9 @@ object PadMath {
     const val TAP_SLOP_PX = 16f
 
     fun isTap(durationMs: Long, travelPx: Float) = durationMs <= TAP_MS && travelPx <= TAP_SLOP_PX
+
+    /** The mode in use: the user's choice, Mouse when none was made; always Touch without a shell. */
+    fun mode(chosen: PadMode?, hasShell: Boolean) = if (!hasShell) PadMode.TOUCH else chosen ?: PadMode.MOUSE
 
     /** The cursor moved by the finger's step times [gain], kept on the screen. */
     fun move(x: Float, y: Float, dx: Float, dy: Float, gain: Float, w: Int, h: Int): Pair<Float, Float> =
@@ -45,6 +54,17 @@ class Touchpad(context: Context) {
     /** The pad is on the bottom screen now. */
     val active = MutableStateFlow(false)
 
+    private val _chosen = MutableStateFlow(prefs.getString(KEY_MODE, null)?.let { runCatching { PadMode.valueOf(it) }.getOrNull() })
+    /** The mode the user picked; null: never picked (Mouse when there is a shell). */
+    val chosen: StateFlow<PadMode?> = _chosen.asStateFlow()
+
+    /** Remembered; a running pad starts again in the new mode. */
+    fun setMode(m: PadMode) {
+        prefs.edit { putString(KEY_MODE, m.name) }
+        _chosen.value = m
+        if (active.value) HingeHelper.instance?.let { it.stopPad(); it.startPad(this) }
+    }
+
     fun setSpeed(s: PadSpeed) {
         prefs.edit { putString(KEY_SPEED, s.name) }
         _speed.value = s
@@ -60,5 +80,6 @@ class Touchpad(context: Context) {
 
     private companion object {
         const val KEY_SPEED = "speed"
+        const val KEY_MODE = "mode"
     }
 }

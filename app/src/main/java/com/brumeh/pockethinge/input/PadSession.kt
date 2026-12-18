@@ -40,6 +40,8 @@ class PadSession(
     private val service: AccessibilityService,
     private val pad: Touchpad,
     private val spawn: (suspend () -> Process?)?,
+    /** Mouse can run (a shell exists): the pad shows its Mouse | Touch switch. */
+    private val canSwitch: Boolean,
     private val onEnd: () -> Unit,
 ) {
     private var bottom: Pair<WindowManager, View>? = null
@@ -151,8 +153,38 @@ class PadSession(
             },
             FrameLayout.LayoutParams(dp(160f), dp(64f), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(48f), dp(16f)) },
         )
+        if (canSwitch) root.addView(modeSwitch(c, ::dp), FrameLayout.LayoutParams(dp(240f), dp(64f), Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(48f), 0, 0, dp(16f)) })
         root.setOnTouchListener(Tracker())
         return root
+    }
+
+    /** Mouse | Touch, the one in use filled; a tap on the other starts the pad again in that mode. */
+    private fun modeSwitch(c: Context, dp: (Float) -> Int): View {
+        val now = if (spawn != null) PadMode.MOUSE else PadMode.TOUCH
+        return android.widget.LinearLayout(c).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16f).toFloat()
+                setColor(0xFF17181B.toInt())
+                setStroke(dp(1f), 0xFF6E6F76.toInt())
+            }
+            setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
+            listOf(PadMode.MOUSE to R.string.tp_mode_mouse, PadMode.TOUCH to R.string.tp_mode_touch).forEach { (m, label) ->
+                val on = m == now
+                addView(
+                    TextView(c).apply {
+                        text = c.getString(label)
+                        setTextColor(if (on) 0xFFD4F4FA.toInt() else 0xFFE6E6E8.toInt())
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                        gravity = Gravity.CENTER
+                        if (on) background = GradientDrawable().apply { cornerRadius = dp(12f).toFloat(); setColor(0xFF1B3E47.toInt()) }
+                        isSelected = on
+                        // After this tap is done: switching tears this view down.
+                        if (!on) setOnClickListener { v -> v.post { pad.setMode(m) } }
+                    },
+                    android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 1f),
+                )
+            }
+        }
     }
 
     /** Reads the fingers on the pad: moves, taps, two-finger scrolls. */

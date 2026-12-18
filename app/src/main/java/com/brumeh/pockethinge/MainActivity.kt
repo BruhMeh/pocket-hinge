@@ -173,6 +173,7 @@ class MainActivity : ComponentActivity() {
                 BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { toHome() }
                 // A link between Apps and Guides opens the other section on its page.
                 val link by home.goTo.collectAsStateWithLifecycle()
+                val backLabel by home.backLabel.collectAsStateWithLifecycle()
                 LaunchedEffect(link) { link?.let { screen = it.first; home.goTo.value = null } }
 
                 val content: @Composable () -> Unit = {
@@ -311,7 +312,13 @@ class MainActivity : ComponentActivity() {
                     } else {
                         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                             Box(Modifier.weight(1f)) { content() }
-                            HintBar(stringResource(if (screen == Screen.SETUP) R.string.hint_bar_setup else R.string.hint_bar))
+                            HintBar(
+                                when {
+                                    screen == Screen.SETUP -> stringResource(R.string.hint_bar_setup)
+                                    backLabel != null -> stringResource(R.string.hint_bar_page, backLabel!!)
+                                    else -> stringResource(R.string.hint_bar)
+                                },
+                            )
                         }
                     }
                 }

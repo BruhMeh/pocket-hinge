@@ -232,10 +232,11 @@ class HingeHelper : AccessibilityService() {
     fun startPad(touchpad: com.brumeh.pockethinge.input.Touchpad): Boolean {
         if (pad != null) return true
         val shell = (application as PocketHingeApp).shell
-        // Any shell runs a virtual mouse (uid shell may create uinput devices); without one, gestures.
-        val spawn: (suspend () -> Process?)? =
-            if (shell.status.value.hasShell) suspend { shell.spawn(com.brumeh.pockethinge.input.VirtualMouse.COMMAND) } else null
-        val s = com.brumeh.pockethinge.input.PadSession(this, touchpad, spawn) { touchpad.stop() }
+        val hasShell = shell.status.value.hasShell
+        // Mouse runs a virtual mouse (uid shell may create uinput devices); Touch is the gesture pointer.
+        val mouse = com.brumeh.pockethinge.input.PadMath.mode(touchpad.chosen.value, hasShell) == com.brumeh.pockethinge.input.PadMode.MOUSE
+        val spawn: (suspend () -> Process?)? = if (mouse) suspend { shell.spawn(com.brumeh.pockethinge.input.VirtualMouse.COMMAND) } else null
+        val s = com.brumeh.pockethinge.input.PadSession(this, touchpad, spawn, canSwitch = hasShell) { touchpad.stop() }
         if (!s.start()) return false
         pad = s
         touchpad.active.value = true

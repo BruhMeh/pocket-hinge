@@ -63,6 +63,7 @@ fun GuidesScreen(vm: HomeViewModel) {
     val page = open
     if (page != null) {
         BackHandler { val b = vm.backTo; vm.backTo = null; if (b != null) vm.link(b.first, b.second, null) else open = null }
+        BackLabel(vm, if (vm.backTo != null) R.string.nav_apps else R.string.nav_guides)
         GamePage(vm, page)
         return
     }
@@ -125,6 +126,7 @@ fun AppsScreen(vm: HomeViewModel) {
     val page = open
     if (page != null) {
         BackHandler { val b = vm.backTo; vm.backTo = null; if (b != null) vm.link(b.first, b.second, null) else open = null }
+        BackLabel(vm, if (vm.backTo != null) R.string.nav_guides else R.string.nav_apps)
         AppPage(vm, page)
         return
     }
@@ -230,6 +232,16 @@ private fun ListRow(title: String, sub: String, dot: Boolean = false, end: Strin
         }
         if (end != null) Text(end, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** While a page shows, the hint bar names where B goes: [to], the list or the page a link came from. */
+@Composable
+private fun BackLabel(vm: HomeViewModel, to: Int) {
+    val label = stringResource(to)
+    androidx.compose.runtime.DisposableEffect(label) {
+        vm.backLabel.value = label
+        onDispose { if (vm.backLabel.value == label) vm.backLabel.value = null }
     }
 }
 

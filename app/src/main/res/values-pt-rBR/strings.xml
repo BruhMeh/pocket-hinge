@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hint_bar">Ⓐ Selecionar\u00A0\u00A0\u00A0 Ⓑ Voltar\u00A0\u00A0\u00A0 L1/R1 Seções</string>
+    <string name="hint_bar_page">Ⓐ Selecionar\u00A0\u00A0\u00A0 Ⓑ %1$s\u00A0\u00A0\u00A0 L1/R1 Seções</string>
     <string name="hint_bar_setup">Ⓐ Selecionar</string>
     <string name="nav_home">Início</string>
     <string name="nav_settings">Configurações</string>
@@ -451,6 +452,11 @@
     <string name="tp_title">Touchpad</string>
     <string name="tp_desc">A tela de baixo move um ponteiro na de cima: um dedo move, um toque clica, dois dedos rolam. O jogo continua com o controle. Pronto, na tela de baixo, encerra.</string>
     <string name="tp_mouse_needs_shell">Jogos que usam mouse (jogos de DOS, por exemplo) precisam de Shizuku ou root: aí o touchpad funciona como um mouse de verdade.</string>
+    <string name="tp_mode">Modo</string>
+    <string name="tp_mode_mouse">Mouse</string>
+    <string name="tp_mode_touch">Toque</string>
+    <string name="tp_mode_mouse_desc">Mouse: o jogo recebe eventos de mouse de verdade, para jogos com cursor próprio (jogos de DOS, por exemplo). O Android desenha o ponteiro no resto.</string>
+    <string name="tp_mode_touch_desc">Toque: o ponteiro do Hinge, e um toque vira um toque na tela de cima onde ele aponta.</string>
     <string name="tp_start">Iniciar touchpad</string>
     <string name="tp_stop">Parar touchpad</string>
     <string name="tp_on">Ligado: a tela de baixo é o touchpad</string>
