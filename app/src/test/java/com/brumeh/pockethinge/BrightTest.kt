@@ -32,4 +32,17 @@ class BrightTest {
         assertTrue(Bright.alpha(1000) <= 0.8f)
         assertEquals(0xFF, Bright.tintColor(TintKind.WARM) ushr 24)
     }
+
+    @Test
+    fun topValueKeepsThePanelLevelWhenKnown() {
+        assertEquals("settings put system screen_brightness_mode 0; settings put system screen_brightness 1", Bright.topCommand("0,1"))
+        // The raw part is written after the setting, once the framework has set its own level.
+        val cmd = Bright.topCommand("0,1,9")
+        assertTrue(cmd.startsWith("settings put system screen_brightness_mode 0; settings put system screen_brightness 1; "))
+        assertTrue(cmd.contains("[ \"\$c\" = \"\$l\" ] && break"))
+        assertTrue(cmd.endsWith("{ echo 9 > /sys/class/backlight/panel0-backlight/brightness; } 2>/dev/null; true"))
+        assertEquals("settings delete system screen_brightness_mode; settings put system screen_brightness 1", Bright.topCommand(",1"))
+        assertEquals("0,1", Bright.topSetting("0,1,9"))
+        assertEquals(1, Bright.topPct("0,1,9"))
+    }
 }

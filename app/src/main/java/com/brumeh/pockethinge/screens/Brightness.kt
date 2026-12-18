@@ -12,8 +12,6 @@ import com.brumeh.pockethinge.safety.Guarded
 import com.brumeh.pockethinge.safety.Safety
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
-import com.brumeh.pockethinge.touch.SettingKeys
-import com.brumeh.pockethinge.touch.SettingsFix
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +35,32 @@ object Bright {
 
     /** The top's ledger value: "mode,brightness"; writing it also turns automatic brightness off. */
     fun topValue(pct: Int) = "0,${toValue(pct)}"
+
+    const val TOP_NODE = "/sys/class/backlight/panel0-backlight/brightness"
+
+    /**
+     * Writes the top's ledger value "mode,brightness[,raw]". The setting alone makes the framework
+     * pick its own panel level for it, not the raw one AYANEO's slider wrote (at the lowest setting 1
+     * instead of 9 out of 8191): with a raw part the panel is written too once the framework is done.
+     */
+    fun topCommand(value: String): String {
+        val p = value.split(',')
+        fun put(k: String, v: String?) = if (v.isNullOrEmpty()) "settings delete system $k" else "settings put system $k $v"
+        val raw = p.getOrNull(2)?.toIntOrNull()
+        return put("screen_brightness_mode", p.getOrNull(0)) + "; " + put("screen_brightness", p.getOrNull(1)) +
+            (raw?.let { "; ${settleThenWrite(it)}" } ?: "")
+    }
+
+    /**
+     * The framework ramps the panel to its level over a second or two: wait until two reads 0.2 s
+     * apart agree (4 s at most), then write [raw] (root; shell can't, harmless).
+     */
+    fun settleThenWrite(raw: Int) =
+        "l=-1; i=0; while [ \$i -lt 20 ]; do sleep 0.2; c=\$(cat $TOP_NODE); [ \"\$c\" = \"\$l\" ] && break; l=\$c; i=\$((i+1)); done; " +
+            "{ echo $raw > $TOP_NODE; } 2>/dev/null; true"
+
+    /** The setting's part of a top value (what the slider writes and checks). */
+    fun topSetting(value: String) = value.split(',').take(2).joinToString(",")
 
     /** The top's percent; null when unset or automatic. */
     fun topPct(value: String): Int? {
@@ -102,11 +126,46 @@ class BottomBrightness(private val context: Context, private val shell: ShellMan
         const val KEY = "secondary_screen_brightness"
         const val NODE = "/sys/class/backlight/panel1-backlight/brightness"
 
-        fun top(context: Context, shell: ShellManager, safety: Safety) = SettingsFix(
-            context, shell, safety, "top_brightness", R.string.scr_top,
-            SettingKeys("system", listOf("screen_brightness_mode", "screen_brightness")),
-            text = { v -> Bright.topPct(v)?.let { context.getString(R.string.scr_pct, it) } ?: context.getString(R.string.scr_auto) },
-        ) { R.string.scr_pct }
+    }
+}
+
+/**
+ * The top screen's brightness: the system setting (shell), written with manual mode. With root the
+ * ledger also keeps the panel's raw level, so putting it back restores what the user saw.
+ */
+class TopBrightness(private val context: Context, private val shell: ShellManager, private val safety: Safety) : Guarded {
+    override val id = "top_brightness"
+    override val label = R.string.scr_top
+    override val reapplyOnWake = false
+    override val lasting = true
+
+    override suspend fun current(): String = withContext(Dispatchers.IO) {
+        val cr = context.contentResolver
+        val setting = Settings.System.getString(cr, "screen_brightness_mode").orEmpty() + "," + Settings.System.getString(cr, "screen_brightness").orEmpty()
+        val raw = if (shell.status.value.hasRoot) {
+            runCatching { shell.exec(Privilege.ROOT, "cat ${Bright.TOP_NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()
+        } else null
+        if (raw != null) "$setting,$raw" else setting
+    }
+
+    override fun writeDirect(value: String) = false
+
+    override suspend fun write(value: String): Boolean =
+        shell.status.value.hasShell && runCatching { shell.exec(shell.readPrivilege, shellCommand(value)).ok }.getOrDefault(false)
+
+    override fun shellCommand(value: String) = Bright.topCommand(value)
+
+    override fun describe(value: String) = R.string.scr_pct
+
+    override fun describeText(context: Context, value: String) =
+        Bright.topPct(value)?.let { context.getString(R.string.scr_pct, it) } ?: context.getString(R.string.scr_auto)
+
+    /** The slider: the setting only ([value] "mode,brightness"); the framework sets the panel. */
+    suspend fun set(value: String): Boolean {
+        safety.beforeWrite(this)
+        val ok = write(value) && Bright.topSetting(current()) == value
+        if (ok) safety.wrote(this, value)
+        return ok
     }
 }
 

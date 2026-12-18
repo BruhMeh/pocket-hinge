@@ -32,4 +32,10 @@ class ScreenModesTest {
         assertEquals("echo 0 > /sys/bus/i2c/devices/2-005d/event_report", ScreenModes.wakeFix(root = true))
         assertTrue(ScreenModes.wakeFix(root = false).endsWith("dual_display_mode 3"))
     }
+
+    @Test
+    fun bothOnPutsTheTopPanelBackWhenItsLevelIsKnown() {
+        assertTrue(ScreenModes.bothOn(topRaw = 9).contains("echo 9 > /sys/class/backlight/panel0-backlight/brightness"))
+        assertTrue(!ScreenModes.bothOn().contains("panel0"))
+    }
 }

@@ -56,13 +56,15 @@ object ScreenModes {
      * Both screens on. Leaving the bottom-only mode leaves the top panel at half brightness (firmware):
      * writing the brightness setting to another value and back makes the framework set the panel again.
      */
-    fun bothOn() =
+    fun bothOn(topRaw: Int? = null) =
         "settings put global $KEY 1; sleep 1; b=\$(settings get system screen_brightness); " +
             "settings put system screen_brightness \$((b % 254 + 1)); settings put system screen_brightness \$b; " +
             // After [wakeFix] AYANEO's switch back leaves the bottom's touch off: on again (root; shell can't, harmless).
-            "{ echo 1 > $EVENT_REPORT; } 2>/dev/null; true"
+            "{ echo 1 > $EVENT_REPORT; } 2>/dev/null; " +
+            // The framework picks its own top level for the setting; the one from before goes back (root).
+            (topRaw?.let { Bright.settleThenWrite(it) } ?: "true")
 
-    fun set(mode: ScreenOffMode) = if (mode == ScreenOffMode.NONE) bothOn() else "settings put global $KEY ${mode.value}"
+    fun set(mode: ScreenOffMode, topRaw: Int? = null) = if (mode == ScreenOffMode.NONE) bothOn(topRaw) else "settings put global $KEY ${mode.value}"
 
     /**
      * After a wake in the top-only mode the firmware turns the dark bottom panel's touch on again and
@@ -104,7 +106,14 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
     override suspend fun write(value: String): Boolean =
         shell.status.value.hasShell && runCatching { shell.exec(shell.readPrivilege, shellCommand(value)).ok }.getOrDefault(false)
 
-    override fun shellCommand(value: String) = ScreenModes.set(ScreenOffMode.of(value.ifEmpty { "1" }))
+    override fun shellCommand(value: String) = ScreenModes.set(ScreenOffMode.of(value.ifEmpty { "1" }), topRaw)
+
+    private val prefs = context.getSharedPreferences("screens", Context.MODE_PRIVATE)
+
+    /** The top panel's raw level before the screen went off (root only), kept across a restart. */
+    private var topRaw: Int?
+        get() = prefs.getInt(KEY_RAW, -1).takeIf { it >= 0 }
+        set(v) = prefs.edit().apply { if (v == null) remove(KEY_RAW) else putInt(KEY_RAW, v) }.apply()
 
     override fun describe(value: String) = when (ScreenOffMode.of(value)) {
         ScreenOffMode.NONE -> R.string.scr_off_none
@@ -121,10 +130,13 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
     suspend fun turnOff(mode: ScreenOffMode): Boolean {
         if (mode == ScreenOffMode.NONE || !shell.status.value.hasShell) return false
         safety.beforeWrite(this)
+        if (shell.status.value.hasRoot) {
+            topRaw = runCatching { shell.exec(Privilege.ROOT, "cat ${Bright.TOP_NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()
+        }
         val ok = write(mode.value) && current() == mode.value
         if (!ok) return false
         safety.wrote(this, mode.value)
-        safety.setTemporary(ID, ScreenModes.bothOn())
+        safety.setTemporary(ID, ScreenModes.bothOn(topRaw))
         _state.value = ScreenOffState(mode, ScreenModes.SECONDS)
         context.startForegroundService(Intent(context, ScreenOffService::class.java))
         timer?.cancel()
@@ -151,6 +163,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         // Off from AYANEO's own panel: nothing on the ledger, both on all the same.
         val ok = if (safety.changed(this)) safety.putBack(this) else write(ScreenOffMode.NONE.value)
         if (ok) {
+            topRaw = null
             safety.setTemporary(ID, null)
             context.stopService(Intent(context, ScreenOffService::class.java))
             _state.value = ScreenOffState()
@@ -171,6 +184,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     companion object {
         const val ID = "screen_off"
+        private const val KEY_RAW = "top_raw_before_off"
     }
 }
 

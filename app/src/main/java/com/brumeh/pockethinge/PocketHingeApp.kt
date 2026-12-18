@@ -12,6 +12,7 @@ import com.brumeh.pockethinge.screens.BottomBrightness
 import com.brumeh.pockethinge.screens.BottomTint
 import com.brumeh.pockethinge.screens.ScreenOff
 import com.brumeh.pockethinge.screens.Screenshots
+import com.brumeh.pockethinge.screens.TopBrightness
 import com.brumeh.pockethinge.apps.Games
 import com.brumeh.pockethinge.apps.HelperAccess
 import com.brumeh.pockethinge.input.ControllerLock
@@ -56,7 +57,7 @@ class PocketHingeApp : Application() {
         private set
     lateinit var helper: HelperAccess
     lateinit var screenshots: Screenshots
-    lateinit var topBright: SettingsFix
+    lateinit var topBright: TopBrightness
     lateinit var bottomBright: BottomBrightness
     lateinit var tint: BottomTint
     lateinit var screenOff: ScreenOff
@@ -78,7 +79,7 @@ class PocketHingeApp : Application() {
         games = Games(this, shell, placement)
         helper = HelperAccess(this, shell, safety).also(safety::register)
         screenshots = Screenshots(this, shell, placement)
-        topBright = BottomBrightness.top(this, shell, safety).also(safety::register)
+        topBright = TopBrightness(this, shell, safety).also(safety::register)
         bottomBright = BottomBrightness(this, shell, safety).also(safety::register)
         tint = BottomTint(this).also { it.restore() }
         screenOff = ScreenOff(this, shell, safety).also(safety::register)
