@@ -42,6 +42,8 @@ class PadSession(
     private val spawn: (suspend () -> Process?)?,
     /** Mouse can run (a shell exists): the pad shows its Mouse | Touch switch. */
     private val canSwitch: Boolean,
+    /** True when the game in front ignores a mouse (DOSBox Pure in Touchpad mode): the pad says so. */
+    private val dosbox: (suspend () -> Boolean)? = null,
     private val onEnd: () -> Unit,
 ) {
     private var bottom: Pair<WindowManager, View>? = null
@@ -128,6 +130,17 @@ class PadSession(
     private fun padView(c: Context): View {
         fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.resources.displayMetrics).toInt()
         val root = FrameLayout(c).apply { setBackgroundColor(0xFF0B0C0E.toInt()) }
+        dosbox?.let { check ->
+            val note = TextView(c).apply {
+                text = c.getString(R.string.pad_dosbox_touchpad)
+                setTextColor(0xFFFFC857.toInt())
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                gravity = Gravity.CENTER
+                visibility = View.GONE
+            }
+            root.addView(note, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP).apply { setMargins(dp(48f), dp(48f), dp(48f), 0) })
+            scope.launch { if (withContext(Dispatchers.IO) { check() }) note.visibility = View.VISIBLE }
+        }
         root.addView(
             TextView(c).apply {
                 text = c.getString(if (spawn != null) R.string.pad_hint_mouse else R.string.pad_hint)

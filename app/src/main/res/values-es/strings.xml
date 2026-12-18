@@ -463,8 +463,8 @@
     <string name="auto_err_swap">no hecho: cambiar cerraría %1$s</string>
     <string name="tile_touchpad">Touchpad</string>
     <string name="pad_hint">Un dedo mueve el puntero en la pantalla de arriba · toca para hacer clic · dos dedos desplazan</string>
-    <string name="pad_hint_mouse">Un dedo mueve el puntero en la pantalla de arriba · toca para hacer clic
-Toque con dos dedos para clic derecho · dos dedos desplazan</string>
+    <string name="pad_hint_mouse">Un dedo mueve el puntero en la pantalla de arriba · toca para hacer clic ·\nToque con dos dedos para clic derecho · dos dedos desplazan</string>
+    <string name="pad_dosbox_touchpad">DOSBox Pure está en modo Touchpad e ignora el ratón: en las opciones del núcleo de RetroArch, pon Mouse Input Mode en Auto (virtual or direct).</string>
     <string name="tp_title">Touchpad</string>
     <string name="tp_desc">La pantalla de abajo mueve un puntero en la de arriba: un dedo lo mueve, un toque hace clic, dos dedos desplazan. El juego conserva el mando. Listo, en la pantalla de abajo, lo termina.</string>
     <string name="tp_mouse_needs_shell">Los juegos que usan ratón (juegos de DOS, por ejemplo) necesitan Shizuku o root: entonces el panel funciona como un ratón de verdad.</string>

@@ -127,7 +127,9 @@ Start it in Input › Touchpad or from the panel. The bottom screen moves a poin
 
 - **Mouse** (needs Shizuku or root): a real virtual mouse. Games with their own cursor (DOS games, for example) get
   mouse movement and clicks; elsewhere Android draws its pointer. One finger moves, a tap clicks, a two-finger tap is
-  a right click, two fingers scroll. In RetroArch's DOSBox Pure, set "Use mouse input" on in the core options.
+  a right click, two fingers scroll. In RetroArch's DOSBox Pure, set the core option Mouse Input Mode to "Auto (virtual or direct)": both
+  the pad and a touch on the top screen then move the DOS cursor. In "Touchpad mode" the game ignores the mouse, and
+  the pad says so.
 - **Touch**: Hinge's ring pointer. One finger moves it, a tap is a touch on the top screen where it points, two
   fingers scroll.
 

@@ -480,8 +480,8 @@
     <string name="auto_err_swap">not done: swap would close %1$s</string>
     <string name="tile_touchpad">Touchpad</string>
     <string name="pad_hint">One finger moves the pointer on the top screen · tap to click · two fingers scroll</string>
-    <string name="pad_hint_mouse">One finger moves the pointer on the top screen · tap to click
-Two-finger tap for right click · two fingers scroll</string>
+    <string name="pad_hint_mouse">One finger moves the pointer on the top screen · tap to click ·\nTwo-finger tap for right click · two fingers scroll</string>
+    <string name="pad_dosbox_touchpad">DOSBox Pure is in Touchpad mode and ignores the mouse: in RetroArch\'s core options, set Mouse Input Mode to Auto (virtual or direct).</string>
     <string name="tp_title">Touchpad</string>
     <string name="tp_desc">The bottom screen moves a pointer on the top one: one finger moves it, a tap clicks, two fingers scroll. The game keeps the pad. Done, on the bottom screen, ends it.</string>
     <string name="tp_mouse_needs_shell">Games that use a mouse (DOS games, for example) need Shizuku or root: then the pad works as a real mouse.</string>
