@@ -109,6 +109,18 @@ data class GuideState(
     val web: String? = null,
     /** The user's file open in the panel, if any. */
     val file: com.brumeh.pockethinge.companion.FileRef? = null,
+    /** Adding or editing from the panel; NONE reads. */
+    val editor: GuideEditor = GuideEditor.NONE,
+    /** The editor's field as typed with the panel's keys. */
+    val draft: String = "",
+    /** The checklist item added last from the panel, marked "just added". */
+    val justAdded: String? = null,
+    /** Add › File: the guides folder's name and its files (with sizes); null folder = not chosen yet. */
+    val folder: String? = null,
+    val folderFiles: List<Pair<com.brumeh.pockethinge.companion.FileRef, Long>> = emptyList(),
+    /** Edit: the row being renamed, and the row whose Remove asks now. */
+    val target: GuideTarget? = null,
+    val confirm: GuideTarget? = null,
 )
 
 /** Nuts' controls as Nuts reports them; [state] says whether they can be used. */
@@ -193,6 +205,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         lifecycleScope.launch { HingeIme.showing.collect { evaluateSoon() } }
         lifecycleScope.launch { app.touchpad.active.collect { evaluateSoon() } }
         lifecycleScope.launch { app.touchTests.active.collect { evaluateSoon() } }
+        lifecycleScope.launch { app.companion.guidesFolder.collect { if (_state.value.guide.editor == GuideEditor.FILE) loadFolder() } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -318,8 +331,31 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             else -> com.brumeh.pockethinge.companion.GameDetect.nameOf(key.removePrefix(com.brumeh.pockethinge.companion.Companion.ROM))
         }
         val notes = key?.let { app.companion.notes(it) } ?: com.brumeh.pockethinge.companion.GameNotes()
-        _state.update { it.copy(guide = it.guide.copy(key = key, name = name, notes = notes)) }
+        _state.update {
+            // Another game: its editor closes (the note is saved; an unfinished item waits in itemDrafts).
+            // Not while the folder picker is in front: Add › File is back when that game is.
+            val other = key != it.guide.key && folderFor == null
+            val g = if (other) it.guide.copy(editor = GuideEditor.NONE, draft = "", justAdded = null, target = null, confirm = null) else it.guide
+            it.copy(guide = g.copy(key = key, name = name, notes = notes))
+        }
+        if (key == folderFor) folderFor = null
     }
+
+    /** The game whose Add › File opened the folder picker on the top screen, until it is in front again. */
+    private var folderFor: String? = null
+
+    /** Add › File's list, read again when the folder changes. */
+    private fun loadFolder() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val tree = app.companion.guidesFolder.value
+            val name = tree?.let { runCatching { com.brumeh.pockethinge.companion.Companion.folderLabel(android.provider.DocumentsContract.getTreeDocumentId(android.net.Uri.parse(it))) }.getOrNull() }
+            val files = app.companion.guideFiles()
+            _state.update { it.copy(guide = it.guide.copy(folder = name, folderFiles = files)) }
+        }
+    }
+
+    /** Unfinished checklist items typed in the panel, per game, until added; memory only. */
+    private val itemDrafts = mutableMapOf<String, String>()
 
     /** The values Hinge reads itself: app name, clock, battery, controller, brightness. */
     private suspend fun refreshLocal(top: String?) {
@@ -528,6 +564,114 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             refreshGuide()
         }
 
+        override fun guideEditor(e: GuideEditor) {
+            val key = _state.value.guide.key ?: return
+            val draft = when (e) {
+                GuideEditor.NOTE -> app.companion.notes(key).text
+                GuideEditor.ITEM -> itemDrafts[key].orEmpty()
+                // Prefilled with the game's name: fixable by hand when detection got it wrong.
+                GuideEditor.LINK -> _state.value.guide.name
+                else -> ""
+            }
+            _state.update { it.copy(guide = it.guide.copy(editor = e, draft = draft, justAdded = null, target = null, confirm = null)) }
+            if (e == GuideEditor.NONE) refreshGuide()
+            if (e == GuideEditor.FILE) loadFolder()
+        }
+
+        /** The system folder picker on the top screen (the only step that leaves the bottom), once. */
+        override fun guideFolderPick() {
+            folderFor = _state.value.guide.key
+            val i = Intent(this@PanelService, com.brumeh.pockethinge.companion.GuidesFolderActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { startActivity(i, ActivityOptions.makeBasic().setLaunchDisplayId(0).toBundle()) }
+        }
+
+        override fun guideAddFile(f: com.brumeh.pockethinge.companion.FileRef) {
+            val key = _state.value.guide.key ?: return
+            app.companion.addFolderFile(key, f)
+            refreshGuide()
+        }
+
+        override fun guideAsk(t: GuideTarget?) = _state.update { it.copy(guide = it.guide.copy(confirm = t)) }
+
+        override fun guideRemove(t: GuideTarget) {
+            val key = _state.value.guide.key ?: return
+            val n = app.companion.notes(key)
+            val i = PanelEdit.find(n, t)
+            // A file also lets go of its read permission when no other game lists it.
+            if (t.part == GuideTarget.Part.FILE && i >= 0) app.companion.removeFile(key, n.files[i]) else app.companion.save(key, PanelEdit.remove(n, t))
+            _state.update { it.copy(guide = it.guide.copy(confirm = null)) }
+            refreshGuide()
+        }
+
+        override fun guideRename(t: GuideTarget) =
+            _state.update { it.copy(guide = it.guide.copy(editor = GuideEditor.RENAME, target = t, draft = t.text, confirm = null)) }
+
+        /** The note saves on every key (read, change, write: an edit on the top screen is not lost). */
+        override fun guideDraft(text: String) {
+            val g = _state.value.guide
+            val key = g.key ?: return
+            _state.update { it.copy(guide = it.guide.copy(draft = text)) }
+            when (g.editor) {
+                GuideEditor.NOTE -> app.companion.save(key, app.companion.notes(key).copy(text = text))
+                GuideEditor.ITEM -> if (text.isEmpty()) itemDrafts.remove(key) else itemDrafts[key] = text
+                else -> Unit
+            }
+        }
+
+        /** ⏎: a new line in the note; in the checklist, adds the item and starts the next one. */
+        override fun guideEnter() {
+            val g = _state.value.guide
+            val key = g.key ?: return
+            when (g.editor) {
+                GuideEditor.NOTE -> guideDraft(g.draft + "\n")
+                GuideEditor.ITEM -> {
+                    val item = g.draft.trim().ifEmpty { return }
+                    val n = app.companion.notes(key)
+                    app.companion.save(key, n.copy(checks = n.checks + com.brumeh.pockethinge.companion.Check(item, false)))
+                    itemDrafts.remove(key)
+                    _state.update { it.copy(guide = it.guide.copy(draft = "", justAdded = item)) }
+                    refreshGuide()
+                }
+                GuideEditor.LINK -> if (PanelEdit.isAddress(g.draft)) guideAddAddress() else guideSearch()
+                GuideEditor.RENAME -> guideRenameDone()
+                else -> Unit
+            }
+        }
+
+        /** The renamed text saved, back to Edit. */
+        override fun guideRenameDone() {
+            val g = _state.value.guide
+            val key = g.key ?: return
+            val t = g.target ?: return
+            app.companion.save(key, PanelEdit.rename(app.companion.notes(key), t, g.draft))
+            _state.update { it.copy(guide = it.guide.copy(editor = GuideEditor.EDIT, target = null, draft = "")) }
+            refreshGuide()
+        }
+
+        /** GameFAQs' search for the field's text, in the panel's web view (Keep there adds a page). */
+        override fun guideSearch() {
+            val text = _state.value.guide.draft.trim().ifEmpty { return }
+            val url = com.brumeh.pockethinge.companion.Companion.gameFaqsSearch(text).url
+            _state.update { it.copy(guide = it.guide.copy(editor = GuideEditor.NONE, draft = "", web = url)) }
+        }
+
+        override fun guideAddAddress() {
+            val key = _state.value.guide.key ?: return
+            val link = PanelEdit.typedLink(_state.value.guide.draft) ?: return
+            val n = app.companion.notes(key)
+            if (n.links.none { it.url == link.url }) app.companion.save(key, n.copy(links = n.links + link))
+            _state.update { it.copy(guide = it.guide.copy(editor = GuideEditor.NONE, draft = "")) }
+            refreshGuide()
+        }
+
+        /** The web view's page added to Guides with its title; nothing when that URL is already there. */
+        override fun guideKeep(url: String, title: String?) {
+            val key = _state.value.guide.key ?: return
+            val n = app.companion.notes(key)
+            PanelEdit.keep(n.links, url, title)?.let { app.companion.save(key, n.copy(links = it)) }
+            refreshGuide()
+        }
+
         override fun guideWeb(url: String?) = _state.update { it.copy(guide = it.guide.copy(web = url)) }
 
         override fun guideFile(f: com.brumeh.pockethinge.companion.FileRef?) = _state.update { it.copy(guide = it.guide.copy(file = f)) }
@@ -686,6 +830,18 @@ interface PanelActions {
     fun guidePicking(on: Boolean)
     fun guidePick(key: String)
     fun guideToggle(index: Int)
+    fun guideEditor(e: GuideEditor)
+    fun guideDraft(text: String)
+    fun guideEnter()
+    fun guideSearch()
+    fun guideFolderPick()
+    fun guideAddFile(f: com.brumeh.pockethinge.companion.FileRef)
+    fun guideAsk(t: GuideTarget?)
+    fun guideRemove(t: GuideTarget)
+    fun guideRename(t: GuideTarget)
+    fun guideRenameDone()
+    fun guideAddAddress()
+    fun guideKeep(url: String, title: String?)
     /** Opens [url] in the panel, or closes the page when null. */
     fun guideWeb(url: String?)
     /** Shows [f] in the panel (PDF, image, text), or closes it when null. */

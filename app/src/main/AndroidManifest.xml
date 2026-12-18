@@ -87,6 +87,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- The folder picker for the panel's guides folder; no UI of its own. -->
+        <activity
+            android:name=".companion.GuidesFolderActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".automation.AutomationActivity"
             android:exported="true"
