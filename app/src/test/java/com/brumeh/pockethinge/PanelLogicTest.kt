@@ -1,8 +1,10 @@
 package com.brumeh.pockethinge
 
 import com.brumeh.pockethinge.nuts.NutsLive
+import com.brumeh.pockethinge.nuts.NutsProfile
 import com.brumeh.pockethinge.panel.PanelLogic
 import com.brumeh.pockethinge.panel.PanelLogic.Word
+import com.brumeh.pockethinge.panel.PanelTab
 import com.brumeh.pockethinge.panel.Screensnap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -147,5 +149,22 @@ class PanelLogicTest {
         // Turning the panel off leaves the helper alone: other features use it.
         assertFalse(PanelLogic.askHelper(turningOn = false, helperOn = true))
         assertFalse(PanelLogic.askHelper(turningOn = false, helperOn = false))
+    }
+
+    @Test
+    fun performanceWaitsThirtySecondsBeforeGlance() {
+        assertEquals(10_000L, PanelLogic.quietMs(PanelTab.PANEL, 10))
+        assertEquals(30_000L, PanelLogic.quietMs(PanelTab.PERFORMANCE, 10))
+        assertEquals(30_000L, PanelLogic.quietMs(PanelTab.PERFORMANCE, 5))
+    }
+
+    @Test
+    fun performanceRowsReadTheTopAppsOwnProfile() {
+        val default = NutsProfile("", "Default", 0, "balanced", "auto")
+        val game = NutsProfile("com.game", "Game", 60, "smooth", "quiet")
+        assertEquals(game, PanelLogic.profileFor(listOf(default, game), "com.game"))
+        assertEquals(default, PanelLogic.profileFor(listOf(default, game), "com.other"))
+        assertEquals(default, PanelLogic.profileFor(listOf(default, game), null))
+        assertNull(PanelLogic.profileFor(emptyList(), "com.game"))
     }
 }

@@ -212,7 +212,12 @@ private fun Live(s: PanelState, hi: Color, lo: Color) {
             WordLine(s, hi, lo, wordText)
         }
         Column(Modifier.width(273.dp).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ValueRow(Icons.Rounded.Bolt, s.watts, "W", stringResource(R.string.glance_power), hi, lo, alert = false)
+            // On the charger Nuts reads no watts: a word instead of a blank.
+            val charging = s.charging && s.watts == "–"
+            ValueRow(
+                Icons.Rounded.Bolt, if (charging) stringResource(R.string.glance_charging) else s.watts, if (charging) "" else "W",
+                stringResource(R.string.glance_power), hi, lo, alert = false,
+            )
             ValueRow(
                 if (s.tempAlert) Icons.Rounded.Warning else Icons.Rounded.Thermostat, s.temp, "°C",
                 stringResource(if (s.hot) R.string.glance_hot else R.string.glance_cpu), hi, lo, alert = s.tempAlert,

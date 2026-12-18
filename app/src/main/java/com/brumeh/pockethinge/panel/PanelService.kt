@@ -138,6 +138,8 @@ data class PanelState(
     val hot: Boolean = false,
     val tempAlert: Boolean = false,
     val battery: String = "–",
+    /** On the charger: Nuts gives no watts then, so the power row says so. */
+    val charging: Boolean = false,
     val timeLeft: String? = null,
     val batteryAlert: Boolean = false,
     val controller: PadScreen? = null,
@@ -260,7 +262,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 if (!_state.value.touch && app.panel.dim.value) dim() else undim()
                 if (_state.value.tab == PanelTab.GUIDE) refreshGuide()
                 // A guide being read stays up: no going quiet on the Guide tab.
-                if (_state.value.touch && _state.value.sheet == Sheet.NONE && _state.value.tab != PanelTab.GUIDE && SystemClock.elapsedRealtime() - lastTouch > app.panel.quietAfter.value * 1_000L) {
+                if (_state.value.touch && _state.value.sheet == Sheet.NONE && _state.value.tab != PanelTab.GUIDE && SystemClock.elapsedRealtime() - lastTouch > PanelLogic.quietMs(_state.value.tab, app.panel.quietAfter.value)) {
                     _state.update { it.copy(touch = false, tab = PanelTab.PANEL) }
                 }
             } else {
@@ -319,6 +321,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 } ?: "",
                 clock = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date()),
                 battery = if (pct in 0..100) "$pct %" else "–",
+                charging = bm.isCharging,
                 timeLeft = PanelLogic.timeLeft(minutes),
                 batteryAlert = batOn,
                 controller = app.controller.state.value,
@@ -335,6 +338,10 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val (tOn, tSince) = PanelLogic.alert(_state.value.tempAlert, hot || (temp ?: 0.0) >= PanelLogic.CPU_HOT, tempSince, now)
         tempSince = tSince
         val next = live?.let { PanelLogic.word(it) }
+        // `/live` holds the profile Nuts uses now, which turns to the app on top only on Nuts' next cycle
+        // after a first change: the Performance rows read the top app's own profile instead.
+        val shown = live ?: (n as? NutsState.Idle)?.live
+        val own = if (_state.value.touch && _state.value.tab == PanelTab.PERFORMANCE) app.nuts.profiles()?.let { PanelLogic.profileFor(it, topApp) } else null
         val (word, at) = if (next == null) null to now else PanelLogic.dwell(_state.value.word, wordAt, next, now)
         wordAt = at
         _state.update {
@@ -349,8 +356,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 temp = temp?.let { t -> "%d".format(t.toInt()) } ?: "–",
                 hot = hot,
                 tempAlert = tOn,
-                perf = PerfState(n, live?.fpsTarget ?: (n as? NutsState.Idle)?.live?.fpsTarget ?: 0, live?.mode ?: (n as? NutsState.Idle)?.live?.mode,
-                    live?.fan ?: (n as? NutsState.Idle)?.live?.fan, live?.overlay ?: (n as? NutsState.Idle)?.live?.overlay),
+                perf = PerfState(n, own?.fpsTarget ?: shown?.fpsTarget ?: 0, own?.mode ?: shown?.mode, own?.fan ?: shown?.fan, shown?.overlay),
             )
         }
     }

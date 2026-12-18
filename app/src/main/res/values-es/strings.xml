@@ -352,6 +352,7 @@
     <string name="glance_nuts_update">Actualiza Pocket Nuts para conectar</string>
     <string name="glance_a11y">%1$s FPS, objetivo %2$d, AutoTDP %3$s</string>
     <string name="glance_power">Potencia</string>
+    <string name="glance_charging">Cargando</string>
     <string name="glance_cpu">CPU</string>
     <string name="glance_hot">Caliente</string>
     <string name="glance_battery">Batería</string>

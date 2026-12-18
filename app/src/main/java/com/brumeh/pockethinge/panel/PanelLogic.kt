@@ -1,6 +1,7 @@
 package com.brumeh.pockethinge.panel
 
 import com.brumeh.pockethinge.nuts.NutsLive
+import com.brumeh.pockethinge.nuts.NutsProfile
 import com.brumeh.pockethinge.nuts.NutsState
 
 /** What the top screen and the bottom screen hold, read from two small dumps. */
@@ -152,6 +153,15 @@ object PanelLogic {
         found != null && found.pkg == top -> found.key
         else -> com.brumeh.pockethinge.companion.Companion.APP + top
     }
+
+    /** Touch goes back to Glance after the user's quiet time; Performance waits at least 30 s (its rows take a while to read). */
+    fun quietMs(tab: PanelTab, quietAfterS: Int): Long = (if (tab == PanelTab.PERFORMANCE) maxOf(quietAfterS, PERF_QUIET_S) else quietAfterS) * 1_000L
+
+    const val PERF_QUIET_S = 30
+
+    /** The Nuts profile that applies to [top]: its own, else the default (key ""). */
+    fun profileFor(profiles: List<NutsProfile>, top: String?): NutsProfile? =
+        profiles.firstOrNull { top != null && it.key == top } ?: profiles.firstOrNull { it.key == "" }
 
     /** Turning the panel on with the helper off asks for the helper too; turning it off never touches the helper. */
     fun askHelper(turningOn: Boolean, helperOn: Boolean): Boolean = turningOn && !helperOn
