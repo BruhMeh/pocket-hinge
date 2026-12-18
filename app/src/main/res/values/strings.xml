@@ -137,7 +137,7 @@
     <!-- Safety -->
     <string name="safe_title">Safety</string>
     <string name="safe_stops">If Hinge stops or is removed</string>
-    <string name="safe_watchdog">Watchdog running with root: if Hinge is uninstalled, it puts back everything below within a minute.</string>
+    <string name="safe_watchdog">Watchdog running with root: if Hinge is uninstalled, it puts back everything below within two minutes.</string>
     <string name="safe_watchdog_idle">With root, a watchdog starts as soon as Hinge changes a setting.</string>
     <string name="safe_noroot">Without root, Hinge puts these back the next time it starts. Before uninstalling, use Put everything back.</string>
     <string name="safe_changed">What Hinge changed, and what it goes back to</string>

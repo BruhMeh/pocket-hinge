@@ -125,7 +125,7 @@
     <string name="nuts_open">Abrir o Pocket Nuts</string>
     <string name="safe_title">Segurança</string>
     <string name="safe_stops">Se o Hinge parar ou for removido</string>
-    <string name="safe_watchdog">Vigia rodando com root: se o Hinge for desinstalado, ele volta tudo abaixo em até um minuto.</string>
+    <string name="safe_watchdog">Vigia rodando com root: se o Hinge for desinstalado, ele volta tudo abaixo em até dois minutos.</string>
     <string name="safe_watchdog_idle">Com root, um vigia começa assim que o Hinge muda algum ajuste.</string>
     <string name="safe_noroot">Sem root, o Hinge volta estes ajustes na próxima vez que abrir. Antes de desinstalar, use Voltar tudo.</string>
     <string name="safe_changed">O que o Hinge mudou, e para onde volta</string>

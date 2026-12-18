@@ -65,23 +65,32 @@ object WatchdogScript {
     fun build(pkg: String, restores: List<String>, periodS: Int = 60): String = buildString {
         appendLine("# Pocket Hinge watchdog: puts back the settings Hinge changed once Hinge is uninstalled.")
         appendLine("echo \$\$ > $PID")
+        // Two misses in a row: during an in-place update `pm path` can fail for a moment.
+        appendLine("miss=0")
         appendLine("while true; do")
         appendLine("  sleep $periodS")
-        appendLine("  if ! pm path $pkg >/dev/null 2>&1; then")
-        restores.forEach { appendLine("    $it") }
-        appendLine("    log -t PocketHingeWatchdog \"$pkg removed: put back ${restores.size} setting(s)\"")
-        appendLine("    rm -f $FILE $PID")
-        appendLine("    exit 0")
-        appendLine("  fi")
+        appendLine("  if pm path $pkg >/dev/null 2>&1; then miss=0; continue; fi")
+        appendLine("  miss=\$((miss + 1))")
+        appendLine("  [ \$miss -lt 2 ] && continue")
+        restores.forEach { appendLine("  $it") }
+        appendLine("  log -t PocketHingeWatchdog \"$pkg removed: put back ${restores.size} setting(s)\"")
+        appendLine("  rm -f $FILE $PID")
+        appendLine("  exit 0")
         appendLine("done")
     }
 
+    /**
+     * The pid in [PID] only if that process is still this script: a stale pid reused by another
+     * process must never be killed. NUL-separated cmdline: toybox grep stops at the first NUL.
+     */
+    private const val OURS = "p=\$(cat $PID 2>/dev/null); [ -n \"\$p\" ] && tr '\\0' '\\n' < /proc/\$p/cmdline 2>/dev/null | grep -q pockethinge-wd"
+
     /** Stops the running watchdog, if any. -9: sh defers SIGTERM until its `sleep` child ends. */
-    const val STOP = "[ -f $PID ] && kill -9 \$(cat $PID) 2>/dev/null; rm -f $FILE $PID; true"
+    const val STOP = "$OURS && kill -9 \$p; rm -f $FILE $PID; true"
 
     /** Starts [FILE] in the background, detached from the caller, so it survives the app. */
     const val START = "chmod 755 $FILE && (nohup sh $FILE >/dev/null 2>&1 &) ; true"
 
     /** Prints "1" while the watchdog's process is alive. */
-    const val ALIVE = "[ -f $PID ] && kill -0 \$(cat $PID) 2>/dev/null && echo 1 || echo 0"
+    const val ALIVE = "$OURS && echo 1 || echo 0"
 }

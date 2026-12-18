@@ -125,7 +125,7 @@
     <string name="nuts_open">Abrir Pocket Nuts</string>
     <string name="safe_title">Seguridad</string>
     <string name="safe_stops">Si Hinge se detiene o se desinstala</string>
-    <string name="safe_watchdog">Vigilante activo con root: si Hinge se desinstala, restaura todo lo de abajo en menos de un minuto.</string>
+    <string name="safe_watchdog">Vigilante activo con root: si Hinge se desinstala, restaura todo lo de abajo en menos de dos minutos.</string>
     <string name="safe_watchdog_idle">Con root, un vigilante empieza en cuanto Hinge cambia un ajuste.</string>
     <string name="safe_noroot">Sin root, Hinge restaura estos ajustes la próxima vez que se abra. Antes de desinstalar, usa Restaurar todo.</string>
     <string name="safe_changed">Qué cambió Hinge y a qué vuelve</string>

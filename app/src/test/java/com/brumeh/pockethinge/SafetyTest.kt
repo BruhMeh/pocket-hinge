@@ -66,16 +66,32 @@ class SafetyTest {
         assertEquals(listOf("controller", "screens"), l.ids())
     }
 
-    @Test fun watchdogRestoresOnlyWhenThePackageIsGone() {
+    @Test fun watchdogRestoresOnlyAfterTwoMissesInARow() {
         val s = WatchdogScript.build("com.brumeh.pockethinge.debug", listOf("settings put global locked_focus_display_id none"), periodS = 60)
-        val lines = s.lines()
-        val check = lines.indexOfFirst { it.contains("if ! pm path com.brumeh.pockethinge.debug") }
-        val restore = lines.indexOfFirst { it.trim() == "settings put global locked_focus_display_id none" }
-        assertTrue(check in 0 until restore)
-        assertTrue(lines.any { it.trim() == "sleep 60" })
+        val lines = s.lines().map { it.trim() }
+        val check = lines.indexOfFirst { it.startsWith("if pm path com.brumeh.pockethinge.debug") }
+        val second = lines.indexOf("[ \$miss -lt 2 ] && continue")
+        val restore = lines.indexOf("settings put global locked_focus_display_id none")
+        // A found package resets the count; one miss (an in-place update) only waits for the next tick.
+        assertTrue(lines[check].contains("miss=0; continue"))
+        assertTrue(check in 0 until second && second < restore)
+        assertTrue("sleep 60" in lines)
         assertTrue(s.contains("echo \$\$ > ${WatchdogScript.PID}"))
         // Removes itself after putting things back; never `settings delete`: the firmware would fall back to its prop.
         assertTrue(lines.drop(restore).any { it.contains("rm -f ${WatchdogScript.FILE} ${WatchdogScript.PID}") })
         assertFalse(s.contains("settings delete"))
+    }
+
+    @Test fun stopAndAliveTrustThePidOnlyWhenItIsStillTheWatchdog() {
+        for (cmd in listOf(WatchdogScript.STOP, WatchdogScript.ALIVE)) {
+            val proc = cmd.indexOf("/proc/\$p/cmdline")
+            val ours = cmd.indexOf("grep -q pockethinge-wd")
+            assertTrue(cmd, proc >= 0 && ours > proc)
+        }
+        // The kill comes only after the cmdline check, chained with &&.
+        val kill = WatchdogScript.STOP.indexOf("kill -9")
+        assertTrue(WatchdogScript.STOP.substring(WatchdogScript.STOP.indexOf("grep -q pockethinge-wd"), kill).trim() == "grep -q pockethinge-wd &&")
+        assertFalse(WatchdogScript.STOP.contains("kill -9 \$(cat"))
+        assertTrue(WatchdogScript.ALIVE.endsWith("&& echo 1 || echo 0"))
     }
 }
