@@ -64,10 +64,12 @@ class Companion(context: Context, private val shell: ShellManager) {
     /** Looks again for the game the app in front runs (an emulator can load another one any time). */
     suspend fun refresh() {
         val pkg = front ?: return
-        if (!shell.status.value.hasShell) return
+        // A process the helper started may not have looked for its shell yet.
+        if (!shell.status.value.hasShell && !shell.refresh().hasShell) return
         val p = shell.readPrivilege
         val out = runCatching { shell.exec(p, GameDetect.READ_COMMAND).output }.getOrDefault("")
-        var launch = GameDetect.pick(pkg, frontAt, GameDetect.parseAll(out), kept[pkg])
+        // Someone else's file format: a surprise in it must not take the app down.
+        var launch = GameDetect.pick(pkg, frontAt, runCatching { GameDetect.parseAll(out) }.getOrDefault(emptyList()), kept[pkg])
         if (p == Privilege.ROOT) {
             val pid = runCatching { shell.exec(p, "pidof $pkg").output.trim().split(' ').first().toInt() }.getOrNull()
             val rom = pid?.let { runCatching { GameDetect.openRom(shell.exec(p, GameDetect.fdCommand(it)).output) }.getOrNull() }

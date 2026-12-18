@@ -16,14 +16,15 @@ data class Launch(val name: String, val pkg: String, val rom: String, val at: Lo
  */
 object GameDetect {
     /**
-     * One shell command printing every source in sections, small enough for a slow pipe. Shell sees
+     * One shell command printing every source in sections (a cut chunk gets its own line end), small enough for a slow pipe. Shell sees
      * the storage under /storage; a root daemon may see it only under /mnt/media_rw and /data/media.
      */
     const val READ_COMMAND =
         "for r in /storage/emulated/0 /storage/* /data/media/0 /mnt/media_rw/*; do " +
-            "f=\"\$r/ES-DE/logs/es_log.txt\"; [ -f \"\$f\" ] && echo @@ESDE && grep -A30 'Launching game' \"\$f\" | tail -40; " +
-            "f=\"\$r/Cocoon/launch_debug.log\"; [ -f \"\$f\" ] && echo @@COCOON && tail -c 6000 \"\$f\"; " +
-            "f=\"\$r/RetroArch/playlists/builtin/content_history.lpl\"; [ -f \"\$f\" ] && echo \"@@RA \$(stat -c %Y \"\$f\")\" && head -c 1500 \"\$f\"; " +
+            // Each source once: root sees the same file under several roots.
+            "f=\"\$r/ES-DE/logs/es_log.txt\"; [ -z \"\$e\" ] && [ -f \"\$f\" ] && e=1 && echo @@ESDE && grep -A30 'Launching game' \"\$f\" | tail -40; " +
+            "f=\"\$r/Cocoon/launch_debug.log\"; [ -z \"\$c\" ] && [ -f \"\$f\" ] && c=1 && echo @@COCOON && tail -c 6000 \"\$f\" && echo; " +
+            "f=\"\$r/RetroArch/playlists/builtin/content_history.lpl\"; [ -z \"\$a\" ] && [ -f \"\$f\" ] && a=1 && echo \"@@RA \$(stat -c %Y \"\$f\")\" && head -c 1500 \"\$f\" && echo; " +
             "done; true"
 
     /** Root only: the files [pid] holds open. */
@@ -73,10 +74,10 @@ object GameDetect {
         val block = text.substring(lineStart)
         val name = Regex("Game: (.+?) \\| File:").find(block)?.groupValues?.get(1) ?: return null
         val pkg = Regex("Player: .*\\(([\\w.]+)/").find(block)?.groupValues?.get(1) ?: return null
-        val rom = Regex("\\{file\\.path} → (.+)").find(block)?.groupValues?.get(1)?.trim()
+        val rom = Regex("\\{file\\.path\\} → (.+)").find(block)?.groupValues?.get(1)?.trim()
             ?: Regex("Resolved file: (.+?) \\(exists").find(block)?.groupValues?.get(1)
             ?: return null
-        val stamp = Regex("^\\[(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d{3})]").find(block)?.groupValues?.get(1) ?: return null
+        val stamp = Regex("^\\[(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d\\.\\d{3})\\]").find(block)?.groupValues?.get(1) ?: return null
         val t = runCatching { LocalDateTime.parse(stamp, cocoonTime).atZone(zone).toInstant().toEpochMilli() }.getOrNull() ?: return null
         return Launch(name, pkg, rom, t)
     }
