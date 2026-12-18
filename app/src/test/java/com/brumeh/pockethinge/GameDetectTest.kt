@@ -95,7 +95,8 @@ class GameDetectTest {
         val old = Launch("Old", "ra", "/r/Old.gbc", front - 3_600_000)
         val other = Launch("D", "duck", "/r/D.chd", front)
         assertEquals(a, GameDetect.pick("ra", front, listOf(old, a, other), null))
-        assertNull(GameDetect.pick("ra", front, listOf(old, other), null))
+        // Nothing fresh and nothing kept (RetroArch left its history alone, Hinge restarted): its last launch.
+        assertEquals(old, GameDetect.pick("ra", front, listOf(old, other), null))
         assertEquals(old, GameDetect.pick("ra", front, listOf(old, other), old))
         assertNull(GameDetect.pick("duck", front + GameDetect.FRESH + 1, listOf(old), a))
     }

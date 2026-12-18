@@ -93,11 +93,16 @@ object GameDetect {
 
     /**
      * The game [pkg] runs: the newest launch for it from around the time it came to the front
-     * ([frontAt]), else what was found for it before ([kept]), else none.
+     * ([frontAt]), else what was found for it before ([kept]), else its last launch of any age.
+     * RetroArch does not write its history again when the game it loads is already first in it, so
+     * a game started again (or Hinge started after it) has only that old entry to go by.
      */
-    fun pick(pkg: String, frontAt: Long, launches: List<Launch>, kept: Launch?): Launch? =
-        launches.filter { it.pkg == pkg && it.at >= frontAt - FRESH }.maxByOrNull { it.at }
+    fun pick(pkg: String, frontAt: Long, launches: List<Launch>, kept: Launch?): Launch? {
+        val own = launches.filter { it.pkg == pkg }
+        return own.filter { it.at >= frontAt - FRESH }.maxByOrNull { it.at }
             ?: kept?.takeIf { it.pkg == pkg }
+            ?: own.maxByOrNull { it.at }
+    }
 
     /** From `ls -l /proc/<pid>/fd`: the first open file that looks like a game. */
     fun openRom(fdList: String): String? = fdList.lineSequence()
