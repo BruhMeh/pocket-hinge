@@ -457,7 +457,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             if (t == PanelTab.GUIDE) {
                 refreshGuide()
                 // The emulator may have loaded another game since it came up.
-                lifecycleScope.launch { app.companion.refresh(); refreshGuide() }
+                val top = topApp?.takeIf { app.games.counts(it) }
+                lifecycleScope.launch { app.companion.refresh(top); refreshGuide() }
             }
         }
 

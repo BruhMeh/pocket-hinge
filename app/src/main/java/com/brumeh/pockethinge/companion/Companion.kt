@@ -80,8 +80,12 @@ class Companion(private val context: Context, private val shell: ShellManager) {
         scope.launch { refresh() }
     }
 
-    /** Looks again for the game the app in front runs (an emulator can load another one any time). */
-    suspend fun refresh() {
+    /**
+     * Looks again for the game the app in front runs (an emulator can load another one any time).
+     * [top]: the app another part of Hinge sees on top, for when the helper's event was missed.
+     */
+    suspend fun refresh(top: String? = null) {
+        if (top != null && top != front) { front = top; frontAt = System.currentTimeMillis(); _current.value = null }
         val pkg = front ?: return
         // A process the helper started may not have looked for its shell yet.
         val hasShell = shell.status.value.hasShell || runCatching { shell.refresh().hasShell }.getOrDefault(false)

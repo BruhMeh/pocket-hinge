@@ -582,7 +582,16 @@ private fun WebPage(url: String, a: PanelActions) {
                 android.webkit.WebView(ctx).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    webViewClient = android.webkit.WebViewClient()
+                    // A first visit (no cookies yet) can get the site's default page instead of the
+                    // one asked for (GameFAQs' search does): loaded once more.
+                    // The second load drops the first from history, so Back doesn't land on the same page.
+                    var again = android.webkit.CookieManager.getInstance().getCookie(url) == null
+                    var forget = false
+                    webViewClient = object : android.webkit.WebViewClient() {
+                        override fun onPageFinished(v: android.webkit.WebView, got: String) {
+                            if (again) { again = false; forget = true; v.loadUrl(url) } else if (forget) { forget = false; v.clearHistory() }
+                        }
+                    }
                     loadUrl(url)
                     view = this
                 }
