@@ -239,10 +239,13 @@ class HingeHelper : AccessibilityService() {
         // Mouse runs a virtual mouse (uid shell may create uinput devices); Touch is the gesture pointer.
         val mouse = com.brumeh.pockethinge.input.PadMath.mode(touchpad.chosen.value, hasShell) == com.brumeh.pockethinge.input.PadMode.MOUSE
         val spawn: (suspend () -> Process?)? = if (mouse) suspend { shell.spawn(com.brumeh.pockethinge.input.VirtualMouse.COMMAND) } else null
-        val front = (application as PocketHingeApp).companion.frontPkg
         // Mouse in DOSBox Pure's Touchpad mode moves nothing: the pad says how to switch the core.
+        // The app on top is read from the system, as the panel does: Hinge's own record is empty after a restart.
         val dosbox: (suspend () -> Boolean)? = if (mouse) suspend {
-            com.brumeh.pockethinge.input.DosBoxMouse.touchpadMode(runCatching { shell.exec(Privilege.SHELL, com.brumeh.pockethinge.input.DosBoxMouse.COMMAND).output }.getOrDefault(""), front)
+            val p = shell.readPrivilege
+            val snap = runCatching { shell.exec(p, com.brumeh.pockethinge.panel.PanelLogic.SNAP_COMMAND).output }.getOrDefault("")
+                .split(com.brumeh.pockethinge.panel.PanelLogic.SPLIT).let { com.brumeh.pockethinge.panel.PanelLogic.snap(it.getOrElse(0) { "" }, it.getOrElse(1) { "" }, packageName) }
+            com.brumeh.pockethinge.input.DosBoxMouse.touchpadMode(runCatching { shell.exec(p, com.brumeh.pockethinge.input.DosBoxMouse.COMMAND).output }.getOrDefault(""), snap?.topApp)
         } else null
         val s = com.brumeh.pockethinge.input.PadSession(this, touchpad, spawn, canSwitch = hasShell, dosbox = dosbox) { touchpad.stop() }
         if (!s.start()) return false
