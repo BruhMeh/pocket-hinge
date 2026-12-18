@@ -239,4 +239,24 @@
     <string name="extras_title">Extras</string>
     <string name="ob_extras_title">O que cada permissão libera</string>
     <string name="ob_extras_lead">Tudo opcional: o que você pular fica desligado, com o motivo ao lado. Você pode mudar cada um depois em Configurações.</string>
+    <string name="nav_screens">Telas</string>
+    <string name="act_screenshot">Capturar as duas</string>
+    <string name="shot_title">Capturas de tela</string>
+    <string name="shot_what">O que a captura inclui</string>
+    <string name="shot_auto">Auto</string>
+    <string name="shot_top">Em cima</string>
+    <string name="shot_bottom">Embaixo</string>
+    <string name="shot_both">As duas</string>
+    <string name="shot_auto_desc">Auto: as duas telas quando um app usa a de baixo; só a de cima quando a de baixo mostra o painel ou o launcher.</string>
+    <string name="shot_saved_as">As duas telas salvas como</string>
+    <string name="shot_one">Uma imagem</string>
+    <string name="shot_two">Dois arquivos</string>
+    <string name="shot_one_desc">Uma imagem: a tela de cima no alto, a de baixo centralizada embaixo, no tamanho real.</string>
+    <string name="shot_where">Salvo em Pictures/Screenshots · PNG</string>
+    <string name="shot_saved">Salvo: %1$s</string>
+    <string name="shot_saved_both">as duas telas</string>
+    <string name="shot_saved_top">tela de cima</string>
+    <string name="shot_saved_bottom">tela de baixo</string>
+    <string name="shot_saved_two">dois arquivos</string>
+    <string name="shot_failed">Captura não salva. Confira o acesso shell e tente de novo.</string>
 </resources>

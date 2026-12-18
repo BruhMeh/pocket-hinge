@@ -239,4 +239,24 @@
     <string name="extras_title">Extras</string>
     <string name="ob_extras_title">Qué desbloquea cada permiso</string>
     <string name="ob_extras_lead">Todo opcional: lo que omitas queda apagado, con el motivo al lado. Puedes cambiar cada uno más tarde en Ajustes.</string>
+    <string name="nav_screens">Pantallas</string>
+    <string name="act_screenshot">Capturar ambas</string>
+    <string name="shot_title">Capturas de pantalla</string>
+    <string name="shot_what">Qué incluye la captura</string>
+    <string name="shot_auto">Auto</string>
+    <string name="shot_top">Arriba</string>
+    <string name="shot_bottom">Abajo</string>
+    <string name="shot_both">Ambas</string>
+    <string name="shot_auto_desc">Auto: ambas pantallas cuando una app usa la de abajo; solo la de arriba cuando la de abajo muestra el panel o el launcher.</string>
+    <string name="shot_saved_as">Ambas pantallas guardadas como</string>
+    <string name="shot_one">Una imagen</string>
+    <string name="shot_two">Dos archivos</string>
+    <string name="shot_one_desc">Una imagen: la pantalla de arriba encima, la de abajo centrada debajo a su tamaño real.</string>
+    <string name="shot_where">Guardado en Pictures/Screenshots · PNG</string>
+    <string name="shot_saved">Guardado: %1$s</string>
+    <string name="shot_saved_both">ambas pantallas</string>
+    <string name="shot_saved_top">pantalla de arriba</string>
+    <string name="shot_saved_bottom">pantalla de abajo</string>
+    <string name="shot_saved_two">dos archivos</string>
+    <string name="shot_failed">Captura no guardada. Revisa el acceso shell e inténtalo de nuevo.</string>
 </resources>

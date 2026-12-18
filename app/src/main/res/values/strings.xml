@@ -256,4 +256,24 @@
     <string name="extras_title">Extras</string>
     <string name="ob_extras_title">What each permission unlocks</string>
     <string name="ob_extras_lead">All optional: what you skip stays off, with the reason next to it. You can change each one later in Settings.</string>
+    <string name="nav_screens">Screens</string>
+    <string name="act_screenshot">Screenshot both</string>
+    <string name="shot_title">Screenshots</string>
+    <string name="shot_what">What Screenshot captures</string>
+    <string name="shot_auto">Auto</string>
+    <string name="shot_top">Top</string>
+    <string name="shot_bottom">Bottom</string>
+    <string name="shot_both">Both</string>
+    <string name="shot_auto_desc">Auto: both screens when an app uses the bottom one; only the top when the bottom shows the panel or the launcher.</string>
+    <string name="shot_saved_as">Both screens saved as</string>
+    <string name="shot_one">One picture</string>
+    <string name="shot_two">Two files</string>
+    <string name="shot_one_desc">One picture: the top screen above, the bottom one centred under it at its real size.</string>
+    <string name="shot_where">Saved to Pictures/Screenshots · PNG</string>
+    <string name="shot_saved">Saved: %1$s</string>
+    <string name="shot_saved_both">both screens</string>
+    <string name="shot_saved_top">top screen</string>
+    <string name="shot_saved_bottom">bottom screen</string>
+    <string name="shot_saved_two">two files</string>
+    <string name="shot_failed">Screenshot not saved. Check shell access and try again.</string>
 </resources>

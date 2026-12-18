@@ -2,6 +2,7 @@
 
 package com.brumeh.pockethinge.ui
 
+import android.app.Activity
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -16,7 +17,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,7 +28,7 @@ import com.brumeh.pockethinge.apps.Placement
 import com.brumeh.pockethinge.apps.ScreenTask
 
 /**
- * Home's first card: what each screen shows, Swap screens and Close bottom app. Ending a running
+ * Home's first card: what each screen shows, Screenshot both, Swap screens and Close bottom app. Ending a running
  * app (closing it, or reopening one that breaks when moved) asks first, in place, with the loss stated.
  */
 @Composable
@@ -36,20 +39,22 @@ fun BothScreensCard(vm: HomeViewModel) {
     val confirm = rememberConfirm()
     val closing = rememberConfirm()
     val closeFocused = remember { booleanArrayOf(false) }
+    val swapFocused = remember { booleanArrayOf(false) }
     val plan = screens?.let { Placement.swap(it) }
     val canSwap = shell && plan?.empty == false
-    // Swap is the page's first control, so the page starts on it while it can take focus.
+    // Screenshot both is the page's first control while it can take focus, unless a card above that
+    // needs the focus first (crash, touch lock) has named itself: checked when the page start changes.
     val pageStart = LocalPageStart.current
-    // Swap is the page's first control while it can take focus, unless a card above that needs the
-    // focus first (crash, touch lock) has named itself: checked when the page start changes.
-    LaunchedEffect(canSwap) {
-        if (!canSwap) {
-            if (pageStart.value === confirm.origin) pageStart.value = null
+    val shot = remember { FocusRequester() }
+    LaunchedEffect(shell) {
+        if (!shell) {
+            if (pageStart.value === shot) pageStart.value = null
             return@LaunchedEffect
         }
-        snapshotFlow { pageStart.value }.collect { if (it == null) pageStart.value = confirm.origin }
+        snapshotFlow { pageStart.value }.collect { if (it == null) pageStart.value = shot }
     }
-    DisposableEffect(Unit) { onDispose { if (pageStart.value === confirm.origin) pageStart.value = null } }
+    DisposableEffect(Unit) { onDispose { if (pageStart.value === shot) pageStart.value = null } }
+    val activity = LocalContext.current as? Activity
     fun name(t: ScreenTask?) = t?.let { s.labels[it.pkg] ?: it.pkg }
     // While a confirm is open the whole card shows, title included: the block alone left the title out.
     val card = remember { BringIntoViewRequester() }
@@ -93,10 +98,16 @@ fun BothScreensCard(vm: HomeViewModel) {
             return@SectionCard
         }
         ButtonGroup {
+            // Hinge steps aside so the picture shows the app under it; the toast comes after the capture.
             Button(
+                onClick = { activity?.moveTaskToBack(true); vm.screenshot() },
+                enabled = shell,
+                modifier = Modifier.control().weight(1f).focusRequester(shot),
+            ) { Text(stringResource(R.string.act_screenshot)) }
+            OutlinedButton(
                 onClick = { if (plan?.reopens?.isNotEmpty() == true) confirm.ask() else vm.swap() },
                 enabled = canSwap,
-                modifier = Modifier.control().weight(1f).focusRequester(confirm.origin),
+                modifier = Modifier.control().weight(1f).focusRequester(confirm.origin).onFocusChanged { swapFocused[0] = it.isFocused },
             ) { Text(stringResource(R.string.act_swap)) }
             val canClose = shell && screens?.bottom != null
             OutlinedButton(
@@ -105,7 +116,8 @@ fun BothScreensCard(vm: HomeViewModel) {
                 modifier = Modifier.control().weight(1f).focusRequester(closing.origin).onFocusChanged { closeFocused[0] = it.isFocused },
             ) { Text(stringResource(R.string.act_close_bottom)) }
             // Closed: the button goes disabled under the focus, which Compose would drop to the top bar.
-            LaunchedEffect(canClose) { if (!canClose && closeFocused[0]) runCatching { confirm.origin.requestFocus() } }
+            LaunchedEffect(canClose) { if (!canClose && closeFocused[0]) runCatching { shot.requestFocus() } }
+            LaunchedEffect(canSwap) { if (!canSwap && swapFocused[0]) runCatching { shot.requestFocus() } }
         }
         LaunchedEffect(Unit) {
             if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } }

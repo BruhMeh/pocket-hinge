@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import com.brumeh.pockethinge.safety.Safety
 import com.brumeh.pockethinge.apps.AppPlacement
+import com.brumeh.pockethinge.screens.Screenshots
 import com.brumeh.pockethinge.apps.Games
 import com.brumeh.pockethinge.apps.HelperAccess
 import com.brumeh.pockethinge.input.ControllerLock
@@ -51,6 +52,7 @@ class PocketHingeApp : Application() {
     lateinit var games: Games
         private set
     lateinit var helper: HelperAccess
+    lateinit var screenshots: Screenshots
         private set
 
     override fun onCreate() {
@@ -68,6 +70,7 @@ class PocketHingeApp : Application() {
         touchTests = TouchTests(this)
         games = Games(this, shell, placement)
         helper = HelperAccess(this, shell, safety).also(safety::register)
+        screenshots = Screenshots(this, shell, placement)
         guard()
     }
 

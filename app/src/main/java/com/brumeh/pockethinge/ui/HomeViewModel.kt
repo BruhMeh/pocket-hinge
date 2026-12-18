@@ -2,6 +2,11 @@ package com.brumeh.pockethinge.ui
 
 import android.app.Application
 import android.os.Build
+import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.screens.ShotFile
+import com.brumeh.pockethinge.screens.ShotSaved
+import com.brumeh.pockethinge.screens.ShotWhat
+import com.brumeh.pockethinge.screens.showShotNote
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.brumeh.pockethinge.PocketHingeApp
@@ -225,6 +230,33 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             kotlinx.coroutines.delay(800)
             readScreens()
             _state.update { it.copy(placing = false, placeFailed = !ok) }
+        }
+    }
+
+    val shots = deps.screenshots.settings
+
+    fun setShotWhat(w: ShotWhat) = deps.screenshots.setWhat(w)
+
+    fun setShotFile(f: ShotFile) = deps.screenshots.setFile(f)
+
+    /** Called after Hinge has moved to the back, so the screens show what the user wants kept. */
+    fun screenshot() {
+        viewModelScope.launch {
+            // The window manager needs a moment to bring the app under Hinge back to the screen.
+            kotlinx.coroutines.delay(600)
+            val saved = deps.screenshots.take()
+            ensureOverlay(getApplication(), deps.shell)
+            val app = getApplication<Application>()
+            val text = saved?.let {
+                app.getString(R.string.shot_saved, app.getString(when (it) {
+                    ShotSaved.TOP -> R.string.shot_saved_top
+                    ShotSaved.BOTTOM -> R.string.shot_saved_bottom
+                    ShotSaved.BOTH -> R.string.shot_saved_both
+                    ShotSaved.TWO -> R.string.shot_saved_two
+                }))
+            } ?: app.getString(R.string.shot_failed)
+            // Shown after the capture, so it is never in the picture.
+            showShotNote(app, text)
         }
     }
 
