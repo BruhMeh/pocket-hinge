@@ -7,7 +7,9 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import androidx.core.content.edit
+import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.safety.Guarded
+import com.brumeh.pockethinge.safety.Safety
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ProcessRunner
 import com.brumeh.pockethinge.shell.ShellManager
@@ -26,12 +28,11 @@ enum class PadScreen(val value: String) { TOP("0"), BOTTOM("2"), FOLLOW("none") 
 /**
  * Locks the gamepad to one screen through `settings global locked_focus_display_id`, the key the
  * firmware's input dispatcher reads and AYANEO's own Controller Focus Lock writes. The state is
- * always the real value (AYANEO's panel may change it), the value found before the first write
- * here is kept, and it is put back after a crash.
+ * always the real value (AYANEO's panel may change it); [Safety] keeps the value found before the
+ * first write here and puts it back.
  */
-class ControllerLock(private val context: Context, private val shell: ShellManager) {
+class ControllerLock(private val context: Context, private val shell: ShellManager, private val safety: Safety) : Guarded {
     private val cr = context.contentResolver
-    private val prefs = context.getSharedPreferences("controller", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _state = MutableStateFlow<PadScreen?>(null)
@@ -61,35 +62,33 @@ class ControllerLock(private val context: Context, private val shell: ShellManag
 
     /** Writes [target]; false when it could not be written. */
     suspend fun set(target: PadScreen): Boolean = withContext(Dispatchers.IO) {
-        if (!prefs.contains(KEY_ORIGINAL)) {
-            val before = read()
-            prefs.edit(commit = true) { putString(KEY_ORIGINAL, before.name) }
-        }
+        safety.beforeWrite(this@ControllerLock)
         val ok = write(target.value)
-        _state.value = read()
-        ok && _state.value == target
+        (ok && _state.value == target).also { if (it) safety.wrote(this@ControllerLock, target.value) }
     }
 
-    /**
-     * Puts back the value found before the first write here. Blocking and without the shell, so it
-     * also runs in the crash handler; false when it could not (no grant yet).
-     */
-    fun restoreOriginal(): Boolean {
-        val original = original() ?: return true
-        if (!granted) return false
-        return runCatching { Settings.Global.putString(cr, KEY, original.value) }.getOrDefault(false)
+    override val id = "controller"
+    override val label = R.string.ctl_title
+
+    // The firmware keeps the lock across sleep and reboot; another writer (AYANEO's panel) wins.
+    override val reapplyOnWake = false
+
+    override suspend fun current() = read().value
+
+    override fun writeDirect(value: String): Boolean =
+        granted && runCatching { Settings.Global.putString(cr, KEY, value) }.getOrDefault(false)
+
+    override suspend fun write(value: String): Boolean = writeValue(value).also { _state.value = read() }
+
+    override fun shellCommand(value: String) = "settings put global $KEY $value"
+
+    override fun describe(value: String) = when (parse(value, null)) {
+        PadScreen.TOP -> R.string.ctl_top
+        PadScreen.BOTTOM -> R.string.ctl_bottom
+        PadScreen.FOLLOW -> R.string.ctl_follow
     }
 
-    /** The same through the shell when there is no grant yet: for the next start after a crash. */
-    suspend fun restoreOriginalWithShell(): Boolean {
-        val original = original() ?: return true
-        return write(original.value).also { refresh() }
-    }
-
-    private fun original(): PadScreen? =
-        prefs.getString(KEY_ORIGINAL, null)?.let { n -> PadScreen.entries.firstOrNull { it.name == n } }
-
-    private suspend fun write(value: String): Boolean {
+    private suspend fun writeValue(value: String): Boolean {
         if (!granted && shell.status.value.hasShell) {
             runCatching { shell.exec(Privilege.SHELL, "pm grant ${context.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS}") }
         }
@@ -115,7 +114,6 @@ class ControllerLock(private val context: Context, private val shell: ShellManag
     companion object {
         const val KEY = "locked_focus_display_id"
         const val PROP = "persist.tc.locked_focus_display_id"
-        private const val KEY_ORIGINAL = "original"
 
         /**
          * What the firmware does with [setting], or with [prop] when the setting is absent: `0` = top,

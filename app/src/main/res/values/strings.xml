@@ -134,4 +134,28 @@
     <string name="nuts_get">Get Pocket Nuts</string>
     <string name="nuts_open">Open Pocket Nuts</string>
     <string name="nuts_releases_url" translatable="false">https://github.com/BruhMeh/pocket-nuts/releases</string>
+    <!-- Safety -->
+    <string name="safe_title">Safety</string>
+    <string name="safe_stops">If Hinge stops or is removed</string>
+    <string name="safe_watchdog">Watchdog running with root: if Hinge is uninstalled, it puts back everything below within a minute.</string>
+    <string name="safe_watchdog_idle">With root, a watchdog starts as soon as Hinge changes a setting.</string>
+    <string name="safe_noroot">Without root, Hinge puts these back the next time it starts. Before uninstalling, use Put everything back.</string>
+    <string name="safe_changed">What Hinge changed, and what it goes back to</string>
+    <string name="safe_row">%1$s: %2$s · was %3$s</string>
+    <string name="safe_nochange">Hinge hasn\'t changed any setting.</string>
+    <string name="safe_put_back">Put everything back</string>
+    <plurals name="safe_confirm">
+        <item quantity="one">Put back %1$d setting?</item>
+        <item quantity="other">Put back %1$d settings?</item>
+    </plurals>
+    <string name="safe_confirm_detail">Each one goes back to the value it had before Hinge changed it.</string>
+    <string name="safe_put_back_do">Put back</string>
+    <string name="safe_failed">Some settings could not be put back. Check System access and try again.</string>
+    <string name="safe_wake">After waking, apply the screens again</string>
+    <string name="safe_wake_desc">Screen mode, bottom touch lock and bottom brightness, when Hinge has set them.</string>
+    <string name="safe_last_wake">Last wake %1$s.</string>
+    <string name="crash_title">Hinge stopped unexpectedly</string>
+    <string name="crash_body">To keep your screens usable, it put back what it had changed: %1$s.</string>
+    <string name="crash_apply">Apply my settings again</string>
+    <string name="crash_keep">Keep as it is</string>
 </resources>

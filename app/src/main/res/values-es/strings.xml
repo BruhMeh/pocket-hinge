@@ -123,4 +123,27 @@
     <string name="nuts_idle">Pocket Nuts no está midiendo ahora.</string>
     <string name="nuts_get">Descargar Pocket Nuts</string>
     <string name="nuts_open">Abrir Pocket Nuts</string>
+    <string name="safe_title">Seguridad</string>
+    <string name="safe_stops">Si Hinge se detiene o se desinstala</string>
+    <string name="safe_watchdog">Vigilante activo con root: si Hinge se desinstala, restaura todo lo de abajo en menos de un minuto.</string>
+    <string name="safe_watchdog_idle">Con root, un vigilante empieza en cuanto Hinge cambia un ajuste.</string>
+    <string name="safe_noroot">Sin root, Hinge restaura estos ajustes la próxima vez que se abra. Antes de desinstalar, usa Restaurar todo.</string>
+    <string name="safe_changed">Qué cambió Hinge y a qué vuelve</string>
+    <string name="safe_row">%1$s: %2$s · era %3$s</string>
+    <string name="safe_nochange">Hinge no ha cambiado ningún ajuste.</string>
+    <string name="safe_put_back">Restaurar todo</string>
+    <plurals name="safe_confirm">
+        <item quantity="one">¿Restaurar %1$d ajuste?</item>
+        <item quantity="other">¿Restaurar %1$d ajustes?</item>
+    </plurals>
+    <string name="safe_confirm_detail">Cada uno vuelve al valor que tenía antes de que Hinge lo cambiara.</string>
+    <string name="safe_put_back_do">Restaurar</string>
+    <string name="safe_failed">Algunos ajustes no se pudieron restaurar. Revisa el Acceso al sistema y vuelve a intentarlo.</string>
+    <string name="safe_wake">Al despertar, aplicar las pantallas de nuevo</string>
+    <string name="safe_wake_desc">Modo de pantallas, bloqueo táctil de abajo y brillo de abajo, cuando Hinge los ajustó.</string>
+    <string name="safe_last_wake">Último despertar %1$s.</string>
+    <string name="crash_title">Hinge se detuvo de forma inesperada</string>
+    <string name="crash_body">Para que tus pantallas sigan usables, restauró lo que había cambiado: %1$s.</string>
+    <string name="crash_apply">Aplicar mis ajustes de nuevo</string>
+    <string name="crash_keep">Dejarlo así</string>
 </resources>

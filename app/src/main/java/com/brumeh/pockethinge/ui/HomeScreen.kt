@@ -72,6 +72,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.launch
 
 /** Home: the device and its access first; each feature adds its card here as it lands. */
@@ -80,6 +81,7 @@ fun HomeScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val update by vm.update.collectAsStateWithLifecycle()
     Page(R.string.nav_home, vm) {
+        CrashCard(vm)
         DeviceHero(state)
         ControllerCard(vm, note = false)
         NutsCard(vm)
@@ -101,6 +103,7 @@ fun SettingsScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     val setup by vm.shizukuSetup.collectAsStateWithLifecycle()
     Page(R.string.nav_settings, vm) {
         BackendsCard(state, onGrantShizuku = vm::requestShizukuPermission, onGuide = onSetup) { ShizukuSetup(state, setup, vm) }
+        SafetyCard(vm)
         UpdateCard(update, onInstall = vm::installUpdate)
         SectionCard(stringResource(R.string.section_updates)) {
             Muted(stringResource(R.string.update_current, BuildConfig.VERSION_NAME))
@@ -118,17 +121,20 @@ internal fun Page(title: Int, vm: HomeViewModel, content: @Composable () -> Unit
     // Back from the system installer, Shizuku or Settings: re-read what is available.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
     val scroll = rememberDpadScroll()
-    // The first focus arriving on the DS scrolled the page part way (the title card cut off): each page
-    // starts at its top, where its first control is; later moves scroll as usual.
+    // The first focus arriving on the DS scrolled the page part way (the title card cut off): a page
+    // starts at its top when its first control fits there with the focus margin; later moves scroll as usual.
     val scope = rememberCoroutineScope()
     val entered = remember { booleanArrayOf(false) }
+    val margin = with(LocalDensity.current) { FOCUS_MARGIN.toPx() }
     Scaffold(
         modifier = Modifier.dpadScrollKeys(scroll).onFocusChanged {
             if (it.hasFocus && !entered[0]) {
                 entered[0] = true
                 scope.launch {
                     withFrameNanos { }
-                    scroll.state.animateScrollTo(0)
+                    val pane = scroll.pane?.takeIf { p -> p.isAttached } ?: return@launch
+                    val r = scroll.focused?.takeIf { f -> f.isAttached }?.let { f -> pane.localBoundingBoxOf(f, clipBounds = false) }
+                    if (r == null || fitsAtTop(r.bottom + scroll.state.value, pane.size.height.toFloat(), margin)) scroll.state.animateScrollTo(0)
                 }
             }
         },

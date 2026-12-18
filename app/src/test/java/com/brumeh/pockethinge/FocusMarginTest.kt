@@ -3,6 +3,9 @@ package com.brumeh.pockethinge
 import com.brumeh.pockethinge.ui.dpadScrollStep
 import com.brumeh.pockethinge.ui.marginScroll
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import com.brumeh.pockethinge.ui.fitsAtTop
 import org.junit.Test
 
 class FocusMarginTest {
@@ -30,5 +33,13 @@ class FocusMarginTest {
         assertEquals(320f, dpadScrollStep(480f, -60f, -12f, down = true, margin = 16f))
         assertEquals(320f, dpadScrollStep(480f, 8f, 56f, down = true, margin = 16f))
         assertEquals(320f, dpadScrollStep(480f, 380f, 428f, down = false, margin = 16f))
+    }
+
+    @Test fun aPageStartsAtItsTopOnlyWhenTheFirstControlFitsThere() {
+        // Home: the first chip ends 300 px down a 900 px viewport: start at the top.
+        assertTrue(fitsAtTop(contentBottom = 300f, height = 900f, margin = 144f))
+        // Settings: the first enabled control is the switch at 880 px: stay where focus put it.
+        assertFalse(fitsAtTop(contentBottom = 880f, height = 900f, margin = 144f))
+        assertTrue(fitsAtTop(756f, 900f, 144f))
     }
 }

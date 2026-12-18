@@ -1,0 +1,87 @@
+package com.brumeh.pockethinge.safety
+
+/** Where the ledger keeps its values: SharedPreferences on the device, a map in tests. */
+interface Store {
+    fun get(key: String): String?
+
+    /** [value] null removes the key. Written to disk before it returns: the crash handler reads it next. */
+    fun put(key: String, value: String?)
+    fun keys(): Set<String>
+}
+
+/**
+ * The values Hinge found before it first changed each setting ("before"), and the value it last
+ * wrote ("set"), by setting id. Before is recorded once and kept until the setting is put back, so it
+ * is always the user's own value, never one of Hinge's.
+ */
+class Ledger(private val store: Store) {
+    fun before(id: String): String? = store.get(BEFORE + id)
+    fun set(id: String): String? = store.get(SET + id)
+
+    /** Ids with a before value, in a stable order. */
+    fun ids(): List<String> = store.keys().filter { it.startsWith(BEFORE) }.map { it.removePrefix(BEFORE) }.sorted()
+
+    /** Call before writing [id]: keeps [current] as its before value unless one is kept already. */
+    fun beforeWrite(id: String, current: String) {
+        if (before(id) == null) store.put(BEFORE + id, current)
+    }
+
+    fun wrote(id: String, value: String) = store.put(SET + id, value)
+
+    /** [id] is back at its before value: nothing to remember for it any more. */
+    fun forget(id: String) {
+        store.put(BEFORE + id, null)
+        store.put(SET + id, null)
+    }
+
+    /** Ids put back by the crash handler, for the "Apply my settings again" card on the next start. */
+    var crashed: List<String>
+        get() = store.get(CRASHED)?.split(',')?.filter { it.isNotEmpty() }.orEmpty()
+        set(v) = store.put(CRASHED, v.joinToString(",").ifEmpty { null })
+
+    /** Ids the crash handler could not put back (no grant): the next start retries through the shell. */
+    var pending: List<String>
+        get() = store.get(PENDING)?.split(',')?.filter { it.isNotEmpty() }.orEmpty()
+        set(v) = store.put(PENDING, v.joinToString(",").ifEmpty { null })
+
+    companion object {
+        const val BEFORE = "before."
+        const val SET = "set."
+        const val CRASHED = "crashed"
+        const val PENDING = "pending"
+    }
+}
+
+/**
+ * The root watchdog: a shell script that outlives the app (started through xsu or su, kept in
+ * /data/local/tmp). Every [periodS] s it checks that [pkg] is still installed; once it is not, it
+ * runs [restores] (the before values) and removes itself. Pure, so the script is checked in tests.
+ */
+object WatchdogScript {
+    const val DIR = "/data/local/tmp"
+    const val FILE = "$DIR/pockethinge-wd.sh"
+    const val PID = "$DIR/pockethinge-wd.pid"
+
+    fun build(pkg: String, restores: List<String>, periodS: Int = 60): String = buildString {
+        appendLine("# Pocket Hinge watchdog: puts back the settings Hinge changed once Hinge is uninstalled.")
+        appendLine("echo \$\$ > $PID")
+        appendLine("while true; do")
+        appendLine("  sleep $periodS")
+        appendLine("  if ! pm path $pkg >/dev/null 2>&1; then")
+        restores.forEach { appendLine("    $it") }
+        appendLine("    log -t PocketHingeWatchdog \"$pkg removed: put back ${restores.size} setting(s)\"")
+        appendLine("    rm -f $FILE $PID")
+        appendLine("    exit 0")
+        appendLine("  fi")
+        appendLine("done")
+    }
+
+    /** Stops the running watchdog, if any. -9: sh defers SIGTERM until its `sleep` child ends. */
+    const val STOP = "[ -f $PID ] && kill -9 \$(cat $PID) 2>/dev/null; rm -f $FILE $PID; true"
+
+    /** Starts [FILE] in the background, detached from the caller, so it survives the app. */
+    const val START = "chmod 755 $FILE && (nohup sh $FILE >/dev/null 2>&1 &) ; true"
+
+    /** Prints "1" while the watchdog's process is alive. */
+    const val ALIVE = "[ -f $PID ] && kill -0 \$(cat $PID) 2>/dev/null && echo 1 || echo 0"
+}

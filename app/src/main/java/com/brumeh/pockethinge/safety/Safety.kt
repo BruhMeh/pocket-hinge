@@ -1,0 +1,210 @@
+package com.brumeh.pockethinge.safety
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.annotation.StringRes
+import androidx.core.content.edit
+import com.brumeh.pockethinge.shell.Privilege
+import com.brumeh.pockethinge.shell.ShellManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.io.File
+import java.text.DateFormat
+import java.util.Date
+
+/** A system setting Hinge changes and can put back. Values are the setting's own text ("0", "none"…). */
+interface Guarded {
+    val id: String
+    @get:StringRes val label: Int
+
+    /** Written again after the screen wakes (when the user keeps that switch on). */
+    val reapplyOnWake: Boolean
+
+    suspend fun current(): String
+
+    /** Without the shell and blocking: for the crash handler. False when it cannot. */
+    fun writeDirect(value: String): Boolean
+
+    /** Through whatever access there is. */
+    suspend fun write(value: String): Boolean
+
+    /** The shell command that writes [value], for the root watchdog. */
+    fun shellCommand(value: String): String
+
+    @StringRes fun describe(value: String): Int
+}
+
+data class SafetyRow(@StringRes val label: Int, @StringRes val now: Int, @StringRes val was: Int)
+
+data class SafetyState(
+    /** Settings that differ from the value Hinge found before changing them. */
+    val changed: List<SafetyRow> = emptyList(),
+    /** What the crash handler put back, for the card on Home; empty without a crash. */
+    @StringRes val crashed: List<Int> = emptyList(),
+    /** Null: no root, so no watchdog. */
+    val watchdog: Boolean? = null,
+    val wake: Boolean = true,
+    /** "21:38: bottom touch kept off" for the last wake that re-applied something. */
+    val lastWake: String? = null,
+    /** The last Put back / Apply again left something undone. */
+    val failed: Boolean = false,
+)
+
+/**
+ * Keeps every system setting Hinge changes recoverable: the value found before the first change
+ * ([Ledger]), put back on a crash, with "Put everything back", and by a root watchdog when Hinge is
+ * uninstalled; and, if the user wants, written again after the screen wakes.
+ */
+class Safety(private val context: Context, private val shell: ShellManager) {
+    private val prefs = context.getSharedPreferences("safety", Context.MODE_PRIVATE)
+    val ledger = Ledger(PrefsStore(prefs))
+    private val guarded = mutableListOf<Guarded>()
+
+    private val _state = MutableStateFlow(SafetyState(wake = prefs.getBoolean(KEY_WAKE, true), lastWake = prefs.getString(KEY_LAST_WAKE, null)))
+    val state: StateFlow<SafetyState> = _state.asStateFlow()
+
+    fun register(g: Guarded) {
+        guarded += g
+    }
+
+    private fun byId(id: String) = guarded.firstOrNull { it.id == id }
+
+    /** Before [g] is written: keeps the value it has now, unless one is kept already. */
+    suspend fun beforeWrite(g: Guarded) = ledger.beforeWrite(g.id, g.current())
+
+    /** After [g] took [value]: remembered for "Apply my settings again", and the watchdog learns it. */
+    suspend fun wrote(g: Guarded, value: String) {
+        ledger.wrote(g.id, value)
+        syncWatchdog()
+        refresh()
+    }
+
+    /** The uncaught-exception handler: puts everything back without the shell, blocking. */
+    fun onCrash() {
+        val ids = ledger.ids()
+        if (ids.isEmpty()) return
+        ledger.pending = ids.filterNot { id -> ledger.before(id)?.let { b -> byId(id)?.writeDirect(b) } == true }
+        ledger.crashed = ids
+    }
+
+    /** App start: finishes what the crash handler could not put back, and keeps the watchdog current. */
+    suspend fun onStart() {
+        shell.refresh()
+        val pending = ledger.pending
+        if (pending.isNotEmpty()) ledger.pending = pending.filterNot { id -> putBack(id) }
+        syncWatchdog()
+        refresh()
+    }
+
+    /** Settings › Safety: every setting back to its before value. True when all of them took. */
+    suspend fun putEverythingBack(): Boolean {
+        val ok = ledger.ids().map { putBack(it) }.all { it }
+        ledger.crashed = emptyList()
+        syncWatchdog()
+        refresh(failed = !ok)
+        return ok
+    }
+
+    /** The crash card's undo: Hinge's own values again. */
+    suspend fun applyAgain(): Boolean {
+        val ok = ledger.crashed.map { id ->
+            val g = byId(id)
+            val v = ledger.set(id)
+            g == null || v == null || g.write(v)
+        }.all { it }
+        ledger.crashed = emptyList()
+        syncWatchdog()
+        refresh(failed = !ok)
+        return ok
+    }
+
+    /** The crash card's other answer: the before values stay, so there is nothing left to remember. */
+    suspend fun keepAsItIs() {
+        ledger.crashed.forEach { ledger.forget(it) }
+        ledger.crashed = emptyList()
+        syncWatchdog()
+        refresh()
+    }
+
+    fun setWake(on: Boolean) {
+        prefs.edit { putBoolean(KEY_WAKE, on) }
+        _state.value = _state.value.copy(wake = on)
+    }
+
+    /** SCREEN_ON: writes Hinge's values again for the settings the firmware loses or breaks on wake. */
+    suspend fun afterWake() {
+        if (!prefs.getBoolean(KEY_WAKE, true)) return
+        val again = ledger.ids().mapNotNull { id ->
+            val g = byId(id)?.takeIf { it.reapplyOnWake } ?: return@mapNotNull null
+            val v = ledger.set(id) ?: return@mapNotNull null
+            if (g.current() != v && g.write(v)) context.getString(g.label) else null
+        }
+        if (again.isEmpty()) return
+        val line = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()) + ": " + again.joinToString(", ")
+        prefs.edit { putString(KEY_LAST_WAKE, line) }
+        _state.value = _state.value.copy(lastWake = line)
+    }
+
+    suspend fun refresh(failed: Boolean = _state.value.failed) {
+        val changed = ledger.ids().mapNotNull { id ->
+            val g = byId(id) ?: return@mapNotNull null
+            val before = ledger.before(id) ?: return@mapNotNull null
+            val now = g.current()
+            if (now == before) null else SafetyRow(g.label, g.describe(now), g.describe(before))
+        }
+        val watchdog = if (shell.status.value.hasRoot) {
+            runCatching { shell.exec(Privilege.ROOT, WatchdogScript.ALIVE).output.trim() == "1" }.getOrDefault(false)
+        } else null
+        _state.value = _state.value.copy(
+            changed = changed,
+            crashed = ledger.crashed.mapNotNull { byId(it)?.label },
+            watchdog = watchdog,
+            failed = failed,
+        )
+    }
+
+    private suspend fun putBack(id: String): Boolean {
+        val g = byId(id) ?: return true
+        val before = ledger.before(id) ?: return true
+        if (g.current() != before && !g.write(before)) return false
+        ledger.forget(id)
+        return true
+    }
+
+    /**
+     * With root, a watchdog holds the before values and writes them once Hinge is uninstalled; it is
+     * restarted when they change and stopped when there is nothing to put back.
+     */
+    private suspend fun syncWatchdog() {
+        if (!shell.status.value.hasRoot) return
+        val restores = ledger.ids().mapNotNull { id -> ledger.before(id)?.let { b -> byId(id)?.shellCommand(b) } }
+        runCatching {
+            if (restores.isEmpty()) {
+                shell.exec(Privilege.ROOT, WatchdogScript.STOP)
+                prefs.edit { remove(KEY_SCRIPT) }
+                return
+            }
+            val script = WatchdogScript.build(context.packageName, restores)
+            val alive = shell.exec(Privilege.ROOT, WatchdogScript.ALIVE).output.trim() == "1"
+            if (alive && prefs.getString(KEY_SCRIPT, null) == script) return
+            // Root reads the app's cache; /data/local/tmp outlives the app's removal.
+            val tmp = File(context.cacheDir, "pockethinge-wd.sh").apply { writeText(script) }
+            shell.exec(Privilege.ROOT, "${WatchdogScript.STOP}; cp '${tmp.absolutePath}' ${WatchdogScript.FILE} && ${WatchdogScript.START}")
+            tmp.delete()
+            prefs.edit { putString(KEY_SCRIPT, script) }
+        }
+    }
+
+    private class PrefsStore(private val p: SharedPreferences) : Store {
+        override fun get(key: String) = p.getString(key, null)
+        override fun put(key: String, value: String?) = p.edit(commit = true) { if (value == null) remove(key) else putString(key, value) }
+        override fun keys(): Set<String> = p.all.keys
+    }
+
+    private companion object {
+        const val KEY_WAKE = "wake"
+        const val KEY_LAST_WAKE = "last_wake"
+        const val KEY_SCRIPT = "watchdog_script"
+    }
+}

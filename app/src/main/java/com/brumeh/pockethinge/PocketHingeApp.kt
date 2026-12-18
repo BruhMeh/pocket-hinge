@@ -4,7 +4,9 @@ import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.edit
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import com.brumeh.pockethinge.safety.Safety
 import com.brumeh.pockethinge.input.ControllerLock
 import com.brumeh.pockethinge.nuts.NutsClient
 import com.brumeh.pockethinge.nuts.NutsProvider
@@ -24,6 +26,8 @@ class PocketHingeApp : Application() {
         private set
     lateinit var updater: AppUpdater
         private set
+    lateinit var safety: Safety
+        private set
     lateinit var controller: ControllerLock
         private set
     lateinit var nuts: NutsClient
@@ -34,35 +38,37 @@ class PocketHingeApp : Application() {
         shell = ShellManager(this)
         shizukuInstaller = ShizukuInstaller(this, shell)
         updater = AppUpdater(this, shell)
-        controller = ControllerLock(this, shell)
+        safety = Safety(this, shell)
+        controller = ControllerLock(this, shell, safety).also(safety::register)
         nuts = NutsClient(NutsProvider(this)) { NutsProvider.installed(this) }
-        restoreAfterCrash()
+        guard()
     }
 
     /**
      * A crash puts the system settings changed here back as they were before Hinge, so a broken app
-     * never leaves the device in a state the user did not pick through it. What the handler could not
-     * restore (no grant yet) is retried on the next start, through the shell.
+     * never leaves the screens in a state the user did not pick through it; the next start offers
+     * them again. With root a watchdog also covers Hinge's removal (see [Safety]).
      */
-    private fun restoreAfterCrash() {
-        val prefs = getSharedPreferences("safety", MODE_PRIVATE)
+    private fun guard() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            runCatching {
-                prefs.edit(commit = true) { putBoolean(KEY_RESTORE_PENDING, true) }
-                if (controller.restoreOriginal()) prefs.edit(commit = true) { remove(KEY_RESTORE_PENDING) }
-            }
+            runCatching { safety.onCrash() }
             previous?.uncaughtException(t, e)
         }
-        if (!prefs.getBoolean(KEY_RESTORE_PENDING, false)) return
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            shell.refresh()
-            if (controller.restoreOriginalWithShell()) prefs.edit(commit = true) { remove(KEY_RESTORE_PENDING) }
-        }
-    }
-
-    private companion object {
-        const val KEY_RESTORE_PENDING = "restore_pending"
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        scope.launch { safety.onStart() }
+        // Registered by the process for now: only while Hinge runs. The system delivers SCREEN_ON
+        // to a not-exported receiver too.
+        ContextCompat.registerReceiver(
+            this,
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    scope.launch { safety.afterWake() }
+                }
+            },
+            IntentFilter(Intent.ACTION_SCREEN_ON),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
     }
 }
 

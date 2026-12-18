@@ -123,4 +123,27 @@
     <string name="nuts_idle">O Pocket Nuts não está medindo agora.</string>
     <string name="nuts_get">Baixar o Pocket Nuts</string>
     <string name="nuts_open">Abrir o Pocket Nuts</string>
+    <string name="safe_title">Segurança</string>
+    <string name="safe_stops">Se o Hinge parar ou for removido</string>
+    <string name="safe_watchdog">Vigia rodando com root: se o Hinge for desinstalado, ele volta tudo abaixo em até um minuto.</string>
+    <string name="safe_watchdog_idle">Com root, um vigia começa assim que o Hinge muda algum ajuste.</string>
+    <string name="safe_noroot">Sem root, o Hinge volta estes ajustes na próxima vez que abrir. Antes de desinstalar, use Voltar tudo.</string>
+    <string name="safe_changed">O que o Hinge mudou, e para onde volta</string>
+    <string name="safe_row">%1$s: %2$s · era %3$s</string>
+    <string name="safe_nochange">O Hinge não mudou nenhum ajuste.</string>
+    <string name="safe_put_back">Voltar tudo</string>
+    <plurals name="safe_confirm">
+        <item quantity="one">Voltar %1$d ajuste?</item>
+        <item quantity="other">Voltar %1$d ajustes?</item>
+    </plurals>
+    <string name="safe_confirm_detail">Cada um volta ao valor que tinha antes do Hinge mudar.</string>
+    <string name="safe_put_back_do">Voltar</string>
+    <string name="safe_failed">Alguns ajustes não voltaram. Confira o Acesso ao sistema e tente de novo.</string>
+    <string name="safe_wake">Ao acordar, aplicar as telas de novo</string>
+    <string name="safe_wake_desc">Modo das telas, bloqueio do toque de baixo e brilho de baixo, quando o Hinge os ajustou.</string>
+    <string name="safe_last_wake">Último despertar %1$s.</string>
+    <string name="crash_title">O Hinge parou inesperadamente</string>
+    <string name="crash_body">Para manter as telas usáveis, ele voltou o que tinha mudado: %1$s.</string>
+    <string name="crash_apply">Aplicar meus ajustes de novo</string>
+    <string name="crash_keep">Deixar assim</string>
 </resources>

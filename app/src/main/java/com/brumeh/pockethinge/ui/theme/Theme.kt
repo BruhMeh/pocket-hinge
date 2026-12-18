@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.ui.platform.LocalDensity
+import com.brumeh.pockethinge.ui.FOCUS_MARGIN
 import com.brumeh.pockethinge.ui.FocusMarginSpec
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
@@ -131,7 +132,7 @@ fun PocketHingeTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = DarkColors, typography = AppTypography, shapes = AppShapes) {
         CompositionLocalProvider(
             LocalRippleConfiguration provides DpadRipple,
-            LocalBringIntoViewSpec provides FocusMarginSpec(with(LocalDensity.current) { 64.dp.toPx() }),
+            LocalBringIntoViewSpec provides FocusMarginSpec(with(LocalDensity.current) { FOCUS_MARGIN.toPx() }),
             content = content,
         )
     }

@@ -57,6 +57,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             val backends = deps.shell.refresh(askRoot = force)
             _state.update { it.copy(backends = backends, loading = false, controllerWritable = deps.controller.canWrite) }
             deps.controller.refresh()
+            deps.safety.refresh()
         }
     }
 
@@ -71,6 +72,22 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val update = deps.updater.state
 
     val controller = deps.controller.state
+
+    val safety = deps.safety.state
+
+    fun putEverythingBack() {
+        viewModelScope.launch { deps.safety.putEverythingBack() }
+    }
+
+    fun applyAgain() {
+        viewModelScope.launch { deps.safety.applyAgain() }
+    }
+
+    fun keepAsItIs() {
+        viewModelScope.launch { deps.safety.keepAsItIs() }
+    }
+
+    fun setWake(on: Boolean) = deps.safety.setWake(on)
 
     /** Pocket Nuts' state, read while the caller runs it (only while its card is on screen). */
     suspend fun followNuts(update: (NutsState) -> Unit) = deps.nuts.follow(SystemClock::elapsedRealtime, update)

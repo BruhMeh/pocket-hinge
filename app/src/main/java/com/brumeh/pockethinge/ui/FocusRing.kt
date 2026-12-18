@@ -123,6 +123,12 @@ class FocusMarginSpec(private val margin: Float) : BringIntoViewSpec {
         marginScroll(offset, size, containerSize, margin)
 }
 
+/** Kept around a focused control when it is scrolled into view (the theme's FocusMarginSpec). */
+val FOCUS_MARGIN = 64.dp
+
+/** A control whose bottom is [contentBottom] down the page shows with [margin] below it at scroll 0. */
+fun fitsAtTop(contentBottom: Float, height: Float, margin: Float): Boolean = contentBottom + margin <= height
+
 /** How far to scroll so [offset]..[offset]+[size] shows with [margin] on both sides, as far as it fits. */
 fun marginScroll(offset: Float, size: Float, containerSize: Float, margin: Float): Float {
     val m = margin.coerceAtMost(((containerSize - size) / 2).coerceAtLeast(0f))
