@@ -191,4 +191,17 @@
     <string name="fix_edge_narrow">Narrow</string>
     <string name="fix_edge_off">Off</string>
     <string name="fix_edge_off_desc">Off turns edge Back off on the top screen too: use the Back button or the gesture bar there.</string>
+    <!-- Bottom touch lock -->
+    <string name="lock_title">Lock bottom touch</string>
+    <string name="lock_desc_root">Turns the bottom screen\'s touch off while you play, edge Back included.</string>
+    <string name="lock_desc_overlay">Takes every tap on the bottom screen while you play. Edge swipes still go Back: without root no app can stop those.</string>
+    <string name="lock_none">Needs root, or shell access to show Hinge over other apps.</string>
+    <string name="lock_do">Lock bottom touch</string>
+    <string name="lock_ask">Lock the bottom screen\'s touch?</string>
+    <string name="lock_detail">To unlock, use Unlock on Hinge\'s Home or here with the pad on the top screen, or in Hinge\'s notification. It also unlocks by itself if Hinge stops or the device restarts.</string>
+    <string name="lock_confirm">Lock</string>
+    <string name="lock_on">Bottom touch is locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_notification">Unlock here or on Hinge\'s Home.</string>
+    <string name="lock_channel">Bottom touch lock</string>
 </resources>

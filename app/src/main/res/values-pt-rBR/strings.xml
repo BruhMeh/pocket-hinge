@@ -177,4 +177,16 @@
     <string name="fix_edge_narrow">Estreito</string>
     <string name="fix_edge_off">Desligado</string>
     <string name="fix_edge_off_desc">Desligado tira o Voltar pela borda na tela de cima também: use o botão Voltar ou a barra de gestos lá.</string>
+    <string name="lock_title">Bloquear o toque de baixo</string>
+    <string name="lock_desc_root">Desliga o toque da tela de baixo enquanto você joga, inclusive o Voltar pela borda.</string>
+    <string name="lock_desc_overlay">Pega todo toque na tela de baixo enquanto você joga. Deslizes na borda ainda viram Voltar: sem root nenhum app consegue impedir.</string>
+    <string name="lock_none">Precisa de root, ou de acesso shell para mostrar o Hinge sobre outros apps.</string>
+    <string name="lock_do">Bloquear o toque de baixo</string>
+    <string name="lock_ask">Bloquear o toque da tela de baixo?</string>
+    <string name="lock_detail">Para desbloquear, use Desbloquear no Início do Hinge ou aqui com o controle na tela de cima, ou na notificação do Hinge. Também desbloqueia sozinho se o Hinge parar ou o aparelho reiniciar.</string>
+    <string name="lock_confirm">Bloquear</string>
+    <string name="lock_on">O toque de baixo está bloqueado</string>
+    <string name="lock_unlock">Desbloquear</string>
+    <string name="lock_notification">Desbloqueie aqui ou no Início do Hinge.</string>
+    <string name="lock_channel">Bloqueio do toque de baixo</string>
 </resources>

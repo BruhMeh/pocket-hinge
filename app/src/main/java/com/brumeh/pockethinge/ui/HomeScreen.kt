@@ -73,6 +73,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -84,6 +85,7 @@ fun HomeScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     val update by vm.update.collectAsStateWithLifecycle()
     Page(R.string.nav_home, vm) {
         CrashCard(vm)
+        LockedCard(vm)
         BothScreensCard(vm)
         DeviceHero(state)
         ControllerCard(vm, note = false)
@@ -433,5 +435,21 @@ private fun AboutCard() {
         OutlinedButton(modifier = Modifier.control(), onClick = {
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repo))) }
         }) { Text(stringResource(R.string.about_source)) }
+    }
+}
+
+/** While the bottom touch is locked: the way back, first on Home and the page's first focus. */
+@Composable
+private fun LockedCard(vm: HomeViewModel) {
+    val locked by vm.touchLocked.collectAsStateWithLifecycle()
+    if (locked == com.brumeh.pockethinge.touch.LockRoute.NONE) return
+    val unlock = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    val pageStart = LocalPageStart.current
+    androidx.compose.runtime.DisposableEffect(unlock) {
+        pageStart.value = unlock
+        onDispose { if (pageStart.value === unlock) pageStart.value = null }
+    }
+    SectionCard(stringResource(R.string.lock_on)) {
+        Button(onClick = vm::unlockTouch, modifier = Modifier.control().focusRequester(unlock)) { Text(stringResource(R.string.lock_unlock)) }
     }
 }

@@ -75,7 +75,7 @@ class SafetyTest {
         // A found package resets the count; one miss (an in-place update) only waits for the next tick.
         assertTrue(lines[check].contains("miss=0; continue"))
         assertTrue(check in 0 until second && second < restore)
-        assertTrue("sleep 60" in lines)
+        assertTrue(lines.any { it.endsWith("else sleep 60; fi") })
         assertTrue(s.contains("echo \$\$ > ${WatchdogScript.PID}"))
         // Removes itself after putting things back; never `settings delete`: the firmware would fall back to its prop.
         assertTrue(lines.drop(restore).any { it.contains("rm -f ${WatchdogScript.FILE} ${WatchdogScript.PID}") })
@@ -93,5 +93,29 @@ class SafetyTest {
         assertTrue(WatchdogScript.STOP.substring(WatchdogScript.STOP.indexOf("grep -q pockethinge-wd"), kill).trim() == "grep -q pockethinge-wd &&")
         assertFalse(WatchdogScript.STOP.contains("kill -9 \$(cat"))
         assertTrue(WatchdogScript.ALIVE.endsWith("&& echo 1 || echo 0"))
+    }
+
+    @Test fun aTemporaryStateEndsWhenHingesProcessIsGone() {
+        val s = WatchdogScript.build("p.kg", listOf("settings put x y z"), temp = listOf("end-lock"))
+        val lines = s.lines().map { it.trim() }
+        assertTrue("temp=1" in lines)
+        assertTrue(lines.any { it.startsWith("if [ \$temp = 1 ]; then sleep 5; else sleep 60; fi") })
+        val alive = lines.indexOfFirst { it.contains("! pidof p.kg") }
+        assertTrue(alive >= 0 && lines[alive + 1] == "end-lock")
+        // Once ended it stops checking the process and keeps watching for the uninstall.
+        assertTrue(lines.drop(alive).contains("temp=0"))
+        assertTrue(lines.indexOfFirst { it.startsWith("if pm path p.kg") } > alive)
+        // Without a temporary state: no process check, the slow period only.
+        val plain = WatchdogScript.build("p.kg", listOf("settings put x y z"))
+        assertTrue("temp=0" in plain.lines().map { it.trim() })
+        assertFalse(plain.contains("pidof"))
+    }
+
+    @Test fun theRootLockRunsFromACopyAndEndsByRemovingIt() {
+        val cli = com.brumeh.pockethinge.touch.TouchLockCommands.cli("disable")
+        assertTrue(cli.startsWith("CLASSPATH=${com.brumeh.pockethinge.touch.TouchLockCommands.APK} app_process /system/bin "))
+        assertTrue(cli.endsWith("com.brumeh.pockethinge.touch.TouchLockCli disable"))
+        val end = com.brumeh.pockethinge.touch.TouchLockCommands.end()
+        assertTrue(end.contains("TouchLockCli enable") && end.endsWith("rm -f ${com.brumeh.pockethinge.touch.TouchLockCommands.APK}"))
     }
 }

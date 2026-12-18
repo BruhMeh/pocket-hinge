@@ -62,13 +62,26 @@ object WatchdogScript {
     const val FILE = "$DIR/pockethinge-wd.sh"
     const val PID = "$DIR/pockethinge-wd.pid"
 
-    fun build(pkg: String, restores: List<String>, periodS: Int = 60): String = buildString {
+    /**
+     * [temp]: commands that end a temporary state (bottom touch locked). While there are any the
+     * watchdog checks every [tempPeriodS] s that Hinge's process still runs, and ends the state once
+     * it is gone (crash, kill); then it keeps watching for the uninstall at [periodS].
+     */
+    fun build(pkg: String, restores: List<String>, temp: List<String> = emptyList(), periodS: Int = 60, tempPeriodS: Int = 5): String = buildString {
         appendLine("# Pocket Hinge watchdog: puts back the settings Hinge changed once Hinge is uninstalled.")
         appendLine("echo \$\$ > $PID")
         // Two misses in a row: during an in-place update `pm path` can fail for a moment.
         appendLine("miss=0")
+        appendLine("temp=${if (temp.isEmpty()) 0 else 1}")
         appendLine("while true; do")
-        appendLine("  sleep $periodS")
+        appendLine("  if [ \$temp = 1 ]; then sleep $tempPeriodS; else sleep $periodS; fi")
+        if (temp.isNotEmpty()) {
+            appendLine("  if [ \$temp = 1 ] && ! pidof $pkg >/dev/null 2>&1; then")
+            temp.forEach { appendLine("    $it") }
+            appendLine("    log -t PocketHingeWatchdog \"$pkg stopped: ended ${temp.size} temporary state(s)\"")
+            appendLine("    temp=0")
+            appendLine("  fi")
+        }
         appendLine("  if pm path $pkg >/dev/null 2>&1; then miss=0; continue; fi")
         appendLine("  miss=\$((miss + 1))")
         appendLine("  [ \$miss -lt 2 ] && continue")

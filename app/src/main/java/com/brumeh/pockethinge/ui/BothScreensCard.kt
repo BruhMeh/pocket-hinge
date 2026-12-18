@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -39,10 +40,16 @@ fun BothScreensCard(vm: HomeViewModel) {
     val canSwap = shell && plan?.empty == false
     // Swap is the page's first control, so the page starts on it while it can take focus.
     val pageStart = LocalPageStart.current
-    DisposableEffect(canSwap) {
-        if (canSwap) pageStart.value = confirm.origin
-        onDispose { if (pageStart.value === confirm.origin) pageStart.value = null }
+    // Swap is the page's first control while it can take focus, unless a card above that needs the
+    // focus first (crash, touch lock) has named itself: checked when the page start changes.
+    LaunchedEffect(canSwap) {
+        if (!canSwap) {
+            if (pageStart.value === confirm.origin) pageStart.value = null
+            return@LaunchedEffect
+        }
+        snapshotFlow { pageStart.value }.collect { if (it == null) pageStart.value = confirm.origin }
     }
+    DisposableEffect(Unit) { onDispose { if (pageStart.value === confirm.origin) pageStart.value = null } }
     fun name(t: ScreenTask?) = t?.let { s.labels[it.pkg] ?: it.pkg }
     // While a confirm is open the whole card shows, title included: the block alone left the title out.
     val card = remember { BringIntoViewRequester() }

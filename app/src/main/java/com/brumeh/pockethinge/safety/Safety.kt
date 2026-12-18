@@ -91,9 +91,24 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         ledger.crashed = ids
     }
 
+    /**
+     * A temporary state (bottom touch locked) and the shell command that ends it, or null once it has
+     * ended. It never outlives Hinge's process: the root watchdog ends it if the process goes, and the
+     * next start ends whatever is left.
+     */
+    suspend fun setTemporary(id: String, end: String?) {
+        prefs.edit(commit = true) { if (end == null) remove(TEMP + id) else putString(TEMP + id, end) }
+        syncWatchdog()
+    }
+
+    private fun temporary(): List<String> = prefs.all.filterKeys { it.startsWith(TEMP) }.values.mapNotNull { it as? String }
+
     /** App start: finishes what the crash handler could not put back, and keeps the watchdog current. */
     suspend fun onStart() {
         shell.refresh()
+        // A temporary state from a process that is gone ends now (a reboot already ended it).
+        temporary().forEach { runCatching { shell.exec(Privilege.ROOT, it) } }
+        prefs.edit(commit = true) { prefs.all.keys.filter { it.startsWith(TEMP) }.forEach { remove(it) } }
         val pending = ledger.pending
         if (pending.isNotEmpty()) ledger.pending = pending.filterNot { id -> putBack(id) }
         syncWatchdog()
@@ -193,13 +208,14 @@ class Safety(private val context: Context, private val shell: ShellManager) {
     private suspend fun syncWatchdog() {
         if (!shell.status.value.hasRoot) return
         val restores = ledger.ids().mapNotNull { id -> ledger.before(id)?.let { b -> byId(id)?.shellCommand(b) } }
+        val temp = temporary()
         runCatching {
-            if (restores.isEmpty()) {
+            if (restores.isEmpty() && temp.isEmpty()) {
                 shell.exec(Privilege.ROOT, WatchdogScript.STOP)
                 prefs.edit { remove(KEY_SCRIPT) }
                 return
             }
-            val script = WatchdogScript.build(context.packageName, restores)
+            val script = WatchdogScript.build(context.packageName, restores, temp)
             val alive = shell.exec(Privilege.ROOT, WatchdogScript.ALIVE).output.trim() == "1"
             if (alive && prefs.getString(KEY_SCRIPT, null) == script) return
             // Root reads the app's cache; /data/local/tmp outlives the app's removal.
@@ -220,5 +236,6 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         const val KEY_WAKE = "wake"
         const val KEY_LAST_WAKE = "last_wake"
         const val KEY_SCRIPT = "watchdog_script"
+        const val TEMP = "temp."
     }
 }

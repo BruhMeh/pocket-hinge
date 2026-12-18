@@ -177,4 +177,16 @@
     <string name="fix_edge_narrow">Estrecho</string>
     <string name="fix_edge_off">Apagado</string>
     <string name="fix_edge_off_desc">Apagado quita el Atrás desde el borde también en la pantalla de arriba: usa el botón Atrás o la barra de gestos allí.</string>
+    <string name="lock_title">Bloquear el táctil de abajo</string>
+    <string name="lock_desc_root">Apaga el táctil de la pantalla de abajo mientras juegas, incluido el Atrás desde el borde.</string>
+    <string name="lock_desc_overlay">Recoge cada toque en la pantalla de abajo mientras juegas. Los deslizamientos desde el borde siguen yendo Atrás: sin root ninguna app puede pararlos.</string>
+    <string name="lock_none">Necesita root, o acceso shell para mostrar Hinge sobre otras apps.</string>
+    <string name="lock_do">Bloquear el táctil de abajo</string>
+    <string name="lock_ask">¿Bloquear el táctil de la pantalla de abajo?</string>
+    <string name="lock_detail">Para desbloquear, usa Desbloquear en el Inicio de Hinge o aquí con el mando en la pantalla de arriba, o en la notificación de Hinge. También se desbloquea solo si Hinge se detiene o el dispositivo se reinicia.</string>
+    <string name="lock_confirm">Bloquear</string>
+    <string name="lock_on">El táctil de abajo está bloqueado</string>
+    <string name="lock_unlock">Desbloquear</string>
+    <string name="lock_notification">Desbloquea aquí o en el Inicio de Hinge.</string>
+    <string name="lock_channel">Bloqueo del táctil de abajo</string>
 </resources>

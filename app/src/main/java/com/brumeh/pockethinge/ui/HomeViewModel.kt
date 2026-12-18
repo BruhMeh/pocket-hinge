@@ -118,6 +118,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setEdgeBack(e: EdgeBack) = fix { deps.edgeBack.set("${e.scale},${e.scale}") }
 
+    val touchLocked = deps.touchLock.locked
+
+    /** The route a lock would take now (NONE = it can't). */
+    fun lockRoute() = deps.touchLock.route()
+
+    fun lockTouch() = fix { deps.touchLock.lock() }
+
+    fun unlockTouch() = fix { deps.touchLock.unlock() }
+
     private fun fix(action: suspend () -> Boolean) {
         viewModelScope.launch {
             val ok = action()
