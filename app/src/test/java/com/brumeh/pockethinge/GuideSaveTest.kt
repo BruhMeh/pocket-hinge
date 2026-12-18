@@ -47,6 +47,10 @@ class GuideSaveTest {
         assertEquals(GuidePage.Kind.HTML, GuidePage.kind(m(main = 8_000, imgs = arrayOf(GuidePage.Image("s", 100, 100))))?.kind)
         val map = GuidePage.kind(m(main = 600, imgs = arrayOf(GuidePage.Image("map.png", 2400, 1800), GuidePage.Image("logo", 120, 40))))
         assertEquals(GuidePage.Kind.IMAGE to "map.png", map?.kind to map?.image)
+        // GameFAQs' map viewer holds its picture twice; the map's own title is the h2.
+        val twice = GuidePage.Image("map/18752?raw=1", 661, 1478)
+        val chart = GuidePage.kind(GuidePage.Measure("AW – Guides and FAQs", "rickdgray", 0, 0, listOf(twice, twice), "AW - Campaign Unlock Flowchart"))
+        assertEquals(GuidePage.Kind.IMAGE to "AW - Campaign Unlock Flowchart", chart?.kind to chart?.title)
         // A search or list page: some text, small pictures, or several big ones.
         assertNull(GuidePage.kind(m(main = 900)))
         assertNull(GuidePage.kind(m(main = 1_000, imgs = arrayOf(GuidePage.Image("a", 1000, 800), GuidePage.Image("b", 1000, 800)))))
@@ -62,5 +66,9 @@ class GuideSaveTest {
     @Test fun picturesKeepTheirType() {
         assertEquals("jpg", com.brumeh.pockethinge.panel.GuideImage.ext("image/jpeg; charset=x"))
         assertNull(com.brumeh.pockethinge.panel.GuideImage.ext("text/html"))
+        val png = com.brumeh.pockethinge.panel.GuideImage.decode("data:image/png;base64,iVBORw==")
+        assertEquals("png" to 4, png?.second to png?.first?.size)
+        assertNull(com.brumeh.pockethinge.panel.GuideImage.decode("data:text/html;base64,PGI+"))
+        assertNull(com.brumeh.pockethinge.panel.GuideImage.decode("x"))
     }
 }

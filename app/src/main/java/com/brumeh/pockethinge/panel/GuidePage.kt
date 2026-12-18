@@ -18,8 +18,11 @@ object GuidePage {
 
     data class Image(val src: String, val w: Int, val h: Int)
 
-    /** The page as measured: its longest `<pre>`, its main block's text, its large images. */
-    data class Measure(val title: String, val author: String, val pre: Int, val main: Int, val images: List<Image>)
+    /**
+     * The page as measured: its preformatted text, its main block's text, its large images. [sub]: the
+     * first h2, a map's own title on GameFAQs, where the h1 names only the game's guides.
+     */
+    data class Measure(val title: String, val author: String, val pre: Int, val main: Int, val images: List<Image>, val sub: String = "")
 
     data class Found(val kind: Kind, val title: String, val author: String, val image: String? = null)
 
@@ -32,10 +35,11 @@ object GuidePage {
     private const val IMAGE_TEXT_MAX = 3_000
 
     fun kind(m: Measure): Found? {
-        val big = m.images.filter { it.w.toLong() * it.h >= IMAGE_MIN_PX }
+        // A map viewer may hold the same picture twice.
+        val big = m.images.filter { it.w.toLong() * it.h >= IMAGE_MIN_PX }.distinctBy { it.src }
         return when {
             m.pre >= PLAIN_MIN -> Found(Kind.PLAIN, m.title, m.author)
-            big.size == 1 && m.main < IMAGE_TEXT_MAX -> Found(Kind.IMAGE, m.title, m.author, big[0].src)
+            big.size == 1 && m.main < IMAGE_TEXT_MAX -> Found(Kind.IMAGE, m.sub.ifEmpty { m.title }, m.author, big[0].src)
             m.main >= HTML_MIN -> Found(Kind.HTML, m.title, m.author)
             else -> null
         }
@@ -47,38 +51,52 @@ object GuidePage {
         Measure(
             s("title"), s("author"), o["pre"]!!.jsonPrimitive.int, o["main"]!!.jsonPrimitive.int,
             o["images"]!!.jsonArray.map { (it as JsonObject).let { i -> Image(i["src"]!!.jsonPrimitive.content, i["w"]!!.jsonPrimitive.int, i["h"]!!.jsonPrimitive.int) } },
+            s("sub"),
         )
     }.getOrNull()
 
     /** evaluateJavascript hands back a JSON value: a string comes quoted. */
     fun unquote(json: String?): String? = runCatching { Json.parseToJsonElement(json ?: return null).jsonPrimitive.contentOrNull }.getOrNull()
 
-    // The guide's blocks, most specific first; the one with the most text wins.
+    // GameFAQs keeps a guide in #faqtext: a text FAQ as several <pre> blocks (joined exactly, as one
+    // text), a written guide as HTML. Elsewhere: the longest <pre>, or the page's article or main.
     private const val FIND = """
-var pres=[].slice.call(document.querySelectorAll('pre'));
-var pre=pres.sort(function(a,b){return b.innerText.length-a.innerText.length})[0];
-var cands=[].slice.call(document.querySelectorAll('#faqtext,#faqwrap,.faqtext,.ffaq,article,main,[role=main]'));
-var main=cands.sort(function(a,b){return b.innerText.length-a.innerText.length})[0]||document.body;
+var ft=document.querySelector('#faqtext');
+var pres=[].slice.call((ft||document).querySelectorAll('pre'));
+var plain=ft?pres.map(function(p){return p.textContent}).join(''):pres.map(function(p){return p.textContent}).sort(function(a,b){return b.length-a.length})[0]||'';
+var main=ft||[].slice.call(document.querySelectorAll('article,main,[role=main]')).sort(function(a,b){return b.innerText.length-a.innerText.length})[0]||null;
 """
 
     const val MEASURE = """(function(){$FIND
-var h=document.querySelector('h1');
+var h=document.querySelector('h1');var h2=document.querySelector('#content h2,h2');
 var a=document.querySelector('meta[name=author]');
 var au=a?a.content:'';
 if(!au){var c=document.querySelector('[class*=author] a,a[href*="/community/"]');if(c)au=c.innerText;}
 var imgs=[].slice.call(document.images).filter(function(i){return i.naturalWidth>0}).map(function(i){return {src:i.currentSrc||i.src,w:i.naturalWidth,h:i.naturalHeight}});
-return {title:(h?h.innerText:document.title)||'',author:au||'',pre:pre?pre.innerText.length:0,main:main.innerText.length,images:imgs};
+return {title:(h?h.innerText:document.title)||'',sub:h2?h2.innerText:'',author:au||'',pre:plain.length,main:main?main.innerText.length:0,images:imgs};
 })()"""
 
-    /** The text exactly as the page shows it: the `<pre>` block of a text FAQ, else the main block. */
+    /** The text exactly as the page has it: a text FAQ's <pre> text, else the main block's text. */
     fun text(kind: Kind) = """(function(){$FIND
-return ${if (kind == Kind.PLAIN) "pre?pre.innerText:''" else "main.innerText"};
+return ${if (kind == Kind.PLAIN) "plain" else "main?main.innerText:''"};
 })()"""
 }
 
-/** A map's picture as the page shows it: from a data: address, or read with the view's cookies and agent. */
+/**
+ * A map's picture as the page has it: read inside the page from the view's own cache and session
+ * (no second download by Hinge), handed back as a data: address, bytes as served.
+ */
 object GuideImage {
     private const val MAX = 40 * 1024 * 1024
+
+    /** Starts the read; [POLL] gives the data: address when done, "x" on failure, null meanwhile. */
+    fun start(src: String) = """(function(){window.__hingeImg=null;
+fetch(${kotlinx.serialization.json.JsonPrimitive(src)},{cache:'force-cache',credentials:'include'})
+.then(function(r){if(!r.ok)throw 0;return r.blob()})
+.then(function(b){var f=new FileReader();f.onload=function(){window.__hingeImg=f.result};f.onerror=function(){window.__hingeImg='x'};f.readAsDataURL(b)})
+.catch(function(){window.__hingeImg='x'});return 1})()"""
+
+    const val POLL = "window.__hingeImg"
 
     /** "png", "jpg", "gif" or "webp" from a content type; null for anything that isn't a picture. */
     fun ext(type: String?): String? = when (type?.substringBefore(';')?.trim()?.lowercase()) {
@@ -89,24 +107,11 @@ object GuideImage {
         else -> null
     }
 
-    fun read(src: String, page: String, agent: String): Pair<ByteArray, String>? {
-        if (src.startsWith("data:")) {
-            val ext = ext(src.substringAfter("data:").substringBefore(',').substringBefore(";base64")) ?: return null
-            return android.util.Base64.decode(src.substringAfter(','), android.util.Base64.DEFAULT) to ext
-        }
-        val c = java.net.URL(src).openConnection() as java.net.HttpURLConnection
-        try {
-            android.webkit.CookieManager.getInstance().getCookie(src)?.let { c.setRequestProperty("Cookie", it) }
-            c.setRequestProperty("User-Agent", agent)
-            c.setRequestProperty("Referer", page)
-            c.connectTimeout = 15_000
-            c.readTimeout = 30_000
-            if (c.responseCode !in 200..299) return null
-            val ext = ext(c.contentType) ?: return null
-            val bytes = c.inputStream.use { it.readNBytes(MAX + 1) }
-            return if (bytes.size > MAX) null else bytes to ext
-        } finally {
-            c.disconnect()
-        }
+    /** The bytes and file type of a data: address; null when it isn't a picture or is too big. */
+    fun decode(data: String): Pair<ByteArray, String>? {
+        if (!data.startsWith("data:")) return null
+        val ext = ext(data.substringAfter("data:").substringBefore(',').substringBefore(";base64")) ?: return null
+        if (data.length > MAX / 3 * 4 + 64) return null
+        return java.util.Base64.getDecoder().decode(data.substringAfter(',')) to ext
     }
 }

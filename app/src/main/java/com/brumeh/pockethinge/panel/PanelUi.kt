@@ -690,6 +690,8 @@ private fun WebPage(url: String, g: GuideState, a: PanelActions) {
     // The page on screen now, and what kind of guide page it is (null: not one), for Save guide.
     var page by remember { androidx.compose.runtime.mutableStateOf(url) }
     var found by remember { androidx.compose.runtime.mutableStateOf<GuidePage.Found?>(null) }
+    // A map's picture is being read inside the page.
+    var reading by remember { androidx.compose.runtime.mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     fun measure(v: android.webkit.WebView, at: String) =
         v.evaluateJavascript(GuidePage.MEASURE) { r -> if (page == at) found = r?.let(GuidePage::parse)?.let(GuidePage::kind) }
@@ -731,7 +733,7 @@ private fun WebPage(url: String, g: GuideState, a: PanelActions) {
             f.kind == GuidePage.Kind.IMAGE -> if (g.saved.any { it.url == page }) com.brumeh.pockethinge.companion.SaveState.Saved else com.brumeh.pockethinge.companion.SaveState.New
             else -> com.brumeh.pockethinge.companion.GuideSave.state(g.saved, page)
         }
-        val busy = g.saving != null
+        val busy = g.saving != null || reading
         when {
             f == null -> Text(stringResource(R.string.guide_save_off), color = TouchLo, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
             g.saveFailed == page -> Text(stringResource(R.string.guide_save_failed), color = TouchHi, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
@@ -743,7 +745,7 @@ private fun WebPage(url: String, g: GuideState, a: PanelActions) {
             }
             val on = f != null && state != com.brumeh.pockethinge.companion.SaveState.Saved && !busy
             val label = when {
-                g.saving == page -> stringResource(R.string.guide_saving)
+                g.saving == page || reading -> stringResource(R.string.guide_saving)
                 state == com.brumeh.pockethinge.companion.SaveState.Saved -> stringResource(R.string.guide_saved)
                 state is com.brumeh.pockethinge.companion.SaveState.More -> stringResource(R.string.guide_save_page, state.n)
                 else -> stringResource(R.string.guide_save)
@@ -751,10 +753,24 @@ private fun WebPage(url: String, g: GuideState, a: PanelActions) {
             SheetButton(label, Modifier.weight(1f), if (on) TouchHi else Edge, fill = on) {
                 val v = view ?: return@SheetButton
                 if (!on || f == null) return@SheetButton
-                val agent = v.settings.userAgentString
                 val at = page
-                if (f.kind == GuidePage.Kind.IMAGE) a.guideSave(at, f, null, agent)
-                else v.evaluateJavascript(GuidePage.text(f.kind)) { r -> a.guideSave(at, f, GuidePage.unquote(r).orEmpty(), agent) }
+                if (f.kind != GuidePage.Kind.IMAGE) {
+                    v.evaluateJavascript(GuidePage.text(f.kind)) { r -> a.guideSave(at, f, GuidePage.unquote(r).orEmpty()) }
+                    return@SheetButton
+                }
+                reading = true
+                v.evaluateJavascript(GuideImage.start(f.image.orEmpty()), null)
+                scope.launch {
+                    // The page reads its picture in the background; asked every 200 ms, for up to 20 s.
+                    var got: String? = null
+                    for (i in 0 until 100) {
+                        kotlinx.coroutines.delay(200)
+                        got = kotlinx.coroutines.suspendCancellableCoroutine { c -> v.evaluateJavascript(GuideImage.POLL) { r -> c.resumeWith(Result.success(GuidePage.unquote(r))) } }
+                        if (got != null) break
+                    }
+                    reading = false
+                    a.guideSave(at, f, got.orEmpty())
+                }
             }
             SheetButton(stringResource(R.string.comp_close), Modifier.weight(1f)) { a.guideWeb(null) }
         }

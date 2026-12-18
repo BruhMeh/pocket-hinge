@@ -686,9 +686,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         /**
          * Save guide: the page the user has open, at their tap. Text goes to a .txt as the page shows
          * it (an HTML guide gets a first line naming its title, author and address); a map is the image
-         * the page shows, read with the view's own session.
+         * the page shows, as a data: address read inside the page.
          */
-        override fun guideSave(url: String, found: GuidePage.Found, text: String?, agent: String) {
+        override fun guideSave(url: String, found: GuidePage.Found, text: String?) {
             val key = _state.value.guide.key ?: return
             _state.update { it.copy(guide = it.guide.copy(saving = url, saveFailed = null)) }
             lifecycleScope.launch {
@@ -701,7 +701,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                                 com.brumeh.pockethinge.companion.GuideSave.sourceLine(found.title, found.author, url) + "\n\n" + text!!.ifBlank { error("empty") },
                             )
                             GuidePage.Kind.IMAGE -> {
-                                val (bytes, ext) = GuideImage.read(found.image!!, url, agent) ?: error("image")
+                                val (bytes, ext) = GuideImage.decode(text.orEmpty()) ?: error("image")
                                 app.savedGuides.saveImage(key, url, found.title, found.author, bytes, ext)
                             }
                         }
@@ -888,8 +888,8 @@ interface PanelActions {
     fun guideRename(t: GuideTarget)
     fun guideRenameDone()
     fun guideAddAddress()
-    /** Save guide on the page in view; [text] for text pages, [agent]: the view's user agent. */
-    fun guideSave(url: String, found: GuidePage.Found, text: String?, agent: String)
+    /** Save guide on the page in view: [text] is the page's text, or a map's picture as a data: address. */
+    fun guideSave(url: String, found: GuidePage.Found, text: String?)
     fun guideOpenSaved(g: com.brumeh.pockethinge.companion.SavedGuide)
     /** Opens [url] in the panel, or closes the page when null. */
     fun guideWeb(url: String?)
