@@ -513,6 +513,15 @@
     <string name="guide_saved_on">Saved %1$s</string>
     <string name="guide_web">Web</string>
     <string name="guide_remove_saved">The saved file is gone; the guide stays on its site.</string>
+    <string name="reader_find_in">Find in %1$s</string>
+    <string name="reader_no_hits">No match</string>
+    <string name="reader_hit_of">%1$d of %2$d</string>
+    <string name="reader_find">Find</string>
+    <string name="reader_sections">Sections</string>
+    <string name="reader_text">Text</string>
+    <string name="reader_wrap_note">Bigger text wraps long lines; drawings may break.</string>
+    <string name="reader_by">by %1$s</string>
+    <string name="guide_at">at %1$s</string>
     <string name="guide_add_file">File</string>
     <string name="guide_add_file_line">PDF, image or text from your guides folder</string>
     <string name="guide_file_title">Add a file · %s</string>

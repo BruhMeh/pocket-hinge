@@ -28,6 +28,8 @@ data class SavedGuide(
     val savedAt: Long,
     val place: String = "",
     val textSize: Int = 12,
+    /** Where reading stopped, as the Guide tab says it: a section's title or "86 %". */
+    val at: String = "",
 )
 
 /** What Save guide does on the page in view. */
@@ -91,6 +93,7 @@ class SavedGuides(context: Context) {
                     o.optJSONArray("pages")?.let { p -> (0 until p.length()).map(p::getString) } ?: emptyList(),
                     runCatching { SavedKind.valueOf(o.optString("kind")) }.getOrDefault(SavedKind.TEXT),
                     o.getString("file"), o.optLong("bytes"), o.optLong("saved"), o.optString("place"), o.optInt("size", 12),
+                    o.optString("at"),
                 )
             }
         }
@@ -102,7 +105,7 @@ class SavedGuides(context: Context) {
             all.map {
                 JSONObject().put("id", it.id).put("title", it.title).put("author", it.author).put("url", it.url)
                     .put("pages", JSONArray(it.pages)).put("kind", it.kind.name).put("file", it.file).put("bytes", it.bytes)
-                    .put("saved", it.savedAt).put("place", it.place).put("size", it.textSize)
+                    .put("saved", it.savedAt).put("place", it.place).put("size", it.textSize).put("at", it.at)
             },
         )
         File(d, "$INDEX.tmp").apply { writeText(a.toString()) }.renameTo(File(d, INDEX))

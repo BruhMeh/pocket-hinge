@@ -150,6 +150,11 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
             GuideEditorView(s, actions)
             return@Box
         }
+        val reading = s.guide.reading
+        if (guide && reading != null) {
+            TextReader(reading, actions)
+            return@Box
+        }
         val file = s.guide.file
         if (guide && file != null) {
             FileView(file, actions)
@@ -673,7 +678,8 @@ private fun SavedRow(g: com.brumeh.pockethinge.companion.SavedGuide, onClick: ()
                 if (g.author.isBlank()) g.title else stringResource(R.string.guide_by, g.title, g.author),
                 color = TouchHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Text(stringResource(R.string.guide_saved_on, date), color = TouchLo, fontSize = 14.sp, maxLines = 1)
+            val saved = stringResource(R.string.guide_saved_on, date)
+            Text(if (g.at.isEmpty()) saved else saved + " · " + stringResource(R.string.guide_at, g.at), color = TouchLo, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(stringResource(if (text) R.string.guide_saved_text else R.string.guide_saved_image, size), color = TouchLo, fontSize = 14.sp)
     }
