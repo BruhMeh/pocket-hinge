@@ -8,6 +8,8 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import com.brumeh.pockethinge.safety.Safety
 import com.brumeh.pockethinge.apps.AppPlacement
+import com.brumeh.pockethinge.apps.Games
+import com.brumeh.pockethinge.apps.HelperAccess
 import com.brumeh.pockethinge.input.ControllerLock
 import com.brumeh.pockethinge.nuts.NutsClient
 import com.brumeh.pockethinge.nuts.NutsProvider
@@ -46,6 +48,10 @@ class PocketHingeApp : Application() {
         private set
     lateinit var touchTests: TouchTests
         private set
+    lateinit var games: Games
+        private set
+    lateinit var helper: HelperAccess
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -60,6 +66,8 @@ class PocketHingeApp : Application() {
         edgeBack = SettingsFix.edgeBack(this, shell, safety).also(safety::register)
         touchLock = TouchLock(this, shell, safety)
         touchTests = TouchTests(this)
+        games = Games(this, shell, placement)
+        helper = HelperAccess(this, shell, safety).also(safety::register)
         guard()
     }
 

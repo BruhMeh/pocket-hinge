@@ -1,0 +1,167 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+
+package com.brumeh.pockethinge.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.apps.OpensOn
+import com.brumeh.pockethinge.apps.Placement
+
+/** Games: the apps seen on the top screen, newest first, each with the screen it opens on. */
+@Composable
+fun GamesScreen(vm: HomeViewModel) {
+    val list by vm.games.collectAsStateWithLifecycle()
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    Page(R.string.nav_games, vm) {
+        val helperOn = remember(tick) { vm.helperOn() }
+        if (!helperOn) SectionCard(stringResource(R.string.helper_title)) { HelperRow(vm, onChanged = { tick++ }) }
+        if (list.isEmpty()) Desc(stringResource(R.string.games_empty))
+        list.forEach { e ->
+            val name = remember(e.pkg) { vm.gameLabel(e.pkg) }
+            SectionCard(name) {
+                Desc(stringResource(R.string.games_opens_on))
+                ChoiceChips(
+                    listOf(
+                        OpensOn.TOP to stringResource(R.string.opens_top),
+                        OpensOn.BOTTOM to stringResource(R.string.opens_bottom),
+                        null to stringResource(R.string.opens_unset),
+                    ),
+                    selected = e.rule,
+                    onSelect = { vm.setOpensOn(e.pkg, it) },
+                )
+                if (Placement.reopensOnMove(e.pkg)) Desc(stringResource(R.string.games_reopen_note))
+                val confirm = rememberConfirm()
+                if (confirm.open) {
+                    ConfirmBlock(
+                        confirm,
+                        ask = stringResource(R.string.close_ask, name),
+                        detail = stringResource(R.string.close_detail, name),
+                        action = stringResource(R.string.swap_reopen_do),
+                        onConfirm = { vm.openGame(e.pkg) },
+                        keep = stringResource(R.string.keep),
+                    )
+                } else {
+                    OutlinedButton(
+                        onClick = { vm.checkOpen(e.pkg) { ends -> if (ends) confirm.ask() else vm.openGame(e.pkg) } },
+                        modifier = Modifier.control().focusRequester(confirm.origin),
+                    ) { Text(stringResource(R.string.games_open)) }
+                    androidx.compose.runtime.LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } } }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The extra permissions, each with what it unlocks: the Hinge helper (after the prominent disclosure)
+ * and showing over other apps. In onboarding's Extras step and in Settings. [first] goes on the first
+ * missing one's button, for the step's first focus.
+ */
+@Composable
+fun ExtrasRows(vm: HomeViewModel, first: FocusRequester? = null) {
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    val helperOn = remember(tick) { vm.helperOn() }
+    Label(stringResource(R.string.helper_title))
+    HelperRow(vm, onChanged = { tick++ }, focus = first?.takeIf { !helperOn })
+    Label(stringResource(R.string.overlay_title))
+    OverlayRow(vm, focus = first?.takeIf { helperOn })
+}
+
+/** The helper's state, or Turn on… → the disclosure in place → Agree and turn on / Not now. */
+@Composable
+private fun HelperRow(vm: HomeViewModel, onChanged: () -> Unit, focus: FocusRequester? = null) {
+    val context = LocalContext.current
+    var asking by remember { mutableStateOf(false) }
+    val on = vm.helperOn()
+    Desc(stringResource(R.string.helper_unlocks))
+    when {
+        on -> StatusLine(true, stringResource(R.string.helper_on_line))
+        asking -> {
+            // Google's prominent disclosure: what it reads and what it doesn't, before Android's own screen.
+            Text(stringResource(R.string.helper_disclosure_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.helper_disclosure), style = MaterialTheme.typography.bodyMedium)
+            val agree = remember { FocusRequester() }
+            val block = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+            ButtonGroup {
+                Button(
+                    onClick = {
+                        vm.turnOnHelper { ok ->
+                            asking = false
+                            if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            onChanged()
+                        }
+                    },
+                    modifier = Modifier.control().weight(1f).focusRequester(agree),
+                ) { Text(stringResource(R.string.helper_agree)) }
+                OutlinedButton(onClick = { asking = false }, modifier = Modifier.control().weight(1f)) { Text(stringResource(R.string.helper_not_now)) }
+            }
+            // Below the buttons: bringing it in (with the focus margin) shows the buttons clear of the fade.
+            androidx.compose.foundation.layout.Spacer(Modifier.bringIntoViewRequester(block))
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                runCatching { agree.requestFocus() }
+                androidx.compose.runtime.withFrameNanos { }
+                block.bringIntoView()
+            }
+        }
+        else -> OutlinedButton(
+            onClick = { asking = true },
+            modifier = Modifier.control().let { m -> focus?.let { m.focusRequester(it) } ?: m },
+        ) { Text(stringResource(R.string.helper_turn_on)) }
+    }
+}
+
+@Composable
+private fun OverlayRow(vm: HomeViewModel, focus: FocusRequester? = null) {
+    val context = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    val allowed = remember(tick) { Settings.canDrawOverlays(context) }
+    Desc(stringResource(R.string.overlay_unlocks))
+    if (allowed) {
+        StatusLine(true, stringResource(R.string.overlay_on_line))
+    } else {
+        OutlinedButton(
+            onClick = {
+                vm.allowOverlay { ok ->
+                    if (!ok) runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                    tick++
+                }
+            },
+            modifier = Modifier.control().let { m -> focus?.let { m.focusRequester(it) } ?: m },
+        ) { Text(stringResource(R.string.overlay_allow)) }
+    }
+}
+
+@Composable
+private fun Label(text: String) = Text(text, style = MaterialTheme.typography.titleSmall)
+
+@Composable
+private fun Desc(text: String) =
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)

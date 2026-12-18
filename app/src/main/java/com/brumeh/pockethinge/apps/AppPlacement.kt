@@ -20,6 +20,20 @@ class AppPlacement(private val context: Context, private val shell: ShellManager
         return Placement.screens(Placement.parse(r.output), context.packageName)
     }
 
+    /** [pkg]'s task on [display], if it has one there. */
+    suspend fun task(pkg: String, display: Int): ScreenTask? {
+        // The window comes to the front a moment before its task is listed.
+        kotlinx.coroutines.delay(500)
+        val r = runCatching { shell.exec(shell.readPrivilege, "dumpsys activity activities") }.getOrNull()?.takeIf { it.ok } ?: return null
+        return Placement.parse(r.output)[display]?.firstOrNull { it.pkg == pkg }
+    }
+
+    /** [pkg]'s task and its display, wherever it runs; null when it doesn't. */
+    suspend fun find(pkg: String): Pair<ScreenTask, Int>? {
+        val r = runCatching { shell.exec(shell.readPrivilege, "dumpsys activity activities") }.getOrNull()?.takeIf { it.ok } ?: return null
+        return Placement.parse(r.output).entries.firstNotNullOfOrNull { (d, tasks) -> tasks.firstOrNull { it.pkg == pkg }?.let { it to d } }
+    }
+
     fun label(pkg: String): String =
         runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
 

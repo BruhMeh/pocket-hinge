@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.brumeh.pockethinge.PocketHingeApp
+import com.brumeh.pockethinge.apps.OpensOn
 import com.brumeh.pockethinge.apps.Placement
 import com.brumeh.pockethinge.apps.Screens
 import com.brumeh.pockethinge.input.PadScreen
@@ -142,6 +143,35 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun lockTouch() = fix { deps.touchLock.lock() }
 
     fun unlockTouch() = fix { deps.touchLock.unlock() }
+
+    val games = deps.games.list
+
+    fun gameLabel(pkg: String) = deps.placement.label(pkg)
+
+    fun setOpensOn(pkg: String, rule: OpensOn?) = deps.games.setRule(pkg, rule)
+
+    fun openGame(pkg: String) = fix { deps.games.open(pkg) }
+
+    /** Open would end [pkg] (it runs on the other screen and can't move): ask first. */
+    fun checkOpen(pkg: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch { onResult(deps.games.openEndsIt(pkg)) }
+    }
+
+    /** The helper is on (read when asked: the user may turn it off in Android's settings). */
+    fun helperOn() = deps.helper.on
+
+    /** After the disclosure: on through the ledger; false when Android's own screen must do it. */
+    fun turnOnHelper(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = deps.helper.turnOn()
+            onResult(ok)
+            refreshAccess()
+        }
+    }
+
+    fun allowOverlay(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch { onResult(ensureOverlay(getApplication(), deps.shell)) }
+    }
 
     fun setTool(t: Tool) = _state.update { it.copy(tool = t) }
 

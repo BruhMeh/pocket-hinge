@@ -84,7 +84,7 @@ import com.brumeh.pockethinge.ui.theme.OkColor
 import com.brumeh.pockethinge.ui.theme.WarnColor
 import kotlinx.coroutines.delay
 
-private enum class Step { WELCOME, ACCESS, READY }
+private enum class Step { WELCOME, ACCESS, EXTRAS, READY }
 
 private const val KEY_STEP = "onboarding_step"
 
@@ -114,9 +114,12 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
     val top = remember { FocusRequester() }
     val next = remember { FocusRequester() }
     val home = remember { FocusRequester() }
+    // Extras starts on the first permission still missing, or Continue when none is.
+    val extrasFirst = remember { FocusRequester() }
     val start = when (step) {
         Step.WELCOME -> next
         Step.READY -> home
+        Step.EXTRAS -> if (vm.helperOn() && android.provider.Settings.canDrawOverlays(context)) next else extrasFirst
         else -> top
     }
     val inputMode = LocalInputModeManager.current
@@ -155,9 +158,9 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
     Scaffold(
         Modifier.onFocusChanged { focusIn[0] = it.hasFocus },
         bottomBar = {
-            if (step == Step.WELCOME) {
+            if (step == Step.WELCOME || step == Step.EXTRAS) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.CenterEnd) {
-                    Button(onClick = { step = Step.ACCESS }, modifier = Modifier.control().focusRequester(next).testTag("ob_continue")) {
+                    Button(onClick = { step = if (step == Step.WELCOME) Step.ACCESS else Step.READY }, modifier = Modifier.control().focusRequester(next).testTag("ob_continue")) {
                         Text(stringResource(R.string.ob_continue))
                     }
                 }
@@ -174,7 +177,12 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
                 Box(Modifier.focusRequester(top).onFocusChanged { dotsFocused[0] = it.isFocused }.focusable().semantics { contentDescription = dots }) { StepDots(step.ordinal) }
                 when (step) {
                     Step.WELCOME -> Welcome(s)
-                    Step.ACCESS -> Access(s, vm, onDone = { step = Step.READY })
+                    Step.ACCESS -> Access(s, vm, onDone = { step = Step.EXTRAS })
+                    Step.EXTRAS -> {
+                        Text(stringResource(R.string.ob_extras_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
+                        Muted(stringResource(R.string.ob_extras_lead))
+                        Panel { ExtrasRows(vm, first = extrasFirst) }
+                    }
                     Step.READY -> Ready(s, home, onFinish)
                 }
             }
@@ -185,7 +193,7 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
 @Composable
 private fun StepDots(current: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        repeat(3) { i ->
+        repeat(Step.entries.size) { i ->
             Box(
                 Modifier
                     .height(10.dp)

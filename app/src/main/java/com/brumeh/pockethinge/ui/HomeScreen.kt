@@ -109,6 +109,7 @@ fun SettingsScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     Page(R.string.nav_settings, vm) {
         BackendsCard(state, onGrantShizuku = vm::requestShizukuPermission, onGuide = onSetup) { ShizukuSetup(state, setup, vm) }
         SafetyCard(vm)
+        SectionCard(stringResource(R.string.extras_title)) { ExtrasRows(vm) }
         UpdateCard(update, onInstall = vm::installUpdate)
         SectionCard(stringResource(R.string.section_updates)) {
             Muted(stringResource(R.string.update_current, BuildConfig.VERSION_NAME))

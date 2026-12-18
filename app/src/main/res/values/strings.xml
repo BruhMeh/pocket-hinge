@@ -229,4 +229,31 @@
     <string name="ghost_desc">Records for 60 s while nobody touches the bottom screen. Any touch it sees is a ghost touch.</string>
     <string name="ghost_none">No touches in %1$d s: no ghost touches.</string>
     <string name="ghost_some">%1$d touches in %2$d s that nobody made: ghost touches. Note when they happen (charging, a game) and lock bottom touch while playing.</string>
+    <!-- Games and the Hinge helper -->
+    <string name="nav_games">Games</string>
+    <string name="games_empty">Games and apps you open on the top screen show up here once the Hinge helper is on.</string>
+    <string name="games_opens_on">Opens on</string>
+    <string name="opens_top">Top</string>
+    <string name="opens_bottom">Bottom</string>
+    <string name="opens_unset">Not set</string>
+    <string name="games_open">Open</string>
+    <string name="games_reopen_note">Opens on its screen only when started with Open here: it can\'t move while it runs.</string>
+    <string name="helper_title">Hinge helper</string>
+    <string name="helper_unlocks">Remembers each app\'s screen and sees which game is in front.</string>
+    <string name="helper_on">on</string>
+    <string name="helper_off">off</string>
+    <string name="helper_on_line">The Hinge helper is on.</string>
+    <string name="helper_turn_on">Turn on…</string>
+    <string name="helper_disclosure_title">What the Hinge helper reads</string>
+    <string name="helper_disclosure">It sees which app comes to the front on each screen, and nothing else: no text, no touches, no screen content. Nothing leaves the device. It is an accessibility service: you can turn it off any time in Android\'s Accessibility settings, or with Put everything back in Settings.</string>
+    <string name="helper_agree">Agree and turn on</string>
+    <string name="helper_not_now">Not now</string>
+    <string name="helper_service_desc">Tells Pocket Hinge which app comes to the front on each screen, so each app can open on the screen you chose. It reads no text or screen content, and nothing leaves the device.</string>
+    <string name="overlay_title">Show over other apps</string>
+    <string name="overlay_unlocks">Touch tests on the bottom screen, and the touch lock without root.</string>
+    <string name="overlay_on_line">Allowed.</string>
+    <string name="overlay_allow">Allow</string>
+    <string name="extras_title">Extras</string>
+    <string name="ob_extras_title">What each permission unlocks</string>
+    <string name="ob_extras_lead">All optional: what you skip stays off, with the reason next to it. You can change each one later in Settings.</string>
 </resources>
