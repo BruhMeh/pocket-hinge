@@ -148,4 +148,13 @@ class PanelLogicTest {
         assertFalse(PanelLogic.askHelper(turningOn = false, helperOn = true))
         assertFalse(PanelLogic.askHelper(turningOn = false, helperOn = false))
     }
+
+    @Test
+    fun ayaneosPageComesBackOnlyWhenTheTopWentHome() {
+        assertTrue(PanelLogic.freesBottom(Screensnap(null, false), keysShowing = false))
+        assertFalse(PanelLogic.freesBottom(Screensnap("com.game", false), keysShowing = false))
+        assertFalse(PanelLogic.freesBottom(Screensnap(null, true), keysShowing = false))
+        assertFalse(PanelLogic.freesBottom(Screensnap(null, false), keysShowing = true))
+        assertFalse(PanelLogic.freesBottom(null, keysShowing = false))
+    }
 }

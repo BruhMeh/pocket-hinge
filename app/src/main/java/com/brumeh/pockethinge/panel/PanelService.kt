@@ -240,6 +240,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 topApp = top
                 hiddenFor = null // Hide lasts until the app on top changes.
             }
+            // The keys or the touchpad take the panel's place while they are on.
+            val keys = HingeIme.showing.value || app.touchpad.active.value
             val show = awake && PanelLogic.shows(
                 on = app.panel.on.value,
                 // The helper's accessibility overlay needs no Display over other apps.
@@ -247,8 +249,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 snap = snap,
                 hiddenFor = hiddenFor,
                 screenOff = app.screenOff.state.value.mode != ScreenOffMode.NONE,
-                // The keys or the touchpad take the panel's place while they are on.
-                keysShowing = HingeIme.showing.value || app.touchpad.active.value,
+                keysShowing = keys,
             )
             if (show) {
                 // The helper came or went since the window was made: made again with the right type.
@@ -264,8 +265,10 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     _state.update { it.copy(touch = false, tab = PanelTab.PANEL) }
                 }
             } else {
+                val wasUp = window != null
                 removeWindow()
                 undim()
+                if (wasUp && PanelLogic.freesBottom(snap, keys)) freeBottom()
             }
             val seen = poke.value
             for (i in 0 until 20) {
@@ -276,6 +279,15 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     private fun currentCoroutineContextActive() = lifecycleScope.isActive
+
+    /**
+     * AYANEO's bottom launcher hides its page while another package's window is on the bottom and shows
+     * it again only when its own activity resumes, which an overlay never makes happen: the home intent
+     * delivered to it again pauses and resumes it.
+     */
+    private suspend fun freeBottom() {
+        runCatching { app.shell.exec(app.shell.readPrivilege, PanelLogic.FREE_BOTTOM_COMMAND) }
+    }
 
     private suspend fun readSnap(): Screensnap? {
         val shell = app.shell
