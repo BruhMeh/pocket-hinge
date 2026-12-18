@@ -216,7 +216,11 @@ class MainActivity : ComponentActivity() {
                         val focusedInPage = remember { arrayOfNulls<LayoutCoordinates>(1) }
                         val pageCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
                         val pageStart = remember { mutableStateOf<FocusRequester?>(null) }
-                        val focusPage = { runCatching { (pageStart.value ?: page).requestFocus() } }
+                        val view = LocalView.current
+                        // Not in touch mode: then only a text field can take focus, so a section's first focus
+                        // landed in Input's "Try it here" and opened the keyboard. L1/R1 and A keep touch mode
+                        // (Android leaves it only for navigation keys); the first D-pad press places focus below.
+                        val focusPage = { if (!view.isInTouchMode) runCatching { (pageStart.value ?: page).requestFocus() } }
                         // Focus is still where it was placed: no key pressed since. Only then may a start the page
                         // names later (with its data) move it; a reload that names it again must not move a user's focus.
                         val placed = remember { booleanArrayOf(false) }
@@ -234,7 +238,6 @@ class MainActivity : ComponentActivity() {
                                 if (placed[0]) focusPage()
                             }
                         }
-                        val view = LocalView.current
                         DisposableEffect(view) {
                             val listener = ViewTreeObserver.OnTouchModeChangeListener { touch ->
                                 // Compose's own first focus may have taken the top bar already: the page's start wins.

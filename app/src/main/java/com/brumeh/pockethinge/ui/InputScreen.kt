@@ -12,6 +12,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.focusGroup
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -141,18 +144,30 @@ private fun Label(text: String) = Text(text, style = MaterialTheme.typography.ti
 fun ControllerCard(vm: HomeViewModel, note: Boolean) {
     val state by vm.state.collectAsStateWithLifecycle()
     val current by vm.controller.collectAsStateWithLifecycle()
+    // On Input the chips are where the pad starts: entering the page as a whole could pick the
+    // keyboard card's text field, whose focus opens the keyboard.
+    val start = remember { FocusRequester() }
+    if (note) {
+        val pageStart = LocalPageStart.current
+        DisposableEffect(start) {
+            if (pageStart.value == null) pageStart.value = start
+            onDispose { if (pageStart.value === start) pageStart.value = null }
+        }
+    }
     SectionCard(stringResource(R.string.ctl_title)) {
         if (state.backends.checked && !state.controllerWritable) WarnLine(stringResource(R.string.need_shell))
-        ChoiceChips(
-            listOf(
-                PadScreen.TOP to stringResource(R.string.ctl_top),
-                PadScreen.BOTTOM to stringResource(R.string.ctl_bottom),
-                PadScreen.FOLLOW to stringResource(R.string.ctl_follow),
-            ),
-            selected = current,
-            onSelect = vm::setController,
-            enabled = state.controllerWritable,
-        )
+        Box(Modifier.focusRequester(start).focusGroup()) {
+            ChoiceChips(
+                listOf(
+                    PadScreen.TOP to stringResource(R.string.ctl_top),
+                    PadScreen.BOTTOM to stringResource(R.string.ctl_bottom),
+                    PadScreen.FOLLOW to stringResource(R.string.ctl_follow),
+                ),
+                selected = current,
+                onSelect = vm::setController,
+                enabled = state.controllerWritable,
+            )
+        }
         current?.let {
             Desc(
                 stringResource(
