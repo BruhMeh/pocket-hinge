@@ -474,4 +474,5 @@
     <string name="prof_on">Activado</string>
     <string name="prof_dual">Nunca para esta app: dibuja su segunda pantalla abajo.</string>
     <string name="panel_profile">%1$s · perfil activo</string>
+    <string name="prof_bottom_ways">Sin cuenta atrás: vuelve cuando la app deja la pantalla de arriba, desde la notificación de Hinge (Encender ambas pantallas) o con Restaurar todo.</string>
 </resources>

@@ -104,7 +104,8 @@ class Profiles(private val context: Context) {
             app.controller.set(want)
         }
         p.topPct?.let { pct ->
-            beforeTop = Bright.topSetting(app.topBright.current())
+            // With root this carries the panel's raw level too ("mode,setting,raw").
+            beforeTop = app.topBright.current()
             app.topBright.set(Bright.topValue(pct))
         }
         if (p.bottomOff && !ProfileRules.dualScreen(pkg) && app.screenOff.state.value.mode == ScreenOffMode.NONE) {
@@ -136,7 +137,13 @@ class Profiles(private val context: Context) {
         }
         beforeTop?.let { before ->
             p.topPct?.let { pct ->
-                ProfileRules.putBack(before, Bright.topValue(pct), Bright.topSetting(app.topBright.current()))?.let { app.topBright.set(it) }
+                ProfileRules.putBack(Bright.topSetting(before), Bright.topValue(pct), Bright.topSetting(app.topBright.current()))?.let { setting ->
+                    app.topBright.set(setting)
+                    // The framework picks its own panel level for a setting; the one the user saw goes back (root).
+                    before.split(',').getOrNull(2)?.toIntOrNull()?.let { raw ->
+                        runCatching { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, Bright.settleThenWrite(raw)) }
+                    }
+                }
             }
         }
         beforeController = null

@@ -474,4 +474,5 @@
     <string name="prof_on">Ligado</string>
     <string name="prof_dual">Nunca para este app: ele desenha a segunda tela embaixo.</string>
     <string name="panel_profile">%1$s · perfil ativo</string>
+    <string name="prof_bottom_ways">Sem contagem: ela volta quando o app sai da tela de cima, pela notificação do Hinge (Ligar as duas telas) ou com Voltar tudo.</string>
 </resources>

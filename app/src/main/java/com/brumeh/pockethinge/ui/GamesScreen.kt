@@ -250,11 +250,20 @@ private fun ProfileRows(vm: HomeViewModel, pkg: String) {
     if (com.brumeh.pockethinge.apps.ProfileRules.dualScreen(pkg)) {
         Desc(stringResource(R.string.prof_dual))
     } else {
+        // On asks Android for notifications first: "Both screens on" there is one of the ways back.
+        val context = LocalContext.current
+        val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+        ) { save(p.copy(bottomOff = true)) }
         ChoiceChips(
             listOf(true to stringResource(R.string.prof_on), false to stringResource(R.string.fix_edge_off)),
             selected = p.bottomOff,
-            onSelect = { save(p.copy(bottomOff = it)) },
+            onSelect = { on ->
+                val granted = context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (on && !granted) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) else save(p.copy(bottomOff = on))
+            },
             enabled = shell,
         )
+        Desc(stringResource(R.string.prof_bottom_ways))
     }
 }
