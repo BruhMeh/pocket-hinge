@@ -36,9 +36,12 @@ interface Guarded {
     fun shellCommand(value: String): String
 
     @StringRes fun describe(value: String): Int
+
+    /** [value] for the Safety list; a setting whose value is a number formats it here. */
+    fun describeText(context: Context, value: String): String = context.getString(describe(value))
 }
 
-data class SafetyRow(@StringRes val label: Int, @StringRes val now: Int, @StringRes val was: Int)
+data class SafetyRow(@StringRes val label: Int, val now: String, val was: String)
 
 data class SafetyState(
     /** Settings that differ from the value Hinge found before changing them. */
@@ -180,7 +183,7 @@ class Safety(private val context: Context, private val shell: ShellManager) {
             val g = byId(id) ?: return@mapNotNull null
             val before = ledger.before(id) ?: return@mapNotNull null
             val now = g.current()
-            if (now == before) null else SafetyRow(g.label, g.describe(now), g.describe(before))
+            if (now == before) null else SafetyRow(g.label, g.describeText(context, now), g.describeText(context, before))
         }
         val watchdog = if (shell.status.value.hasRoot) {
             runCatching { shell.exec(Privilege.ROOT, WatchdogScript.ALIVE).output.trim() == "1" }.getOrDefault(false)

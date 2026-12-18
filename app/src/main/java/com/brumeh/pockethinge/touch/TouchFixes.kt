@@ -69,6 +69,8 @@ class SettingsFix(
     override val id: String,
     @StringRes override val label: Int,
     private val setting: SettingKeys,
+    /** For values that are numbers: the text the Safety list shows. */
+    private val text: ((String) -> String)? = null,
     private val describeValue: (String) -> Int,
 ) : Guarded {
     private val cr = context.contentResolver
@@ -105,6 +107,8 @@ class SettingsFix(
     override fun shellCommand(value: String) = setting.command(value)
 
     override fun describe(value: String) = describeValue(value)
+
+    override fun describeText(context: Context, value: String) = text?.invoke(value) ?: super.describeText(context, value)
 
     /** Sets [value], keeping the value found first so it can be put back. */
     suspend fun set(value: String): Boolean {

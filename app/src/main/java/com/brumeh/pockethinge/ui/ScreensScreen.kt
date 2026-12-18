@@ -1,21 +1,160 @@
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.screens.Bright
 import com.brumeh.pockethinge.screens.ShotFile
 import com.brumeh.pockethinge.screens.ShotWhat
+import com.brumeh.pockethinge.screens.TintKind
 
-/** The two screens: for now what a screenshot captures and how both screens are saved. */
+private enum class ScreensItem { BRIGHT, SHOTS }
+
+/**
+ * The two screens, master-detail: the list on the left, each with its state in one line; moving the
+ * focus down the list shows that item on the right.
+ */
 @Composable
 fun ScreensScreen(vm: HomeViewModel) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val shots by vm.shots.collectAsStateWithLifecycle()
+    var item by rememberSaveable { mutableStateOf(ScreensItem.BRIGHT) }
+    val top = s.topBright?.let { Bright.topPct(it) }
+    val bottom = s.bottomBright?.toIntOrNull()?.let { Bright.toPct(it) }
+    val dash = stringResource(R.string.scr_unset)
+    val brightSub = stringResource(
+        R.string.scr_bright_sub,
+        top?.let { stringResource(R.string.scr_pct, it) } ?: stringResource(R.string.scr_auto),
+        bottom?.let { stringResource(R.string.scr_pct, it) } ?: dash,
+    )
+    val shotsSub = stringResource(
+        R.string.scr_shots_sub,
+        stringResource(when (shots.what) {
+            ShotWhat.AUTO -> R.string.shot_auto
+            ShotWhat.TOP -> R.string.shot_top
+            ShotWhat.BOTTOM -> R.string.shot_bottom
+            ShotWhat.BOTH -> R.string.shot_both
+        }),
+        stringResource(if (shots.file == ShotFile.ONE) R.string.shot_one else R.string.shot_two),
+    )
     Page(R.string.nav_screens, vm) {
-        ScreenshotsCard(vm)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.width(232.dp).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ListItem(stringResource(R.string.scr_bright_title), brightSub, item == ScreensItem.BRIGHT) { item = ScreensItem.BRIGHT }
+                ListItem(stringResource(R.string.shot_title), shotsSub, item == ScreensItem.SHOTS) { item = ScreensItem.SHOTS }
+            }
+            Column(Modifier.weight(1f)) {
+                when (item) {
+                    ScreensItem.BRIGHT -> BrightnessCard(vm)
+                    ScreensItem.SHOTS -> ScreenshotsCard(vm)
+                }
+            }
+        }
     }
+}
+
+/** A list row: selected while focused or last focused, so the detail beside it is its own. */
+@Composable
+private fun ListItem(title: String, sub: String, selected: Boolean, onSelect: () -> Unit) {
+    val bg = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .focusRing(12, inset = true)
+            .clip(RoundedCornerShape(12.dp))
+            .background(bg)
+            .onFocusChanged { if (it.isFocused) onSelect() }
+            .clickable(onClick = onSelect)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/**
+ * Brightness per screen or the same on both, and the bottom tint. The top needs the shell, the
+ * bottom root (AYANEO's slider meanwhile); without the access each control is disabled with why.
+ */
+@Composable
+private fun BrightnessCard(vm: HomeViewModel) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val same by vm.sameBright.collectAsStateWithLifecycle()
+    val tint by vm.tint.collectAsStateWithLifecycle()
+    val shell = s.backends.hasShell
+    val root = s.backends.hasRoot
+    SectionCard(stringResource(R.string.scr_bright_title)) {
+        if (s.backends.checked && !shell) WarnLine(stringResource(R.string.need_shell))
+        if (s.screenFailed) WarnLine(stringResource(R.string.scr_failed))
+        SwitchRow(checked = same && root, onCheckedChange = { if (root) vm.setSameBright(it) }) {
+            Text(stringResource(R.string.scr_same), style = MaterialTheme.typography.bodyLarge)
+        }
+        val top = s.topBright?.let { Bright.topPct(it) }
+        PctSlider(stringResource(R.string.scr_top), top, enabled = shell) { vm.setBright(top = true, pct = it) }
+        if (s.topBright != null && top == null) Desc(stringResource(R.string.scr_auto_desc))
+        val bottom = s.bottomBright?.toIntOrNull()?.let { Bright.toPct(it) }
+        PctSlider(stringResource(R.string.scr_bottom), bottom, enabled = root) { vm.setBright(top = false, pct = it) }
+        if (s.backends.checked && !root) WarnLine(stringResource(R.string.need_root))
+
+        Label(stringResource(R.string.scr_tint))
+        ChoiceChips(
+            listOf(
+                TintKind.OFF to stringResource(R.string.scr_tint_off),
+                TintKind.WARM to stringResource(R.string.scr_tint_warm),
+                TintKind.COOL to stringResource(R.string.scr_tint_cool),
+            ),
+            selected = tint.kind,
+            onSelect = { vm.setTint(tint.copy(kind = it)) },
+        )
+        Desc(stringResource(R.string.scr_tint_desc))
+        if (tint.kind != TintKind.OFF) {
+            PctSlider(stringResource(R.string.scr_intensity), tint.intensity, enabled = true) { vm.setTint(tint.copy(intensity = it)) }
+        }
+    }
+}
+
+/** A labelled 5 %-step slider; the pad moves it one step per press. Null value: not known yet (shown at the left, disabled). */
+@Composable
+private fun PctSlider(label: String, pct: Int?, enabled: Boolean, onChange: (Int) -> Unit) {
+    Text(
+        if (pct != null) stringResource(R.string.scr_slider, label, pct) else label,
+        style = MaterialTheme.typography.titleSmall,
+    )
+    val v = (pct ?: 0).toFloat()
+    Slider(
+        value = v,
+        onValueChange = { onChange(it.toInt().coerceAtLeast(1)) },
+        valueRange = 0f..100f,
+        steps = 19,
+        enabled = enabled && pct != null,
+        // The ring is drawn outside the slider: the padding keeps it off the label above.
+        modifier = Modifier.padding(vertical = 6.dp).fillMaxWidth().heightIn(min = ControlHeight).focusRing(24)
+            .dpadSlider(v, 0f..100f, 5f) { onChange(it.toInt().coerceAtLeast(1)) },
+    )
 }
 
 /** Screenshot's settings, used by Home's Screenshot both. Without shell, disabled with the reason above. */

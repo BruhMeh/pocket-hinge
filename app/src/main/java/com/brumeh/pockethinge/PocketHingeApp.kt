@@ -8,6 +8,8 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import com.brumeh.pockethinge.safety.Safety
 import com.brumeh.pockethinge.apps.AppPlacement
+import com.brumeh.pockethinge.screens.BottomBrightness
+import com.brumeh.pockethinge.screens.BottomTint
 import com.brumeh.pockethinge.screens.Screenshots
 import com.brumeh.pockethinge.apps.Games
 import com.brumeh.pockethinge.apps.HelperAccess
@@ -53,6 +55,9 @@ class PocketHingeApp : Application() {
         private set
     lateinit var helper: HelperAccess
     lateinit var screenshots: Screenshots
+    lateinit var topBright: SettingsFix
+    lateinit var bottomBright: BottomBrightness
+    lateinit var tint: BottomTint
         private set
 
     override fun onCreate() {
@@ -71,6 +76,9 @@ class PocketHingeApp : Application() {
         games = Games(this, shell, placement)
         helper = HelperAccess(this, shell, safety).also(safety::register)
         screenshots = Screenshots(this, shell, placement)
+        topBright = BottomBrightness.top(this, shell, safety).also(safety::register)
+        bottomBright = BottomBrightness(this, shell, safety).also(safety::register)
+        tint = BottomTint(this).also { it.restore() }
         guard()
     }
 

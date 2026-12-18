@@ -259,4 +259,23 @@
     <string name="shot_saved_bottom">tela de baixo</string>
     <string name="shot_saved_two">dois arquivos</string>
     <string name="shot_failed">Captura não salva. Confira o acesso shell e tente de novo.</string>
+    <string name="scr_bright_title">Brilho e cor</string>
+    <string name="scr_bright_sub">Em cima %1$s · embaixo %2$s</string>
+    <string name="scr_shots_sub">%1$s · %2$s</string>
+    <string name="scr_pct">%1$d %%</string>
+    <string name="scr_auto">automático</string>
+    <string name="scr_unset">não definido</string>
+    <string name="scr_auto_desc">A tela de cima segue o brilho automático agora; mexer no controle desliga isso.</string>
+    <string name="scr_same">Mesmo brilho nas duas</string>
+    <string name="scr_top">Tela de cima</string>
+    <string name="scr_bottom">Tela de baixo</string>
+    <string name="scr_slider">%1$s · %2$d %%</string>
+    <string name="scr_tint">Cor da tela de baixo</string>
+    <string name="scr_tint_off">Desligada</string>
+    <string name="scr_tint_warm">Quente</string>
+    <string name="scr_tint_cool">Fria</string>
+    <string name="scr_tint_desc">Um tom leve sobre a tela de baixo. Ele acrescenta cor; não tira um tom que já existe.</string>
+    <string name="scr_intensity">Intensidade</string>
+    <string name="need_root">Precisa de root. Use o controle da AYANEO enquanto isso.</string>
+    <string name="scr_failed">Essa mudança não pegou. Confira o acesso em Configurações e tente de novo.</string>
 </resources>

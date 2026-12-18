@@ -3,7 +3,10 @@ package com.brumeh.pockethinge.ui
 import android.app.Application
 import android.os.Build
 import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.screens.Bright
 import com.brumeh.pockethinge.screens.ShotFile
+import com.brumeh.pockethinge.screens.TintKind
+import com.brumeh.pockethinge.screens.TintSettings
 import com.brumeh.pockethinge.screens.ShotSaved
 import com.brumeh.pockethinge.screens.ShotWhat
 import com.brumeh.pockethinge.screens.showShotNote
@@ -67,6 +70,11 @@ data class HomeState(
     val accuracy: Map<Tool, AccuracyResult> = emptyMap(),
     val tool: Tool = Tool.FINGER,
     val ghost: TestOutcome.Ghost? = null,
+    /** Brightness as the ledger keeps it: top "mode,value", bottom "value"; null until read. */
+    val topBright: String? = null,
+    val bottomBright: String? = null,
+    /** The last brightness or tint change did not take. */
+    val screenFailed: Boolean = false,
 )
 
 enum class Tool { FINGER, STYLUS }
@@ -130,6 +138,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 edgeBack = deps.edgeBack.current(),
                 refreshChanged = deps.safety.changed(deps.topRefresh),
                 edgeChanged = deps.safety.changed(deps.edgeBack),
+                topBright = deps.topBright.current(),
+                bottomBright = deps.bottomBright.current(),
             )
         }
     }
@@ -260,8 +270,56 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private val screenPrefs = app.getSharedPreferences("screens", android.content.Context.MODE_PRIVATE)
+    private val _sameBright = MutableStateFlow(screenPrefs.getBoolean("same", false))
+    val sameBright: StateFlow<Boolean> = _sameBright.asStateFlow()
+
+    fun setSameBright(on: Boolean) {
+        screenPrefs.edit().putBoolean("same", on).apply()
+        _sameBright.value = on
+        val top = _state.value.topBright?.let { Bright.topPct(it) }
+        if (on && top != null) setBright(top = false, pct = top)
+    }
+
+    private var brightJob: kotlinx.coroutines.Job? = null
+
+    /** Shown at once; written after the slider rests for a moment, so a held key sends one write. */
+    fun setBright(top: Boolean, pct: Int) {
+        val both = _sameBright.value && _state.value.backends.hasRoot
+        val toTop = top || both
+        val toBottom = !top || both
+        _state.update {
+            it.copy(
+                topBright = if (toTop) Bright.topValue(pct) else it.topBright,
+                bottomBright = if (toBottom) Bright.toValue(pct).toString() else it.bottomBright,
+            )
+        }
+        brightJob?.cancel()
+        brightJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(150)
+            var ok = true
+            if (toTop) ok = deps.topBright.set(Bright.topValue(pct))
+            if (toBottom) ok = deps.bottomBright.set(Bright.toValue(pct).toString()) && ok
+            _state.update { it.copy(screenFailed = !ok) }
+            deps.safety.refresh()
+        }
+    }
+
+    val tint = deps.tint.settings
+
+    fun setTint(t: TintSettings) {
+        viewModelScope.launch {
+            if (t.kind != TintKind.OFF) ensureOverlay(getApplication(), deps.shell)
+            deps.tint.set(t)
+            _state.update { it.copy(screenFailed = !deps.tint.restore()) }
+        }
+    }
+
     fun putEverythingBack() {
-        viewModelScope.launch { deps.safety.putEverythingBack() }
+        viewModelScope.launch {
+            deps.safety.putEverythingBack()
+            readFixes()
+        }
     }
 
     fun applyAgain() {

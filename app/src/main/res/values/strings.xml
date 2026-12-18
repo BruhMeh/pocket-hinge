@@ -276,4 +276,23 @@
     <string name="shot_saved_bottom">bottom screen</string>
     <string name="shot_saved_two">two files</string>
     <string name="shot_failed">Screenshot not saved. Check shell access and try again.</string>
+    <string name="scr_bright_title">Brightness and colour</string>
+    <string name="scr_bright_sub">Top %1$s · bottom %2$s</string>
+    <string name="scr_shots_sub">%1$s · %2$s</string>
+    <string name="scr_pct">%1$d %%</string>
+    <string name="scr_auto">automatic</string>
+    <string name="scr_unset">not set</string>
+    <string name="scr_auto_desc">The top screen follows automatic brightness now; moving its slider turns that off.</string>
+    <string name="scr_same">Same brightness on both</string>
+    <string name="scr_top">Top screen</string>
+    <string name="scr_bottom">Bottom screen</string>
+    <string name="scr_slider">%1$s · %2$d %%</string>
+    <string name="scr_tint">Bottom colour</string>
+    <string name="scr_tint_off">Off</string>
+    <string name="scr_tint_warm">Warm</string>
+    <string name="scr_tint_cool">Cool</string>
+    <string name="scr_tint_desc">A light tint over the bottom screen. It adds colour; it can\'t remove a cast.</string>
+    <string name="scr_intensity">Intensity</string>
+    <string name="need_root">Needs root. Use AYANEO\'s slider meanwhile.</string>
+    <string name="scr_failed">That change did not take. Check the access in Settings and try again.</string>
 </resources>
