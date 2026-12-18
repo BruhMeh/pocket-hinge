@@ -196,7 +196,7 @@ class MainActivity : ComponentActivity() {
                         Screen.SETTINGS -> SettingsScreen(home, onSetup = toAccess)
                     }
                 }
-                // L1/R1 walk the open sections, as in the sibling apps; not during setup.
+                // L1/R1 walk the open sections, as on handheld front-ends; not during setup.
                 DisposableEffect(Unit) {
                     sectionStep = { step ->
                         val open = SECTIONS.map { it.first }
@@ -382,7 +382,7 @@ private val SECTIONS = listOf(
 )
 
 /**
- * Landscape screens: a 64 dp icon rail, the same as the sibling apps'. While it has focus it widens
+ * Landscape screens: a 64 dp icon rail. While it has focus it widens
  * over the page with the section names. Focus entering it lands on the open section; A opens a
  * section and sends focus into its page, which closes the rail.
  */

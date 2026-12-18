@@ -163,7 +163,7 @@ fun Modifier.moreBelowFade(state: ScrollState): Modifier = composed {
     }
 }
 
-/** The buttons that work on this screen, at its foot, as in the sibling apps. */
+/** The buttons that work on this screen, at its foot. */
 @Composable
 fun HintBar(text: String) =
     Text(text, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)

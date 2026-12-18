@@ -86,7 +86,7 @@ val ChipRipple = RippleConfiguration(
     rippleAlpha = RippleAlpha(draggedAlpha = 0.24f, focusedAlpha = 0f, hoveredAlpha = 0.08f, pressedAlpha = 0.24f),
 )
 
-/** Titles: Chakra Petch reads like a console's system menu; the brand's sibling apps share it. */
+/** Titles: Chakra Petch reads like a console's system menu. */
 val DisplayFont = FontFamily(Font(R.font.chakra_petch_bold, FontWeight.Bold))
 
 /** Everything else: Inter, one variable file for every weight. */
@@ -98,7 +98,7 @@ private val BodyFont = FontFamily(
 )
 
 /**
- * One scale shared with the sibling apps, read at arm's length on small bright screens: titles
+ * One type scale, read at arm's length on small bright screens: titles
  * 24/20/18, body 16, details never below 14. Card titles (titleMedium, 18) stay a step above the
  * rows in them (bodyLarge, 16).
  */
@@ -125,7 +125,7 @@ private val AppTypography = Typography().let { base ->
     )
 }
 
-/** One radius for every card and panel, 16 dp; 12 for rows and badges, as in the sibling apps. */
+/** One radius for every card and panel, 16 dp; 12 for rows and badges. */
 private val AppShapes = Shapes(
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),

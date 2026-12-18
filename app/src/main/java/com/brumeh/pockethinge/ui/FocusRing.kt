@@ -50,8 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 
 /**
- * An accent ring 3 dp outside the control with a soft halo, and the control grows a little, the
- * same focus as the sibling apps in each one's accent. These handhelds are driven with a D-pad, and
+ * An accent ring 3 dp outside the control with a soft halo, and the control grows a little. These handhelds are driven with a D-pad, and
  * Material's focus overlay is too faint to find; the gap keeps the ring apart from a filled accent
  * button. Drawn outside the bounds, so scrolling containers need a few dp of padding. A focused
  * control draws above its siblings (put this first in the chain, so the z-index is the item's own).
@@ -202,7 +201,7 @@ fun marginScroll(offset: Float, size: Float, containerSize: Float, margin: Float
 /**
  * D-pad Down/Up with nothing focusable further that way scrolls the page by two thirds of its
  * height, focus staying where it is, so text and disabled controls below the last focus stop can be
- * read (the sibling app's rule). [dpadScrollKeys] goes on the page root, so the top bar's buttons
+ * read. [dpadScrollKeys] goes on the page root, so the top bar's buttons
  * count too; [dpadScrollPane] on the scrolling column, which scrolls [state].
  */
 class DpadScroll(val state: ScrollState) {

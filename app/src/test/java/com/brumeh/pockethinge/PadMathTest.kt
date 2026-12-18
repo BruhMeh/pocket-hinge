@@ -18,7 +18,7 @@ class PadMathTest {
 
     @Test
     fun cursorFollowsTheFingerTimesGainAndStaysOnScreen() {
-        // The spike's gain: 300 px on the bottom → about 600 on top.
+        // Normal speed's gain: 300 px on the bottom → about 600 on top.
         assertEquals(1560f to 540f, PadMath.move(960f, 540f, 300f, 0f, PadSpeed.NORMAL.gain, 1920, 1080))
         assertEquals(1919f to 0f, PadMath.move(1800f, 20f, 300f, -100f, PadSpeed.FAST.gain, 1920, 1080))
         assertEquals(0f to 1079f, PadMath.move(10f, 1070f, -50f, 50f, PadSpeed.SLOW.gain, 1920, 1080))
