@@ -25,13 +25,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.apps.GameRules
 import com.brumeh.pockethinge.apps.OpensOn
 import com.brumeh.pockethinge.apps.Placement
 
 /** Games: the apps seen on the top screen, newest first, each with the screen it opens on. */
 @Composable
 fun GamesScreen(vm: HomeViewModel) {
-    val list by vm.games.collectAsStateWithLifecycle()
+    val all by vm.games.collectAsStateWithLifecycle()
+    // Sorted once when the section opens (newest first); apps seen while it is open go at the end.
+    val frozen = remember { all.map { it.pkg } }
+    val list = GameRules.keepOrder(frozen, all) { it.pkg }
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     Page(R.string.nav_games, vm) {

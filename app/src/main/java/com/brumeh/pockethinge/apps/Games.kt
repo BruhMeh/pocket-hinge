@@ -54,6 +54,16 @@ object GameRules {
         "v=\$(settings get secure $KEY); settings put secure $KEY \"\$(echo \"\$v\" | tr ':' '\\n' | grep -vxF '$component' | tr '\\n' ':' | sed 's/:\$//')\""
 
     const val KEY = "enabled_accessibility_services"
+
+    /**
+     * The list as shown: in [frozen]'s order (the order when the section opened), apps seen since
+     * appended at the end, apps gone dropped. So nothing moves under the pad while the page is open.
+     */
+    fun <T> keepOrder(frozen: List<String>, current: List<T>, key: (T) -> String): List<T> {
+        val byKey = current.associateBy(key)
+        val kept = frozen.mapNotNull { byKey[it] }
+        return kept + current.filter { key(it) !in frozen }
+    }
 }
 
 /**

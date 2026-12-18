@@ -43,4 +43,12 @@ class GameRulesTest {
         assertFalse(GameRules.listed("com.android.settings", "x"))
         assertTrue(GameRules.listed("com.retroarch.aarch64", "x"))
     }
+
+    @Test fun theListKeepsItsOrderWhileOpenAndAppendsNewApps() {
+        val frozen = listOf("a", "b", "c")
+        // "c" came to the front (now newest first in the store), "d" is new, "b" was removed.
+        val now = listOf("c", "d", "a")
+        assertEquals(listOf("a", "c", "d"), GameRules.keepOrder(frozen, now) { it })
+        assertEquals(listOf("x", "y"), GameRules.keepOrder(emptyList(), listOf("x", "y")) { it })
+    }
 }
