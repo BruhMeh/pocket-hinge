@@ -229,9 +229,9 @@ fun topBarHeight() =
 
 /** The card every screen groups its content in. */
 @Composable
-fun SectionCard(title: String, content: @Composable () -> Unit) {
+fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(
-        Modifier.fillMaxWidth(),
+        modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

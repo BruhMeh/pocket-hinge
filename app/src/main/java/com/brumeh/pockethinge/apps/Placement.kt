@@ -80,6 +80,6 @@ object Placement {
     /** Finishes the task like swiping it away; the process stays, so the app saves as on a normal exit. */
     fun closeCommand(t: ScreenTask) = "cmd activity stack remove ${t.rootTaskId}"
 
-    /** [component] as `package/.Activity`; a closed app opens on [display] in a new task. */
-    fun launchCommand(component: String, display: Int) = "am start --display $display -n $component"
+    /** [component] as `package/.Activity`, quoted: inner-class names hold `$`. A closed app opens on [display] in a new task. */
+    fun launchCommand(component: String, display: Int) = "am start --display $display -n '$component'"
 }

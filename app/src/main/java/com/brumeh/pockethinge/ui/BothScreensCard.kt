@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package com.brumeh.pockethinge.ui
 
@@ -11,6 +11,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -41,7 +44,17 @@ fun BothScreensCard(vm: HomeViewModel) {
         onDispose { if (pageStart.value === confirm.origin) pageStart.value = null }
     }
     fun name(t: ScreenTask?) = t?.let { s.labels[it.pkg] ?: it.pkg }
-    SectionCard(stringResource(R.string.home_both)) {
+    // While a confirm is open the whole card shows, title included: the block alone left the title out.
+    val card = remember { BringIntoViewRequester() }
+    val asking = confirm.open || closing.open
+    LaunchedEffect(asking) {
+        if (!asking) return@LaunchedEffect
+        // After ConfirmBlock has focused Keep and brought itself in.
+        withFrameNanos { }
+        withFrameNanos { }
+        card.bringIntoView()
+    }
+    SectionCard(stringResource(R.string.home_both), Modifier.bringIntoViewRequester(card)) {
         if (s.backends.checked && !shell) WarnLine(stringResource(R.string.need_shell))
         val home = stringResource(R.string.home_screen)
         Text(stringResource(R.string.home_top, name(screens?.top) ?: home), style = MaterialTheme.typography.bodyLarge)

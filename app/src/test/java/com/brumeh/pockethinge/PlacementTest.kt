@@ -74,6 +74,7 @@ class PlacementTest {
         val t = ScreenTask(taskId = 326, rootTaskId = 1, pkg = "x", home = false, visible = true)
         assertEquals("cmd activity display move-stack 1 2", Placement.moveCommand(t, 2))
         assertEquals("cmd activity stack remove 1", Placement.closeCommand(t))
-        assertEquals("am start --display 0 -n a.b/.Main", Placement.launchCommand("a.b/.Main", 0))
+        assertEquals("am start --display 0 -n 'a.b/.Main'", Placement.launchCommand("a.b/.Main", 0))
+        assertEquals("am start --display 2 -n 'a.b/.Outer\$Inner'", Placement.launchCommand("a.b/.Outer\$Inner", 2))
     }
 }
