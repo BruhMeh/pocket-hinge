@@ -12,8 +12,8 @@ each part unlocks. Everything else keeps working without it.
 |---|---|
 | Shell (AYANEO's root daemon, or Shizuku) | Controller lock, screen modes, top brightness, screenshots, moving apps between screens, touch fixes, the bottom panel |
 | Root (AYANEO's root daemon or Magisk) | Bottom brightness, the full bottom touch lock, dimming the bottom screen while the panel is quiet |
-| Hinge helper (Accessibility) | Opening each game on the screen you chose, the touchpad |
-| Display over other apps | The bottom panel, keyboard keys, bottom tint, touch lock without root |
+| Hinge helper (Accessibility) | Opening each game on the screen you chose, the touchpad, keeping the bottom panel above AYANEO's launcher pages |
+| Display over other apps | The bottom panel (when the helper is off), keyboard keys, bottom tint, touch lock without root |
 | Hinge keyboard | Typing on the bottom screen into the app on top |
 
 A control that needs access you haven't given is greyed out, with the reason next to it.
@@ -31,12 +31,15 @@ A control that needs access you haven't given is greyed out, with the reason nex
 - **Panel:** the bottom panel's settings.
 - **Settings:** access, Safety, extras, automation, updates.
 
+Hinge's pages always open on the top screen, so the game keeps playing when another app opens Hinge from the bottom.
+
 ## Screen off
 
 You can turn one screen off from Screens, Home or the bottom panel. Before anything turns off, Hinge tells you every
 way back:
 
-- **Undo** for 15 seconds. Unless you choose Keep, both screens come back on by themselves.
+- **Undo** for 15 seconds. Unless you choose Keep, both screens come back on by themselves. When you turn the bottom
+  off from the bottom panel, Keep and Undo appear at the foot of the top screen.
 - **Both screens on** in Hinge, on the screen that stays on, and in Hinge's notification.
 - If Hinge stops, both screens come back on: within 5 seconds with root, otherwise the next time Hinge starts.
 
@@ -66,7 +69,8 @@ sits over the launcher:
 - **Hide** hides the panel until the app on top changes. Hinge's notification can show it again.
 
 The panel steps aside when a dual-screen game uses the bottom screen, and while the keyboard or the touchpad is on.
-It is never in a screenshot of the bottom screen.
+It is never in a screenshot of the bottom screen. With the Hinge helper on, AYANEO's launcher pages can't cover it;
+without the helper they can, when one of them comes to the front.
 
 ## Bottom keyboard
 
@@ -109,7 +113,7 @@ adb shell am broadcast -a com.brumeh.pockethinge.action.SET -p com.brumeh.pocket
 | `bottom_touch` | `on`, `off` | root (without root: taps blocked, edge Back still works) |
 | `swap` | `true` | shell |
 | `close_bottom` | `true` | shell |
-| `panel` | `show`, `hide` | Display over other apps, panel on |
+| `panel` | `show`, `hide` | Display over other apps or the Hinge helper, panel on |
 | `screenshot` | `top`, `bottom`, `both`, `auto` | shell |
 | `file` | `one`, `two` (with `both` or `auto`) | – |
 
