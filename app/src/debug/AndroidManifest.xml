@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The debug build also looks for the released Pocket Nuts, to say it needs updating. -->
+    <queries>
+        <package android:name="com.brumeh.pocketnuts" />
+    </queries>
+</manifest>

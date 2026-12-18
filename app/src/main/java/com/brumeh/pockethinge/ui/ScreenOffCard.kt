@@ -63,7 +63,7 @@ fun ScreenOffCard(vm: HomeViewModel) {
         if (top.open) {
             ConfirmBlock(
                 top, stringResource(R.string.scr_off_ask_top), ways + "\n" + stringResource(R.string.scr_off_top_note),
-                stringResource(R.string.scr_off_do), { vm.turnScreenOff(ScreenOffMode.TOP) },
+                stringResource(R.string.scr_off_do_top), { vm.turnScreenOff(ScreenOffMode.TOP) },
             )
             return@SectionCard
         }

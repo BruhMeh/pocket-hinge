@@ -43,12 +43,26 @@ class NutsProvider(private val context: Context) : NutsSource {
     companion object {
         val PACKAGE: String = BuildConfig.NUTS_PACKAGE
 
-        fun installed(context: Context) =
-            runCatching { context.packageManager.getPackageInfo(PACKAGE, 0) }.isSuccess
+        /** Where Nuts may be installed, the one Hinge talks to first. */
+        val PACKAGES: List<String> = packages(PACKAGE, BuildConfig.DEBUG)
+
+        /**
+         * A debug build also counts the released Nuts as installed: it gives the debug build no answer,
+         * so Home says to update it instead of "not installed".
+         */
+        fun packages(own: String, debug: Boolean): List<String> =
+            if (debug) listOf(own, own.removeSuffix(".debug")).distinct() else listOf(own)
+
+        fun installed(context: Context) = found(context) != null
+
+        /** The first of [PACKAGES] installed, or null. */
+        fun found(context: Context): String? =
+            PACKAGES.firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0) }.isSuccess }
 
         /** Pocket Nuts' own screen, on the display Hinge is on. */
         fun open(context: Context) {
-            context.packageManager.getLaunchIntentForPackage(PACKAGE)
+            val pkg = found(context) ?: return
+            context.packageManager.getLaunchIntentForPackage(pkg)
                 ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 ?.let { runCatching { context.startActivity(it) } }
         }

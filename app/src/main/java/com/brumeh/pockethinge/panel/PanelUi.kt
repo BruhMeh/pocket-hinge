@@ -473,7 +473,8 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                         val hinge = androidx.compose.ui.platform.LocalContext.current.packageName
                         TileView(Icons.Rounded.Tune, stringResource(R.string.tile_keyboard), null) { a.open(hinge) }
                         // Not installed: dimmed and inert (the word alone fits; "Not installed" beside it did not).
-                        TileView(Icons.Rounded.Bolt, stringResource(R.string.tile_nuts), null, enabled = a.installed(NUTS)) { a.open(NUTS) }
+                        val nuts = com.brumeh.pockethinge.nuts.NutsProvider.PACKAGES.firstOrNull(a::installed)
+                        TileView(Icons.Rounded.Bolt, stringResource(R.string.tile_nuts), null, enabled = nuts != null) { nuts?.let(a::open) }
                         TileView(Icons.Rounded.SportsEsports, stringResource(R.string.tile_bolts), null, enabled = a.installed(BOLTS)) { a.open(BOLTS) }
                     }
                 }
@@ -704,5 +705,4 @@ private fun SheetSlider(label: String, pct: Int?, enabled: Boolean, onChange: (I
 @Composable
 private fun dpSp(d: Dp): TextUnit = with(androidx.compose.ui.platform.LocalDensity.current) { d.toSp() }
 
-private const val NUTS = com.brumeh.pockethinge.BuildConfig.NUTS_PACKAGE
 private const val BOLTS = "com.brumeh.retrosetup"
