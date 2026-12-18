@@ -111,6 +111,7 @@
     <string name="ctl_bottom_desc">El mando se queda en la pantalla de abajo cuando tocas arriba.</string>
     <string name="ctl_follow_desc">El mando sigue a la última pantalla que tocaste.</string>
     <string name="ctl_bxy_note">Con Arriba, un juego en la pantalla de arriba sigue recibiendo B, X e Y aunque toques la pantalla de abajo. El Controller Focus Lock de la propia AYANEO es el mismo ajuste: un cambio en uno se ve en el otro.</string>
+    <string name="ctl_volume_note">Con el volumen de doble pantalla de AYANEO activado, los botones de volumen cambian la pantalla que tocaste por última vez; los toques en el panel de abajo los mantienen en la de arriba.</string>
     <string name="ctl_failed">El ajuste del mando no cambió. Revisa el Acceso al sistema en Ajustes y vuelve a intentarlo.</string>
     <string name="need_shell">Necesita acceso shell: Shizuku o el root daemon de AYANEO.</string>
     <string name="nuts_title">Pocket Nuts</string>

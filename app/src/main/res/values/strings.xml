@@ -120,6 +120,7 @@
     <string name="ctl_bottom_desc">The pad stays on the bottom screen when you touch the top.</string>
     <string name="ctl_follow_desc">The pad follows the screen you touched last.</string>
     <string name="ctl_bxy_note">With Top, a game on the top screen keeps B, X and Y even after you touch the bottom screen. AYANEO\'s own Controller Focus Lock is the same setting: a change in either shows in both.</string>
+    <string name="ctl_volume_note">With AYANEO\'s dual-screen volume on, the volume keys change the screen you touched last; touches on the bottom panel keep them on the top.</string>
     <string name="ctl_failed">The controller setting did not change. Check System access in Settings and try again.</string>
     <string name="need_shell">Needs shell access: Shizuku or AYANEO\'s root daemon.</string>
     <!-- Pocket Nuts -->
