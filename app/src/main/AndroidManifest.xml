@@ -64,6 +64,20 @@
             </intent-filter>
         </receiver>
 
+        <!-- Hinge's keyboard: its keys on the bottom screen while a text field on top has the focus. -->
+        <service
+            android:name=".keyboard.HingeIme"
+            android:exported="true"
+            android:label="@string/kbd_title"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/hinge_ime" />
+        </service>
+
         <!-- The Hinge helper: which app comes to the front on which screen, nothing else. -->
         <service
             android:name=".apps.HingeHelper"

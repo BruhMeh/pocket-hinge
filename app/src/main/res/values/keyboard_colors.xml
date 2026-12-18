@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The bottom keyboard: Hinge's dark surfaces; pressed and Shift-on keys lighter, text stays white (contrast > 7:1). -->
+    <color name="kbd_bg">#FF111214</color>
+    <color name="kbd_key">#FF2B2D33</color>
+    <color name="kbd_key_fn">#FF1E3A44</color>
+    <color name="kbd_key_pressed">#FF3E4F66</color>
+    <color name="kbd_text">#FFF1F2F4</color>
+</resources>

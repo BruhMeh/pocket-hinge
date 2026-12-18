@@ -296,4 +296,24 @@
     <string name="scr_off_notification">Toca Encender ambas pantallas para volver.</string>
     <string name="scr_off_ways_root_nn">Cómo volver: Deshacer en los próximos 15 s, y Encender ambas pantallas aquí en Hinge, en la pantalla que queda encendida. Si Hinge se detiene, ambas vuelven en 5 s.</string>
     <string name="scr_off_ways_nn">Cómo volver: Deshacer en los próximos 15 s, y Encender ambas pantallas aquí en Hinge, en la pantalla que queda encendida. Si Hinge se detiene, ambas vuelven cuando se abra de nuevo.</string>
+    <string name="need_overlay">Necesita Mostrar sobre otras apps primero.</string>
+    <string name="kbd_title">Teclado en la pantalla de abajo</string>
+    <string name="kbd_desc">Escribe en la app de la pantalla de arriba con teclas en la pantalla de abajo. Las teclas aparecen solo mientras un campo de texto tiene el foco.</string>
+    <string name="kbd_on_line">Activado: el teclado de Hinge es el teclado en uso</string>
+    <string name="kbd_off_line">Desactivado: tu teclado se abre en la pantalla de arriba, sobre la app</string>
+    <string name="kbd_allow_overlay">Permitir las teclas sobre otras apps</string>
+    <string name="kbd_turn_on">Activar…</string>
+    <string name="kbd_turn_off">Desactivar</string>
+    <string name="kbd_disclosure_title">Antes de activarlo</string>
+    <string name="kbd_disclosure">Android avisa que un teclado puede recopilar lo que escribes. El teclado de Hinge escribe solo las teclas que pulsas: no guarda nada ni envía nada a ningún sitio. Sus teclas aparecen sobre otras apps en la pantalla de abajo. Desactivar te devuelve tu teclado.</string>
+    <string name="kbd_agree">Aceptar y activar</string>
+    <string name="kbd_lang">Idioma</string>
+    <string name="kbd_try">Pruébalo aquí</string>
+    <string name="kbd_try_hint">Escribe con las teclas de la pantalla de abajo</string>
+    <string name="kbd_on_short">Teclado de Hinge</string>
+    <string name="kbd_other_short">tu teclado</string>
+    <string name="kbd_key_letters">ABC</string>
+    <string name="kbd_key_symbols">\?123</string>
+    <string name="kbd_key_accents">áé</string>
+    <string name="kbd_key_space">espacio</string>
 </resources>

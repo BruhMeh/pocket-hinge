@@ -313,4 +313,24 @@
     <string name="scr_off_notification">Tap Both screens on to bring it back.</string>
     <string name="scr_off_ways_root_nn">Ways back: Undo in the next 15 s, and Both screens on here in Hinge, on the screen that stays on. If Hinge stops, both come back on within 5 s.</string>
     <string name="scr_off_ways_nn">Ways back: Undo in the next 15 s, and Both screens on here in Hinge, on the screen that stays on. If Hinge stops, both come back on when it starts again.</string>
+    <string name="need_overlay">Needs Display over other apps first.</string>
+    <string name="kbd_title">Bottom keyboard</string>
+    <string name="kbd_desc">Type into the app on the top screen with keys on the bottom screen. The keys show only while a text field has the focus.</string>
+    <string name="kbd_on_line">On: Hinge keyboard is the keyboard in use</string>
+    <string name="kbd_off_line">Off: your keyboard opens on the top screen, over the app</string>
+    <string name="kbd_allow_overlay">Allow the keys over other apps</string>
+    <string name="kbd_turn_on">Turn on…</string>
+    <string name="kbd_turn_off">Turn off</string>
+    <string name="kbd_disclosure_title">Before you turn it on</string>
+    <string name="kbd_disclosure">Android warns that a keyboard can collect what you type. Hinge keyboard types only the keys you press: it keeps nothing and sends nothing anywhere. Its keys show over other apps on the bottom screen. Turn off brings your keyboard back.</string>
+    <string name="kbd_agree">Agree and turn on</string>
+    <string name="kbd_lang">Language</string>
+    <string name="kbd_try">Try it here</string>
+    <string name="kbd_try_hint">Type with the keys on the bottom screen</string>
+    <string name="kbd_on_short">Hinge keyboard</string>
+    <string name="kbd_other_short">your keyboard</string>
+    <string name="kbd_key_letters">ABC</string>
+    <string name="kbd_key_symbols">\?123</string>
+    <string name="kbd_key_accents">áé</string>
+    <string name="kbd_key_space">space</string>
 </resources>

@@ -3,6 +3,7 @@ package com.brumeh.pockethinge.ui
 import android.app.Application
 import android.os.Build
 import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.keyboard.KbLang
 import com.brumeh.pockethinge.screens.Bright
 import com.brumeh.pockethinge.screens.ScreenOffMode
 import com.brumeh.pockethinge.screens.ShotFile
@@ -76,6 +77,9 @@ data class HomeState(
     val bottomBright: String? = null,
     /** The last brightness or tint change did not take. */
     val screenFailed: Boolean = false,
+    /** Hinge's keyboard is the one in use, and its keys may show over other apps. */
+    val keyboardOn: Boolean = false,
+    val overlayAllowed: Boolean = false,
 )
 
 enum class Tool { FINGER, STYLUS }
@@ -110,6 +114,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             readScreens()
             readFixes()
             deps.screenOff.refresh()
+            readKeyboard()
         }
     }
 
@@ -118,6 +123,42 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val backends = deps.shell.refresh()
             _state.update { it.copy(backends = backends, controllerWritable = deps.controller.canWrite) }
+            readKeyboard()
+        }
+    }
+
+    private fun readKeyboard() = _state.update {
+        it.copy(keyboardOn = deps.keyboard.on, overlayAllowed = android.provider.Settings.canDrawOverlays(getApplication()))
+    }
+
+    val keyboardLang = deps.keyboard.lang
+
+    fun setKeyboardLang(l: KbLang) = deps.keyboard.setLang(l)
+
+    /** After the disclosure: the keyboard on through the ledger, overlays allowed; false when Android's own screens must do it. */
+    fun turnOnKeyboard(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            ensureOverlay(getApplication(), deps.shell)
+            val ok = deps.keyboard.turnOn()
+            readKeyboard()
+            deps.safety.refresh()
+            onResult(ok)
+        }
+    }
+
+    /** The keyboard the user had, back; false when Hinge did not set it (then Android's picker). */
+    fun turnOffKeyboard(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = deps.safety.changed(deps.keyboard) && deps.safety.putBack(deps.keyboard)
+            readKeyboard()
+            onResult(ok)
+        }
+    }
+
+    fun allowOverlayForKeyboard() {
+        viewModelScope.launch {
+            ensureOverlay(getApplication(), deps.shell)
+            readKeyboard()
         }
     }
 
@@ -341,6 +382,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             deps.safety.putEverythingBack()
             readFixes()
+            readKeyboard()
         }
     }
 

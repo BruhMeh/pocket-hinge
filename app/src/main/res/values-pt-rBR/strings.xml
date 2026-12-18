@@ -296,4 +296,24 @@
     <string name="scr_off_notification">Toque em Ligar as duas telas para voltar.</string>
     <string name="scr_off_ways_root_nn">Como voltar: Desfazer nos próximos 15 s, e Ligar as duas telas aqui no Hinge, na tela que fica ligada. Se o Hinge parar, as duas voltam em até 5 s.</string>
     <string name="scr_off_ways_nn">Como voltar: Desfazer nos próximos 15 s, e Ligar as duas telas aqui no Hinge, na tela que fica ligada. Se o Hinge parar, as duas voltam quando ele abrir de novo.</string>
+    <string name="need_overlay">Precisa de Sobrepor a outros apps antes.</string>
+    <string name="kbd_title">Teclado na tela de baixo</string>
+    <string name="kbd_desc">Digite no app da tela de cima com teclas na tela de baixo. As teclas aparecem só enquanto um campo de texto está em foco.</string>
+    <string name="kbd_on_line">Ligado: o teclado do Hinge é o teclado em uso</string>
+    <string name="kbd_off_line">Desligado: seu teclado abre na tela de cima, sobre o app</string>
+    <string name="kbd_allow_overlay">Permitir as teclas sobre outros apps</string>
+    <string name="kbd_turn_on">Ligar…</string>
+    <string name="kbd_turn_off">Desligar</string>
+    <string name="kbd_disclosure_title">Antes de ligar</string>
+    <string name="kbd_disclosure">O Android avisa que um teclado pode coletar o que você digita. O teclado do Hinge digita só as teclas que você aperta: não guarda nada e não envia nada a lugar nenhum. As teclas aparecem sobre outros apps na tela de baixo. Desligar traz seu teclado de volta.</string>
+    <string name="kbd_agree">Concordar e ligar</string>
+    <string name="kbd_lang">Idioma</string>
+    <string name="kbd_try">Teste aqui</string>
+    <string name="kbd_try_hint">Digite com as teclas na tela de baixo</string>
+    <string name="kbd_on_short">Teclado do Hinge</string>
+    <string name="kbd_other_short">seu teclado</string>
+    <string name="kbd_key_letters">ABC</string>
+    <string name="kbd_key_symbols">\?123</string>
+    <string name="kbd_key_accents">áé</string>
+    <string name="kbd_key_space">espaço</string>
 </resources>
