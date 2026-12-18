@@ -32,6 +32,17 @@ ActivityTaskSupervisor state:
 class PlacementTest {
     private val self = "com.brumeh.pockethinge.debug"
 
+    @Test fun aTaskIsNamedByItsActivitysPackageNotItsAffinity() {
+        val dump = """
+            Display #0 (activities from top to bottom):
+              * Task{7b74c11 #709 type=standard A=1000:com.android.settings.root U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+                topResumedActivity=ActivityRecord{68e8377 u0 com.android.settings/.homepage.SettingsHomepageActivity} t709}
+                * Hist  #0: ActivityRecord{68e8377 u0 com.android.settings/.homepage.SettingsHomepageActivity} t709}
+              * Task{9f7218 #391 type=standard A=10187:com.retroarch.aarch64 U=0 visible=false visibleRequested=false mode=fullscreen translucent=false sz=1}
+        """.trimIndent()
+        assertEquals(listOf("com.android.settings", "com.retroarch.aarch64"), Placement.parse(dump)[0]!!.map { it.pkg })
+    }
+
     @Test fun parsesAppTasksPerDisplayTopFirstAndStopsAtTheNextSection() {
         val t = Placement.parse(DUMP)
         assertEquals(listOf(393, 391, 326), t.getValue(0).map { it.taskId })

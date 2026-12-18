@@ -32,11 +32,15 @@ object Placement {
     private val ROOT = Regex(""" rootTaskId=(\d+) """)
     private val VISIBLE = Regex(""" visible=(true|false) """)
     private val DISPLAY = Regex("""^Display #(\d+) """)
+    private val ACTIVITY = Regex("""^\s*\* Hist\s+#\d+: ActivityRecord\{\w+ u\d+ ([\w.]+)/""")
 
     /** Tasks per display id, top first, from the first listing in the dump (the per-display one). */
     fun parse(dump: String): Map<Int, List<ScreenTask>> {
         val out = linkedMapOf<Int, MutableList<ScreenTask>>()
         var display: Int? = null
+        // The affinity (A=) is not always the package (Settings: com.android.settings.root): the task's first
+        // activity line names the app.
+        var named = true
         for (line in dump.lineSequence()) {
             DISPLAY.find(line)?.let {
                 display = it.groupValues[1].toInt()
@@ -45,6 +49,12 @@ object Placement {
             // The listing ends at the next unindented section (ActivityTaskSupervisor state…).
             if (display != null && line.isNotEmpty() && !line[0].isWhitespace() && !line.startsWith("Display #")) break
             val d = display ?: continue
+            val a = if (named) null else ACTIVITY.find(line)
+            if (a != null) {
+                out[d]?.let { list -> list[list.lastIndex] = list.last().copy(pkg = a.groupValues[1]) }
+                named = true
+                continue
+            }
             // Only tasks that hold an app (A=uid:package); container tasks have none.
             val m = TASK.find(line) ?: continue
             val id = m.groupValues[1].toInt()
@@ -55,6 +65,7 @@ object Placement {
                 home = m.groupValues[2] == "home",
                 visible = VISIBLE.find(line)?.groupValues?.get(1) == "true",
             )
+            named = false
         }
         return out
     }

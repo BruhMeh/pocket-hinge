@@ -48,6 +48,20 @@ class PanelLogicTest {
     }
 
     @Test
+    fun theTopAppIsTheTopActivitysPackageNotTheTaskAffinity() {
+        val dump = """
+            Display #0 (activities from top to bottom):
+              * Task{7b74c11 #709 type=standard A=1000:com.android.settings.root U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+                * Hist  #0: ActivityRecord{68e8377 u0 com.android.settings/.homepage.SettingsHomepageActivity} t709}
+              * Task{3bfaefc #708 type=standard A=10224:com.brumeh.pockethinge.debug U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+                * Hist  #0: ActivityRecord{3673da u0 com.brumeh.pockethinge.debug/com.brumeh.pockethinge.MainActivity} t708}
+        """.trimIndent()
+        assertEquals("com.android.settings", PanelLogic.snap(dump, "", self).topApp)
+        // Without an activity line (an older dump) the affinity is still used, and a later task's activity never is.
+        assertEquals("com.android.settings.root", PanelLogic.snap(dump.lines().filterIndexed { i, _ -> i != 2 }.joinToString("\n"), "", self).topApp)
+    }
+
+    @Test
     fun hideLastsForThatAppAndEveryOtherRuleHolds() {
         val s = Screensnap("com.retroarch.aarch64", false)
         assertFalse(PanelLogic.shows(true, true, s, "com.retroarch.aarch64", false, false))

@@ -37,16 +37,26 @@ object PanelLogic {
         var display = -1
         var top: String? = null
         var topSeen = false
+        // The task's affinity (A=) is not always its package (Settings: com.android.settings.root): the first
+        // activity listed under the top task names the app.
+        var wantActivity = false
         var bottomTask = false
         // Root tasks only (two spaces in): the dump lists every task again, nested, under the last display.
         val task = Regex("""^  \* Task\{\w+ #\d+ type=(\w+)(?: A=\d+:([\w.]+))? .*?visible=(true|false)""")
         tasks.lineSequence().forEach { line ->
-            Regex("""^Display #(\d+)""").find(line.trim())?.let { display = it.groupValues[1].toInt(); return@forEach }
+            Regex("""^Display #(\d+)""").find(line.trim())?.let { display = it.groupValues[1].toInt(); wantActivity = false; return@forEach }
+            if (wantActivity) Regex("""\* Hist\s+#\d+: ActivityRecord\{\w+ u\d+ ([\w.]+)/""").find(line)?.let {
+                top = it.groupValues[1]
+                wantActivity = false
+                return@forEach
+            }
             val m = task.find(line) ?: return@forEach
             val (type, pkg, visible) = m.destructured
+            wantActivity = false
             if (display == 0 && !topSeen) {
                 topSeen = true
                 top = if (type == "home") null else pkg
+                wantActivity = top != null
             }
             if (display == 2 && type != "home" && visible == "true" && pkg != self) bottomTask = true
         }
@@ -71,7 +81,7 @@ object PanelLogic {
 
     /** The command that prints both dumps, small: filtered on the device. */
     const val SNAP_COMMAND =
-        "dumpsys activity activities | grep -E '^Display #|\\* Task\\{'; echo '--windows--'; " +
+        "dumpsys activity activities | grep -E '^Display #|\\* Task\\{|\\* Hist'; echo '--windows--'; " +
             "dumpsys window windows | grep -E 'Window #|mDisplayId=|isVisible='"
 
     const val SPLIT = "--windows--"
