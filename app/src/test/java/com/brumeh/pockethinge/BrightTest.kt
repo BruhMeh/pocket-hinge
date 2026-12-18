@@ -45,4 +45,14 @@ class BrightTest {
         assertEquals("0,1", Bright.topSetting("0,1,9"))
         assertEquals(1, Bright.topPct("0,1,9"))
     }
+
+    @Test fun theTopEntryIsGoneOnlyWhenSomethingElsePutTheSettingBack() {
+        // Hinge set 50; the setting is 1 again, as before, by another hand: the old panel level 3 is not written.
+        assertTrue(Bright.topGone(before = "0,1,3", set = "0,50", now = "0,1,2"))
+        // Hinge itself moved back to 1: the framework's level differs from AYANEO's 9, which stays to put back.
+        assertEquals(false, Bright.topGone(before = "0,1,9", set = "0,1", now = "0,1,1"))
+        // Hinge's 50 still holds.
+        assertEquals(false, Bright.topGone(before = "0,1,3", set = "0,50", now = "0,50,400"))
+        assertEquals(false, Bright.topGone(before = "0,1,3", set = null, now = "0,1,2"))
+    }
 }

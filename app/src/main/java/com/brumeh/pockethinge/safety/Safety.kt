@@ -37,6 +37,12 @@ interface Guarded {
 
     @StringRes fun describe(value: String): Int
 
+    /**
+     * Hinge's change is gone: after Hinge last wrote [set], something else put the setting back to [before] (now
+     * [now]). Then nothing is put back, and an old part of [before] is never written over a newer one.
+     */
+    fun gone(before: String, set: String?, now: String): Boolean = false
+
     /** [value] for the Safety list; a setting whose value is a number formats it here. */
     fun describeText(context: Context, value: String): String = context.getString(describe(value))
 }
@@ -179,12 +185,19 @@ class Safety(private val context: Context, private val shell: ShellManager) {
     }
 
     suspend fun refresh(failed: Boolean = _state.value.failed) {
+        var dropped = false
         val changed = ledger.ids().mapNotNull { id ->
             val g = byId(id) ?: return@mapNotNull null
             val before = ledger.before(id) ?: return@mapNotNull null
             val now = g.current()
+            if (g.gone(before, ledger.set(id), now)) {
+                ledger.forget(id)
+                dropped = true
+                return@mapNotNull null
+            }
             if (now == before) null else SafetyRow(g.label, g.describeText(context, now), g.describeText(context, before))
         }
+        if (dropped) syncWatchdog()
         val watchdog = if (shell.status.value.hasRoot) {
             runCatching { shell.exec(Privilege.ROOT, WatchdogScript.ALIVE).output.trim() == "1" }.getOrDefault(false)
         } else null

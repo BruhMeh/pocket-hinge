@@ -59,6 +59,13 @@ object Bright {
         "l=-1; i=0; while [ \$i -lt 20 ]; do sleep 0.2; c=\$(cat $TOP_NODE); [ \"\$c\" = \"\$l\" ] && break; l=\$c; i=\$((i+1)); done; " +
             "{ echo $raw > $TOP_NODE; } 2>/dev/null; true"
 
+    /**
+     * The top setting is back at [before]'s, set by something other than Hinge (its last write [set] was another
+     * one): [before]'s panel level is older than the one the framework or AYANEO's slider chose since.
+     */
+    fun topGone(before: String, set: String?, now: String) =
+        set != null && topSetting(set) != topSetting(before) && topSetting(now) == topSetting(before)
+
     /** The setting's part of a top value (what the slider writes and checks). */
     fun topSetting(value: String) = value.split(',').take(2).joinToString(",")
 
@@ -154,6 +161,8 @@ class TopBrightness(private val context: Context, private val shell: ShellManage
         shell.status.value.hasShell && runCatching { shell.exec(shell.readPrivilege, shellCommand(value)).ok }.getOrDefault(false)
 
     override fun shellCommand(value: String) = Bright.topCommand(value)
+
+    override fun gone(before: String, set: String?, now: String) = Bright.topGone(before, set, now)
 
     override fun describe(value: String) = R.string.scr_pct
 
