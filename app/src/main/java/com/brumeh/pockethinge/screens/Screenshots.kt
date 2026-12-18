@@ -9,13 +9,17 @@ import android.graphics.Color
 import android.provider.MediaStore
 import androidx.core.content.edit
 import com.brumeh.pockethinge.apps.AppPlacement
+import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
+import android.os.Process
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
+import java.util.Base64
 import java.util.Date
 import java.util.Locale
 
@@ -70,21 +74,34 @@ object Shots {
 
     fun name(stamp: String, part: String) = "Screenshot_${stamp}_$part.png"
 
-    /** Where the shell leaves capture [i]; readable by the app (644), removed after. */
-    fun file(i: Int) = "$TMP$i.png"
+    private fun captures(ids: List<String>, files: List<String>) =
+        ids.zip(files).joinToString(" ") { (id, f) -> "screencap -p -d $id $f &" } + " wait"
 
     /**
-     * Each screen captured in parallel to a file the app reads. Not through the shell's output:
-     * AYANEO's xsu pipes about 240 KB/s, ten seconds for two screens as text.
+     * With root: each screen captured in parallel straight into Hinge's own [dir], then made Hinge's
+     * alone (600, its uid, its SELinux label), so no other app can read it. Not through the shell's
+     * output: AYANEO's xsu pipes about 240 KB/s, ten seconds for two screens as text.
      */
-    fun script(ids: List<String>): String {
-        val files = ids.indices.map(::file)
-        val capture = ids.zip(files).joinToString(" ") { (id, f) -> "screencap -p -d $id $f &" }
-        return "rm -f ${files.joinToString(" ")}; $capture wait; chmod 644 ${files.joinToString(" ")}"
+    fun rootScript(ids: List<String>, dir: String, uid: Int): String {
+        val files = ids.indices.map { "$dir/$it.png" }.joinToString(" ")
+        return "rm -f $files; ${captures(ids, files.split(" "))}; chown $uid:$uid $files; chmod 600 $files; restorecon $files 2>/dev/null; true"
     }
 
-    fun cleanup(n: Int) = "rm -f ${(0 until n).joinToString(" ") { file(it) }}"
+    /**
+     * Without root uid shell can't give a file to Hinge: the captures stay private to shell (umask
+     * 077) and come back as base64 between markers, then go.
+     */
+    fun shellScript(ids: List<String>): String {
+        val files = ids.indices.map { "$TMP$it.png" }
+        val print = files.joinToString("; ") { "echo $MARK; base64 -w 0 $it" }
+        return "umask 077; rm -f ${files.joinToString(" ")}; ${captures(ids, files)}; $print; rm -f ${files.joinToString(" ")}"
+    }
 
+    /** The pictures [shellScript] printed, in order; empty entries when a capture failed. */
+    fun pictures(output: String): List<ByteArray> =
+        output.split(MARK).drop(1).map { runCatching { Base64.getMimeDecoder().decode(it.trim()) }.getOrDefault(ByteArray(0)) }
+
+    private const val MARK = "--pockethinge-shot--"
     private const val TMP = "/data/local/tmp/pockethinge-shot-"
 }
 
@@ -126,10 +143,8 @@ class Screenshots(private val context: Context, private val shell: ShellManager,
             placement.screens()?.bottom?.let { it.pkg != context.packageName } == true
         val (top, bottom) = Shots.targets(s.what, bottomApp)
         val wanted = listOfNotNull(ids.first.takeIf { top }, ids.second.takeIf { bottom })
-        runCatching { shell.exec(shell.readPrivilege, Shots.script(wanted)) }.getOrNull() ?: return@withContext null
-        val pics = wanted.indices.map { runCatching { java.io.File(Shots.file(it)).readBytes() }.getOrDefault(ByteArray(0)) }
-        runCatching { shell.exec(shell.readPrivilege, Shots.cleanup(wanted.size)) }
-        if (pics.any { it.isEmpty() }) return@withContext null
+        val pics = capture(wanted)
+        if (pics.size != wanted.size || pics.any { it.isEmpty() }) return@withContext null
         val stamp = Shots.stamp(Date())
         when {
             !bottom -> ShotSaved.TOP.takeIf { save(Shots.name(stamp, "top"), pics[0]) }
@@ -137,6 +152,21 @@ class Screenshots(private val context: Context, private val shell: ShellManager,
             s.file == ShotFile.TWO ->
                 ShotSaved.TWO.takeIf { save(Shots.name(stamp, "top"), pics[0]) && save(Shots.name(stamp, "bottom"), pics[1]) }
             else -> ShotSaved.BOTH.takeIf { stitched(pics[0], pics[1])?.let { save(Shots.name(stamp, "both"), it) } == true }
+        }
+    }
+
+    private suspend fun capture(ids: List<String>): List<ByteArray> {
+        if (!shell.status.value.hasRoot) {
+            val r = runCatching { shell.exec(Privilege.SHELL, Shots.shellScript(ids)) }.getOrNull() ?: return emptyList()
+            return Shots.pictures(r.output)
+        }
+        val dir = File(context.cacheDir, "shots").apply { mkdirs() }
+        val files = ids.indices.map { File(dir, "$it.png") }
+        return try {
+            runCatching { shell.exec(Privilege.ROOT, Shots.rootScript(ids, dir.path, Process.myUid())) }.getOrNull() ?: return emptyList()
+            files.map { runCatching { it.readBytes() }.getOrDefault(ByteArray(0)) }
+        } finally {
+            files.forEach { it.delete() }
         }
     }
 
