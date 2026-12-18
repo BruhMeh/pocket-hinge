@@ -161,7 +161,8 @@ class Companion(private val context: Context, private val shell: ShellManager) {
 
     private fun readGames(): List<EmuGame> {
         val all = runCatching { JSONObject(prefs.getString(GAMES, "{}")!!) }.getOrDefault(JSONObject())
-        return all.keys().asSequence().map { k ->
+        // A BIOS once taken for the game by an older build stays out of the list.
+        return all.keys().asSequence().filterNot { it.startsWith(ROM) && GameDetect.isFirmware(it.removePrefix(ROM)) }.map { k ->
             all.getJSONObject(k).let { EmuGame(k, it.optString("pkg"), it.optLong("seen")) }
         }.sortedByDescending { it.lastSeen }.toList()
     }

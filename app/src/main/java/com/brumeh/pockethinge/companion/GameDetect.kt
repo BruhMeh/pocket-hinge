@@ -40,7 +40,7 @@ object GameDetect {
                 "ESDE" -> esde(body, now, zone)
                 "COCOON" -> cocoon(body, zone)
                 else -> retroArch(body, (m.groupValues[2].toLongOrNull() ?: 0) * 1000)
-            }?.let { result += it }
+            }?.takeUnless { isFirmware(it.rom) }?.let { result += it }
         }
         return result
     }
@@ -104,10 +104,24 @@ object GameDetect {
         .mapNotNull { it.substringAfter(" -> ", "").trim().takeIf { p -> p.startsWith("/") } }
         .firstOrNull { p ->
             p.substringAfterLast('.').lowercase() in ROM_TYPES &&
-                !p.startsWith("/data/") && !p.startsWith("/system/") && "/Android/data/" !in p
+                !p.startsWith("/data/") && !p.startsWith("/system/") && "/Android/data/" !in p && !isFirmware(p)
         }
         // The emulator sees the card through /mnt/user/<n>/; the user knows it as /storage/.
         ?.replace(Regex("^/mnt/user/\\d+/(emulated/\\d+|[\\w-]+)/"), "/storage/$1/")
+
+    /**
+     * A BIOS or firmware file, never the game: an emulator keeps one open beside the game (mGBA's
+     * gba_bios.bin). Told by its folder (`bios`, `system` as RetroArch's, `firmware`) or its name.
+     */
+    fun isFirmware(path: String): Boolean {
+        val parts = path.lowercase().split('/')
+        return parts.dropLast(1).any { it in FIRMWARE_DIRS } || FIRMWARE_NAME.containsMatchIn(parts.last())
+    }
+
+    private val FIRMWARE_DIRS = setOf("bios", "system", "firmware")
+
+    // "bios" as a word (gba_bios, bios7, ps2-bios), not inside one (Bioshock).
+    private val FIRMWARE_NAME = Regex("(^|[^a-z])bios([^a-z]|$)|firmware|^scph\\d|^kick\\d|^dc_(boot|flash)|^syscard\\d?")
 
     /** The same game from any source: its file name. */
     fun keyOf(rom: String) = rom.substringAfterLast('/')
