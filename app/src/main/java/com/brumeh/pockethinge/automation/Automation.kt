@@ -73,7 +73,9 @@ class Automation(private val context: Context) {
     private suspend fun run(keys: Map<String, String>): String {
         val app = context.applicationContext as PocketHingeApp
         val status = app.shell.status.value
-        val access = Access(status.hasShell, status.hasRoot, android.provider.Settings.canDrawOverlays(context), app.panel.on.value)
+        // The panel needs Display over other apps only without the Hinge helper (then it is the helper's overlay).
+        val overlay = android.provider.Settings.canDrawOverlays(context) || com.brumeh.pockethinge.apps.HingeHelper.instance != null
+        val access = Access(status.hasShell, status.hasRoot, overlay, app.panel.on.value)
         val steps = AutoCommand.parse(keys, access).getOrElse { e -> return code((e as AutoCommand.Rejected).reason) }
         // A swap that would end an app (it can't move) would need the user's confirm: refused before anything applies.
         if (Step.Swap in steps) {
