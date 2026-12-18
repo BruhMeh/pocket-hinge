@@ -120,6 +120,11 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private var topApp: String? = null
     private var lastTouch = 0L
     private var nutsJob: Job? = null
+
+    /** Keep / Undo on the top screen while the bottom is dark (turned off from here). */
+    private val countdown by lazy {
+        TopCountdown(this, app.screenOff.state, keep = { app.screenOff.keep() }, undo = { lifecycleScope.launch { app.screenOff.bothOn() } })
+    }
     private var wordAt = 0L
     private var tempSince = 0L
     private var batterySince = 0L
@@ -158,6 +163,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     override fun onDestroy() {
+        countdown.remove()
         removeWindow()
         registry.currentState = Lifecycle.State.DESTROYED
         super.onDestroy()
@@ -351,7 +357,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
         override fun bottomOff() {
             _state.update { it.copy(sheet = Sheet.NONE) }
-            lifecycleScope.launch { app.screenOff.turnOff(ScreenOffMode.BOTTOM) }
+            lifecycleScope.launch { if (app.screenOff.turnOff(ScreenOffMode.BOTTOM)) countdown.show(lifecycleScope) }
         }
 
         override fun open(pkg: String) {

@@ -372,4 +372,7 @@
     <string name="glance_hot">Hot</string>
     <string name="glance_battery">battery</string>
     <string name="panel_title">Bottom panel</string>
+    <string name="scr_off_top_line">Bottom screen off · back on in %1$d s unless you keep it</string>
+    <string name="scr_off_ways_panel_root">Ways back: Undo on the top screen in the next 15 s, then Both screens on in Hinge. If Hinge stops, both come back on within 5 s.</string>
+    <string name="scr_off_ways_panel">Ways back: Undo on the top screen in the next 15 s, then Both screens on in Hinge. If Hinge stops, both come back on when it starts again.</string>
 </resources>

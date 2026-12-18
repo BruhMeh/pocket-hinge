@@ -355,4 +355,7 @@
     <string name="glance_hot">Quente</string>
     <string name="glance_battery">bateria</string>
     <string name="panel_title">Painel de baixo</string>
+    <string name="scr_off_top_line">Tela de baixo desligada · volta em %1$d s, a menos que você mantenha</string>
+    <string name="scr_off_ways_panel_root">Como voltar: Desfazer na tela de cima nos próximos 15 s, depois Ligar as duas telas no Hinge. Se o Hinge parar, as duas voltam em até 5 s.</string>
+    <string name="scr_off_ways_panel">Como voltar: Desfazer na tela de cima nos próximos 15 s, depois Ligar as duas telas no Hinge. Se o Hinge parar, as duas voltam quando ele abrir de novo.</string>
 </resources>

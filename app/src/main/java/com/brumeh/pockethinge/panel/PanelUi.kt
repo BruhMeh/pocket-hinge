@@ -361,7 +361,7 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                 }
                 Sheet.CONFIRM_OFF -> {
                     Text(stringResource(R.string.scr_off_ask_bottom), color = Amber, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(if (s.root) R.string.scr_off_ways_root_nn else R.string.scr_off_ways_nn), color = TouchHi, fontSize = 15.sp)
+                    Text(stringResource(if (s.root) R.string.scr_off_ways_panel_root else R.string.scr_off_ways_panel), color = TouchHi, fontSize = 15.sp)
                 }
                 Sheet.NONE -> Unit
             }
