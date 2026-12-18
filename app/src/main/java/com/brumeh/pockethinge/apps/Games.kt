@@ -215,6 +215,7 @@ class HingeHelper : AccessibilityService() {
         val app = application as PocketHingeApp
         app.games.onFront(pkg, event.displayId)
         if (event.displayId == Placement.TOP && app.games.counts(pkg)) app.companion.onFront(pkg)
+        if (event.displayId == Placement.TOP) app.profiles.onFront(pkg)
     }
 
     override fun onInterrupt() = Unit

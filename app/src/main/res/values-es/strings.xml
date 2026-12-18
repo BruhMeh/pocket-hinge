@@ -465,4 +465,13 @@
     <string name="guide_next">Siguiente</string>
     <string name="guide_page">%1$d / %2$d</string>
     <string name="comp_file_remove_detail">Hinge olvida el enlace; el archivo sigue donde está.</string>
+    <string name="prof_title">Mientras esté al frente</string>
+    <string name="prof_desc">Se aplica cuando esta app llega a la pantalla de arriba y se deshace cuando otra app, el inicio o Hinge ocupa su lugar.</string>
+    <string name="prof_needs_shell">Necesita Shizuku o root: se aplica cuando esta app llega a la pantalla de arriba y se deshace cuando sale.</string>
+    <string name="prof_controller">Mando</string>
+    <string name="prof_top">Brillo de arriba</string>
+    <string name="prof_bottom_off">Pantalla de abajo apagada sola</string>
+    <string name="prof_on">Activado</string>
+    <string name="prof_dual">Nunca para esta app: dibuja su segunda pantalla abajo.</string>
+    <string name="panel_profile">%1$s · perfil activo</string>
 </resources>

@@ -482,4 +482,13 @@
     <string name="guide_next">Next</string>
     <string name="guide_page">%1$d / %2$d</string>
     <string name="comp_file_remove_detail">Hinge forgets it; the file itself stays where it is.</string>
+    <string name="prof_title">While it\'s in front</string>
+    <string name="prof_desc">Set when this app comes to the top screen, put back when another app, home or Hinge takes its place.</string>
+    <string name="prof_needs_shell">Needs Shizuku or root: set when this app comes to the top screen, put back when it leaves.</string>
+    <string name="prof_controller">Controller</string>
+    <string name="prof_top">Top brightness</string>
+    <string name="prof_bottom_off">Bottom screen off by itself</string>
+    <string name="prof_on">On</string>
+    <string name="prof_dual">Never for this app: it draws its second screen on the bottom.</string>
+    <string name="panel_profile">%1$s · profile on</string>
 </resources>

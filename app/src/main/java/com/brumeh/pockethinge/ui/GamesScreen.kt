@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -85,6 +86,7 @@ fun GamesScreen(vm: HomeViewModel) {
                     ) { Text(stringResource(R.string.games_open)) }
                     androidx.compose.runtime.LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } } }
                 }
+                ProfileRows(vm, e.pkg)
                 CompanionBlock(vm, com.brumeh.pockethinge.companion.Companion.APP + e.pkg, name)
             }
         }
@@ -210,5 +212,49 @@ private fun SourceRows(vm: HomeViewModel) {
             onClick = { asked = src; runCatching { pick.launch(null) } },
             modifier = Modifier.control(),
         ) { Text(stringResource(if (granted) R.string.comp_src_change else R.string.comp_src_pick, label)) }
+    }
+}
+
+/**
+ * The app's screen profile: set while it is in front on the top screen, put back when it leaves.
+ * Rows that need the shell are disabled without it; a dual-screen emulator keeps its bottom screen.
+ */
+@Composable
+private fun ProfileRows(vm: HomeViewModel, pkg: String) {
+    var p by remember(pkg) { mutableStateOf(vm.profile(pkg)) }
+    fun save(n: com.brumeh.pockethinge.apps.Profile) { p = n; vm.setProfile(pkg, n) }
+    val shell = remember { vm.canFindGames() }
+    val unset = stringResource(R.string.opens_unset)
+    Label(stringResource(R.string.prof_title))
+    Desc(stringResource(if (shell) R.string.prof_desc else R.string.prof_needs_shell))
+    Desc(stringResource(R.string.prof_controller))
+    ChoiceChips(
+        listOf(
+            com.brumeh.pockethinge.input.PadScreen.TOP to stringResource(R.string.ctl_top),
+            com.brumeh.pockethinge.input.PadScreen.FOLLOW to stringResource(R.string.ctl_follow),
+            null to unset,
+        ),
+        selected = p.controller,
+        onSelect = { save(p.copy(controller = it)) },
+        enabled = shell,
+    )
+    Desc(stringResource(R.string.prof_top))
+    ChoiceChips(
+        listOf<Pair<Int?, String>>(null to unset) + listOf(20, 40, 60, 80, 100).map { it to stringResource(R.string.scr_pct, it) },
+        selected = p.topPct,
+        onSelect = { save(p.copy(topPct = it)) },
+        minWidth = 88.dp,
+        enabled = shell,
+    )
+    Desc(stringResource(R.string.prof_bottom_off))
+    if (com.brumeh.pockethinge.apps.ProfileRules.dualScreen(pkg)) {
+        Desc(stringResource(R.string.prof_dual))
+    } else {
+        ChoiceChips(
+            listOf(true to stringResource(R.string.prof_on), false to stringResource(R.string.fix_edge_off)),
+            selected = p.bottomOff,
+            onSelect = { save(p.copy(bottomOff = it)) },
+            enabled = shell,
+        )
     }
 }

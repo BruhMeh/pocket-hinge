@@ -311,7 +311,12 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         batterySince = batSince
         _state.update {
             it.copy(
-                app = top?.let { p -> app.placement.label(p) } ?: "",
+                app = top?.let { p ->
+                    val name = app.placement.label(p)
+                    // One line for a few seconds after the app's screen profile was applied.
+                    val note = app.profiles.applied.value?.takeIf { (pkg, at) -> pkg == p && System.currentTimeMillis() - at < PROFILE_NOTE_MS }
+                    if (note != null) getString(R.string.panel_profile, name) else name
+                } ?: "",
                 clock = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date()),
                 battery = if (pct in 0..100) "$pct %" else "–",
                 timeLeft = PanelLogic.timeLeft(minutes),
@@ -594,6 +599,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         private const val CHANNEL = "panel"
         private const val BOTTOM = 2
         private const val DIM_ID = "panel_dim"
+        private const val PROFILE_NOTE_MS = 4_000L
     }
 }
 
