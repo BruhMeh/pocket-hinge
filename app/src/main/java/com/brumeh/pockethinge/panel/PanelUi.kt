@@ -425,6 +425,10 @@ private fun Performance(s: PanelState, a: PanelActions) {
             PerfRow(stringResource(R.string.perf_fan), listOf("auto", "quiet", "balanced", "cool", "ayaneo"), p.fan, { stringResource(perfName(it)) }) { a.nuts("fan", it) }
         }
         PerfRow(stringResource(R.string.perf_overlay), listOf("off", "mini", "compact", "full"), p.overlay, { stringResource(perfName(it)) }) { a.nuts("overlay", it) }
+        if (p.overlayBlocked) {
+            Text(stringResource(R.string.perf_overlay_blocked), color = TouchHi, fontSize = 16.sp)
+            Row { SheetButton(stringResource(R.string.perf_overlay_allow), Modifier.width(320.dp), onClick = a::nutsOverlayPermission) }
+        }
     }
 }
 

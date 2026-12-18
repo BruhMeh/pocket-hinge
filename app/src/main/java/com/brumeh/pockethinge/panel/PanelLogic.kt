@@ -170,6 +170,13 @@ object PanelLogic {
     const val FREE_BOTTOM_COMMAND =
         "am start --display 2 -a android.intent.action.MAIN -c android.intent.category.SECONDARY_HOME -p com.ayaneo.home"
 
+    /** Nuts' answer to an overlay it may not draw. */
+    const val OVERLAY_NOT_ALLOWED = "overlay_not_allowed"
+
+    /** After a set of [key]: an overlay refused for the permission shows the hint; an overlay set that worked clears it. */
+    fun overlayBlocked(was: Boolean, key: String, reply: com.brumeh.pockethinge.nuts.NutsClient.Reply): Boolean =
+        if (key != "overlay") was else !reply.ok && reply.error == OVERLAY_NOT_ALLOWED
+
     /** Turning the panel on with the helper off asks for the helper too; turning it off never touches the helper. */
     fun askHelper(turningOn: Boolean, helperOn: Boolean): Boolean = turningOn && !helperOn
 }

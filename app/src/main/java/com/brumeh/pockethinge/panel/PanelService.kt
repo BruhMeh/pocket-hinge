@@ -120,6 +120,8 @@ data class PerfState(
     val overlay: String? = null,
     /** Nuts' clock control; false = AutoTDP and the fan do nothing until it is on. */
     val control: Boolean? = null,
+    /** Nuts refused an overlay: it may not draw over other apps. */
+    val overlayBlocked: Boolean = false,
 )
 
 /** Everything the panel draws; each value is text already, so a tick changes only what it touches. */
@@ -372,7 +374,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 temp = temp?.let { t -> "%d".format(t.toInt()) } ?: "–",
                 hot = hot,
                 tempAlert = tOn,
-                perf = PerfState(n, own?.fpsTarget ?: shown?.fpsTarget ?: 0, own?.mode ?: shown?.mode, own?.fan ?: shown?.fan, shown?.overlay, shown?.control),
+                perf = PerfState(n, own?.fpsTarget ?: shown?.fpsTarget ?: 0, own?.mode ?: shown?.mode, own?.fan ?: shown?.fan, shown?.overlay, shown?.control, it.perf.overlayBlocked),
             )
         }
     }
@@ -539,8 +541,19 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     },
                 )
             }
-            val extras = buildMap { put(key, value); topApp?.let { put("profile", it) } }
-            lifecycleScope.launch(Dispatchers.IO) { app.nuts.set(extras) }
+            // The overlay is one setting for every game in Nuts: no profile, and on its own, so a refusal loses nothing else.
+            val extras = buildMap { put(key, value); if (key != "overlay") topApp?.let { put("profile", it) } }
+            lifecycleScope.launch(Dispatchers.IO) {
+                val reply = app.nuts.set(extras)
+                _state.update { it.copy(perf = it.perf.copy(overlayBlocked = PanelLogic.overlayBlocked(it.perf.overlayBlocked, key, reply))) }
+            }
+        }
+
+        /** Android's Display over other apps page, on the top screen; Android 11+ shows the list and ignores the package. */
+        override fun nutsOverlayPermission() {
+            val pkg = com.brumeh.pockethinge.nuts.NutsProvider.found(this@PanelService) ?: return
+            val i = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { startActivity(i, ActivityOptions.makeBasic().setLaunchDisplayId(0).toBundle()) }
         }
 
         /** Asked first in the panel: it applies to every game, so Hinge never sends it on its own. */
@@ -661,6 +674,7 @@ interface PanelActions {
     fun padAvailable(): Boolean
     fun nuts(key: String, value: String)
     fun nutsControlOn()
+    fun nutsOverlayPermission()
     fun openUrl(url: String)
     fun guideChoices(): List<Pair<String, String>>
     fun guidePicking(on: Boolean)

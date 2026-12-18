@@ -176,4 +176,14 @@ class PanelLogicTest {
         assertFalse(PanelLogic.freesBottom(Screensnap(null, false), keysShowing = true))
         assertFalse(PanelLogic.freesBottom(null, keysShowing = false))
     }
+
+    @Test
+    fun overlayRefusedForThePermissionShowsTheHintUntilOneWorks() {
+        val refused = com.brumeh.pockethinge.nuts.NutsClient.Reply(false, PanelLogic.OVERLAY_NOT_ALLOWED)
+        val ok = com.brumeh.pockethinge.nuts.NutsClient.Reply(true)
+        assertTrue(PanelLogic.overlayBlocked(false, "overlay", refused))
+        assertTrue(PanelLogic.overlayBlocked(true, "fps", ok))
+        assertFalse(PanelLogic.overlayBlocked(true, "overlay", ok))
+        assertFalse(PanelLogic.overlayBlocked(false, "overlay", com.brumeh.pockethinge.nuts.NutsClient.Reply(false, "no answer")))
+    }
 }
