@@ -387,4 +387,5 @@
     <string name="panel_dim">Atenuar la pantalla de abajo en reposo</string>
     <string name="panel_dim_desc">La mitad de tu brillo de abajo mientras el panel está en reposo; vuelve al primer toque.</string>
     <string name="need_root_backlight">Necesita root: la retroiluminación de abajo solo se cambia con root.</string>
+    <string name="panel_needs_helper">Las páginas del launcher de AYANEO pueden tapar el panel cuando pasan al frente. Con el ayudante de Hinge activado (Ajustes › Extras), el panel queda encima.</string>
 </resources>

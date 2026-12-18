@@ -229,6 +229,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 keysShowing = HingeIme.showing.value,
             )
             if (show) {
+                // The helper came or went since the window was made: made again with the right type.
+                if (window != null && windowType != wantedType()) removeWindow()
                 if (window == null) addWindow()
                 refreshLocal(top)
                 if (_state.value.perf.state !is NutsState.Connected) ownFps()
@@ -315,9 +317,15 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
      * fall through to the page; an accessibility overlay is not hidden. Without the helper, an app
      * overlay as before.
      */
+    private var windowType = 0
+
+    private fun wantedType() =
+        if (com.brumeh.pockethinge.apps.HingeHelper.instance != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+
     private fun addWindow() {
         val helper = com.brumeh.pockethinge.apps.HingeHelper.instance
-        val type = if (helper != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        val type = wantedType()
         val base: Context = helper ?: this
         val display = base.getSystemService(DisplayManager::class.java).getDisplay(BOTTOM) ?: return
         val wc = base.createDisplayContext(display).createWindowContext(type, null)
@@ -336,6 +344,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         )
         if (runCatching { wm.addView(view, lp) }.isFailure) return
         window = wm to view
+        windowType = type
         registry.currentState = Lifecycle.State.RESUMED
         _state.update { it.copy(touch = false, sheet = Sheet.NONE) }
         nutsJob = lifecycleScope.launch { app.nuts.follow(SystemClock::elapsedRealtime, ::onNuts) }

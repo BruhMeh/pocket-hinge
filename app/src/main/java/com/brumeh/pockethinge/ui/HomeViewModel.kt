@@ -131,6 +131,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         it.copy(keyboardOn = deps.keyboard.on, overlayAllowed = android.provider.Settings.canDrawOverlays(getApplication()))
     }
 
+    /** The Hinge helper is running now. */
+    fun helperRunning() = com.brumeh.pockethinge.apps.HingeHelper.instance != null
+
     val panelOn = deps.panel.on
 
     /** The bottom panel on (overlays allowed first, through the shell when there is one) or off. */

@@ -387,4 +387,5 @@
     <string name="panel_dim">Escurecer a tela de baixo enquanto quieto</string>
     <string name="panel_dim_desc">Metade do seu brilho de baixo enquanto o painel está quieto; volta ao normal no primeiro toque.</string>
     <string name="need_root_backlight">Precisa de root: a luz de fundo de baixo só muda com root.</string>
+    <string name="panel_needs_helper">As páginas do launcher da AYANEO podem cobrir o painel quando vêm para a frente. Com o ajudante do Hinge ligado (Configurações › Extras), o painel fica por cima.</string>
 </resources>
