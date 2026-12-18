@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,20 +97,20 @@ import com.brumeh.pockethinge.ui.theme.DisplayFont
 import kotlinx.coroutines.flow.StateFlow
 
 // Direction A "Quiet": dim Glance, family colours in Touch, colour only for attention.
-private val Bg = Color(0xFF0B0C0E)
-private val GlanceHi = Color(0xFF999A9C)
-private val GlanceLo = Color(0xFF7F8082)
-private val TouchHi = Color(0xFFE6E6E8)
-private val TouchLo = Color(0xFFB4B5BC)
-private val Tile = Color(0xFF17181B)
-private val Edge = Color(0xFF6E6F76)
-private val Pressed = Color(0xFF25262B)
-private val Amber = Color(0xFFFFC857)
-private val Red = Color(0xFFFF6B6B)
-private val Mark = Color(0xFF3CCBE8)
+internal val Bg = Color(0xFF0B0C0E)
+internal val GlanceHi = Color(0xFF999A9C)
+internal val GlanceLo = Color(0xFF7F8082)
+internal val TouchHi = Color(0xFFE6E6E8)
+internal val TouchLo = Color(0xFFB4B5BC)
+internal val Tile = Color(0xFF17181B)
+internal val Edge = Color(0xFF6E6F76)
+internal val Pressed = Color(0xFF25262B)
+internal val Amber = Color(0xFFFFC857)
+internal val Red = Color(0xFFFF6B6B)
+internal val Mark = Color(0xFF3CCBE8)
 
 /** 48 dp from each side: the edge-Back zones are 47 dp. */
-private val Side = 48.dp
+internal val Side = 48.dp
 
 @Composable
 fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
@@ -141,6 +143,10 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
             WebPage(web, actions)
             return@Box
         }
+        if (guide && (s.guide.editor == GuideEditor.NOTE || s.guide.editor == GuideEditor.ITEM)) {
+            GuideEditorView(s, actions)
+            return@Box
+        }
         val file = s.guide.file
         if (guide && file != null) {
             FileView(file, actions)
@@ -154,7 +160,7 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
                 Sheet.NONE -> {
                     when {
                         perf -> Performance(s, actions)
-                        guide -> Guide(s, actions)
+                        guide -> if (s.guide.editor == GuideEditor.ADD) GuideAdd(s, actions) else Guide(s, actions)
                         else -> Tiles(s, actions)
                     }
                     Tabs(s, actions)
@@ -528,8 +534,8 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                 }
                 SheetButton(stringResource(label), Modifier.weight(1f)) { a.sheet(Sheet.NONE) }
                 when (s.sheet) {
-                    Sheet.CONFIRM_SWAP -> SheetButton(stringResource(R.string.swap_reopen_do), Modifier.weight(1f), Red, a::swapConfirmed)
-                    Sheet.CONFIRM_OFF -> SheetButton(stringResource(R.string.scr_off_do), Modifier.weight(1f), Red, a::bottomOff)
+                    Sheet.CONFIRM_SWAP -> SheetButton(stringResource(R.string.swap_reopen_do), Modifier.weight(1f), Red, onClick = a::swapConfirmed)
+                    Sheet.CONFIRM_OFF -> SheetButton(stringResource(R.string.scr_off_do), Modifier.weight(1f), Red, onClick = a::bottomOff)
                     Sheet.CONFIRM_CONTROL -> SheetButton(stringResource(R.string.perf_control_do), Modifier.weight(1f), onClick = a::nutsControlOn)
                     else -> Spacer(Modifier.weight(1f))
                 }
@@ -539,8 +545,8 @@ private fun SheetView(s: PanelState, a: PanelActions) {
 }
 
 /**
- * The game's links, notes and checklist, read on the bottom while playing; editing happens on the
- * top screen (this window never takes focus, so it can't type). Other game lists the games to pick.
+ * The game's links, notes and checklist on the bottom while playing. Add opens what to add (typed with
+ * the panel's own keys); the note card opens the note. Other game lists the games to pick.
  */
 @Composable
 private fun Guide(s: PanelState, a: PanelActions) {
@@ -559,7 +565,8 @@ private fun Guide(s: PanelState, a: PanelActions) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(g.name, color = TouchHi, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            SheetButton(stringResource(R.string.guide_other), Modifier.width(200.dp)) { a.guidePicking(true) }
+            SheetButton(stringResource(R.string.guide_add), Modifier.width(120.dp), fill = true) { a.guideEditor(GuideEditor.ADD) }
+            SheetButton(stringResource(R.string.guide_other), Modifier.width(176.dp)) { a.guidePicking(true) }
         }
         val n = g.notes
         if (n.count == 0) Text(stringResource(R.string.guide_empty), color = TouchLo, fontSize = 16.sp)
@@ -581,15 +588,27 @@ private fun Guide(s: PanelState, a: PanelActions) {
         }
         if (n.text.isNotBlank()) {
             Text(stringResource(R.string.comp_notes), color = TouchLo, fontSize = 14.sp)
-            Text(n.text, color = TouchHi, fontSize = 16.sp)
+            // Three lines here keep the checklist in view; the whole note is in its editor.
+            val edit = stringResource(R.string.guide_note_edit)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tile).border(1.dp, Edge, RoundedCornerShape(16.dp))
+                    .clickable(onClickLabel = edit) { a.guideEditor(GuideEditor.NOTE) }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(n.text, color = TouchHi, fontSize = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Icon(Icons.Rounded.Edit, edit, tint = TouchLo, modifier = Modifier.size(24.dp))
+            }
         }
         if (n.checks.isNotEmpty()) {
-            Text(stringResource(R.string.comp_checklist), color = TouchLo, fontSize = 14.sp)
+            val (done, all) = PanelEdit.done(n.checks)
+            Text("${stringResource(R.string.comp_checklist)} · ${stringResource(R.string.guide_done_count, done, all)}", color = TouchLo, fontSize = 14.sp)
             n.checks.forEachIndexed { i, c ->
                 GuideRow(
                     c.text,
                     if (c.done) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
                     done = c.done,
+                    checked = c.done,
                 ) { a.guideToggle(i) }
             }
         }
@@ -598,10 +617,16 @@ private fun Guide(s: PanelState, a: PanelActions) {
 
 /** One 56 dp row: an icon, then the text. */
 @Composable
-private fun GuideRow(text: String, icon: ImageVector?, done: Boolean = false, onClick: () -> Unit) {
+internal fun GuideRow(text: String, icon: ImageVector?, done: Boolean = false, checked: Boolean? = null, onClick: () -> Unit) {
+    // A checklist row is a checkbox to TalkBack (role and state), as on the top screen.
+    val tap = if (checked != null) {
+        Modifier.toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Checkbox) { onClick() }
+    } else {
+        Modifier.clickable(onClick = onClick)
+    }
     Row(
         Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(16.dp)).background(Tile)
-            .border(1.dp, Edge, RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 16.dp),
+            .border(1.dp, Edge, RoundedCornerShape(16.dp)).then(tap).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -699,11 +724,13 @@ private fun FileView(f: FileRef, a: PanelActions) {
 }
 
 @Composable
-private fun SheetButton(text: String, modifier: Modifier, colour: Color = TouchHi, onClick: () -> Unit) {
+internal fun SheetButton(text: String, modifier: Modifier, colour: Color = TouchHi, fill: Boolean = false, onClick: () -> Unit) {
+    // fill: the screen's main action, in the accent's dim fill.
     Box(
-        modifier.height(64.dp).clip(RoundedCornerShape(16.dp)).background(Tile).border(1.dp, if (colour == TouchHi) Edge else colour, RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        modifier.height(64.dp).clip(RoundedCornerShape(16.dp)).background(if (fill) AccentDim else Tile)
+            .border(1.dp, if (fill) AccentDim else if (colour == TouchHi) Edge else colour, RoundedCornerShape(16.dp)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = colour, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(text, color = if (fill) OnAccentDim else colour, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 /** 5 % steps; kept out of the edge-Back gesture. */

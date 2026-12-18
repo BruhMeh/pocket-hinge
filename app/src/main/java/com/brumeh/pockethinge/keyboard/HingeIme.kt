@@ -66,9 +66,7 @@ class HingeIme : InputMethodService() {
         super.onDestroy()
     }
 
-    private val lang: KbLang
-        get() = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LANG, null)
-            ?.let { runCatching { KbLang.valueOf(it) }.getOrNull() } ?: KbLang.default()
+    private val lang: KbLang get() = lang(this)
 
     private fun showKeys() {
         hideKeys()
@@ -240,6 +238,10 @@ class HingeIme : InputMethodService() {
         /** The keys on the bottom now, for the field the top app has (the panel's Keyboard tile); false when Hinge's keyboard is not running. */
         fun showNow(): Boolean = instance?.run { showKeys(); window != null } ?: false
         const val PREFS = "keyboard"
+
+        /** The keys' language chosen in Hinge, else the device's. */
+        fun lang(c: Context): KbLang = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LANG, null)
+            ?.let { runCatching { KbLang.valueOf(it) }.getOrNull() } ?: KbLang.default()
         const val KEY_LANG = "lang"
         private const val BOTTOM = 2
     }
