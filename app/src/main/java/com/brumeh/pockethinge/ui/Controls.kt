@@ -70,6 +70,9 @@ val Gap = 8.dp
 /** Between two controls that draw the outside ring (chips, buttons): their halos stay apart. */
 val FocusGap = 16.dp
 
+/** In an 8 dp column (a SectionCard), the room added above a ring control stacked under another: 16 dp in all. */
+val StackPad = FocusGap - 8.dp
+
 /** A button's focus ring and its 48 dp floor (Material's default is 40). */
 fun Modifier.control(radius: Int = 24): Modifier = focusRing(radius).heightIn(min = ControlHeight)
 

@@ -2,6 +2,7 @@
 
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.foundation.layout.padding
 import android.content.Intent
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
@@ -64,7 +65,8 @@ private fun KeyboardCard(vm: HomeViewModel) {
         StatusLine(s.keyboardOn, stringResource(if (s.keyboardOn) R.string.kbd_on_line else R.string.kbd_off_line))
         if (s.keyboardOn && !s.overlayAllowed) {
             WarnLine(stringResource(R.string.need_overlay))
-            OutlinedButton(vm::allowOverlayForKeyboard, Modifier.control()) { Text(stringResource(R.string.kbd_allow_overlay)) }
+            // The keyboard's own button follows: 16 dp between the two rings.
+            OutlinedButton(vm::allowOverlayForKeyboard, Modifier.padding(bottom = StackPad).control()) { Text(stringResource(R.string.kbd_allow_overlay)) }
         }
         when {
             s.keyboardOn -> OutlinedButton(
