@@ -47,7 +47,8 @@ sealed interface TestOutcome {
 class TouchTests(private val context: Context) {
     private var window: Pair<WindowManager, View>? = null
 
-    val running: Boolean get() = window != null
+    /** A test window is up: the bottom panel steps aside so it never covers the targets. */
+    val active = kotlinx.coroutines.flow.MutableStateFlow(false)
 
     fun start(test: TouchTest, onDone: (TestOutcome) -> Unit): Boolean {
         stop()
@@ -65,7 +66,10 @@ class TouchTests(private val context: Context) {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.OPAQUE,
         )
-        return runCatching { wm.addView(view, lp) }.isSuccess.also { if (it) window = wm to view }
+        return runCatching { wm.addView(view, lp) }.isSuccess.also {
+            if (it) window = wm to view
+            active.value = it
+        }
     }
 
     fun stop() {
@@ -74,6 +78,7 @@ class TouchTests(private val context: Context) {
             runCatching { wm.removeView(v) }
         }
         window = null
+        active.value = false
     }
 
     private companion object {
