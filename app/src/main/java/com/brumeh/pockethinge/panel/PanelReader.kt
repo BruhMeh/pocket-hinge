@@ -1,5 +1,8 @@
 package com.brumeh.pockethinge.panel
 
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -205,3 +208,81 @@ private fun source(g: SavedGuide): String {
 }
 
 private const val WRAP_SEEN = "wrap_note_seen"
+
+/**
+ * A saved map or chart in the panel: it opens where it was left, else fitted; drag moves it and a
+ * pinch zooms (up to 8×), with − · + · Fit · Close for one hand, and the zoom in a small label. The
+ * view sits inside the panel's 48 dp sides, clear of the edge-Back zones. Big maps are sampled down.
+ */
+@OptIn(kotlinx.coroutines.FlowPreview::class)
+@Composable
+internal fun MapViewer(g: SavedGuide, a: PanelActions) {
+    val bitmap by produceState<android.graphics.Bitmap?>(null, g.id) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val f = a.guideSavedFile(g)
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                android.graphics.BitmapFactory.decodeFile(f.path, bounds)
+                val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = GuideMap.sample(bounds.outWidth, bounds.outHeight) }
+                android.graphics.BitmapFactory.decodeFile(f.path, opts)
+            }.getOrNull()
+        }
+    }
+    val kept = remember(g.id) { GuideMap.place(g.place) }
+    var zoom by remember(g.id) { androidx.compose.runtime.mutableFloatStateOf(kept?.zoom ?: 1f) }
+    // Offsets as fractions of the view, so the place survives another view size.
+    var fx by remember(g.id) { androidx.compose.runtime.mutableFloatStateOf(kept?.x ?: 0f) }
+    var fy by remember(g.id) { androidx.compose.runtime.mutableFloatStateOf(kept?.y ?: 0f) }
+    LaunchedEffect(g.id) {
+        snapshotFlow { GuideMap.Place(zoom, fx, fy) }.debounce(1_000).collect { a.guideKeepMap(g.id, GuideMap.place(it)) }
+    }
+    DisposableEffect(g.id) { onDispose { a.guideKeepMap(g.id, GuideMap.place(GuideMap.Place(zoom, fx, fy))) } }
+
+    Column(Modifier.fillMaxSize().padding(start = Side, end = Side, top = 48.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(source(g), color = TouchLo, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Tile)) {
+            val bm = bitmap ?: return@BoxWithConstraints
+            val boxW = constraints.maxWidth.toFloat()
+            val boxH = constraints.maxHeight.toFloat()
+            val (fitW, fitH) = GuideMap.fit(bm.width, bm.height, boxW, boxH)
+            fun clampAll() {
+                fx = GuideMap.clamp(fx * boxW, fitW, zoom, boxW) / boxW
+                fy = GuideMap.clamp(fy * boxH, fitH, zoom, boxH) / boxH
+            }
+            val gestures = androidx.compose.foundation.gestures.rememberTransformableState { z, pan, _ ->
+                zoom = (zoom * z).coerceIn(1f, GuideMap.MAX_ZOOM)
+                fx += pan.x / boxW
+                fy += pan.y / boxH
+                clampAll()
+            }
+            androidx.compose.foundation.Image(
+                bm.asImageBitmap(), g.title,
+                Modifier.fillMaxSize().transformable(gestures).graphicsLayer {
+                    scaleX = zoom
+                    scaleY = zoom
+                    translationX = fx * boxW
+                    translationY = fy * boxH
+                },
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            )
+            Text(
+                "${(zoom * 100).toInt()} %", color = TouchHi, fontSize = 14.sp,
+                modifier = Modifier.align(Alignment.BottomStart).padding(8.dp).clip(RoundedCornerShape(8.dp)).background(Bg).padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SheetButton("−", Modifier.width(96.dp), if (zoom > 1f) TouchHi else Edge) {
+                zoom = GuideMap.less(zoom)
+                if (zoom == 1f) { fx = 0f; fy = 0f } else { fx /= 2; fy /= 2 }
+            }
+            SheetButton("+", Modifier.width(96.dp), if (zoom < GuideMap.MAX_ZOOM) TouchHi else Edge) {
+                val z = GuideMap.more(zoom)
+                fx *= z / zoom
+                fy *= z / zoom
+                zoom = z
+            }
+            SheetButton(stringResource(R.string.map_fit), Modifier.weight(1f)) { zoom = 1f; fx = 0f; fy = 0f }
+            SheetButton(stringResource(R.string.comp_close), Modifier.weight(1f)) { a.guideRead(null) }
+        }
+    }
+}

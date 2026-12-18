@@ -152,7 +152,7 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
         }
         val reading = s.guide.reading
         if (guide && reading != null) {
-            TextReader(reading, actions)
+            if (reading.kind == com.brumeh.pockethinge.companion.SavedKind.TEXT) TextReader(reading, actions) else MapViewer(reading, actions)
             return@Box
         }
         val file = s.guide.file

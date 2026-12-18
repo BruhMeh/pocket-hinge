@@ -123,7 +123,7 @@ data class GuideState(
     val confirm: GuideTarget? = null,
     /** The game's saved guides (text and images), for reading offline. */
     val saved: List<com.brumeh.pockethinge.companion.SavedGuide> = emptyList(),
-    /** The saved text guide open in the reader. */
+    /** The saved guide open in the panel: text in the reader, an image in the map viewer. */
     val reading: com.brumeh.pockethinge.companion.SavedGuide? = null,
     /** Save guide is at work, or failed, on this page URL. */
     val saving: String? = null,
@@ -727,17 +727,18 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             return app.savedGuides.file(readingKey ?: "", g)
         }
 
+        override fun guideKeepMap(id: String, place: String) {
+            val key = readingKey ?: return
+            app.savedGuides.update(key, id) { it.copy(place = place) }
+        }
+
         override fun guideKeepPlace(id: String, first: Int, at: String, size: Int) {
             val key = readingKey ?: return
             app.savedGuides.update(key, id) { it.copy(place = first.toString(), at = at, textSize = size) }
         }
 
         override fun guideOpenSaved(g: com.brumeh.pockethinge.companion.SavedGuide) {
-            val key = _state.value.guide.key ?: return
-            if (g.kind == com.brumeh.pockethinge.companion.SavedKind.TEXT) return guideRead(g)
-            val f = app.savedGuides.file(key, g)
-            val mime = if (g.kind == com.brumeh.pockethinge.companion.SavedKind.TEXT) "text/plain" else "image/" + f.extension.replace("jpg", "jpeg")
-            guideFile(com.brumeh.pockethinge.companion.FileRef(g.title, android.net.Uri.fromFile(f).toString(), mime))
+            if (_state.value.guide.key != null) guideRead(g)
         }
 
         override fun guideWeb(url: String?) = _state.update { it.copy(guide = it.guide.copy(web = url)) }
@@ -912,9 +913,11 @@ interface PanelActions {
     /** Save guide on the page in view: [text] is the page's text, or a map's picture as a data: address. */
     fun guideSave(url: String, found: GuidePage.Found, text: String?)
     fun guideOpenSaved(g: com.brumeh.pockethinge.companion.SavedGuide)
-    /** Opens [g] in the text reader, or closes the reader when null. */
+    /** Opens [g] in the reader or the map viewer, or closes it when null. */
     fun guideRead(g: com.brumeh.pockethinge.companion.SavedGuide?)
     fun guideSavedFile(g: com.brumeh.pockethinge.companion.SavedGuide): java.io.File
+    /** A map's zoom and centre, kept per guide. */
+    fun guideKeepMap(id: String, place: String)
     /** The reader's place ([first] line in view, [at] as the row says it) and text size, kept per guide. */
     fun guideKeepPlace(id: String, first: Int, at: String, size: Int)
     /** Opens [url] in the panel, or closes the page when null. */

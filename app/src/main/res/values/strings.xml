@@ -522,6 +522,7 @@
     <string name="reader_wrap_note">Bigger text wraps long lines; drawings may break.</string>
     <string name="reader_by">by %1$s</string>
     <string name="guide_at">at %1$s</string>
+    <string name="map_fit">Fit</string>
     <string name="guide_add_file">File</string>
     <string name="guide_add_file_line">PDF, image or text from your guides folder</string>
     <string name="guide_file_title">Add a file · %s</string>

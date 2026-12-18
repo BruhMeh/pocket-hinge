@@ -505,6 +505,7 @@
     <string name="reader_wrap_note">Letra maior quebra linhas longas; desenhos podem se desfazer.</string>
     <string name="reader_by">de %1$s</string>
     <string name="guide_at">em %1$s</string>
+    <string name="map_fit">Ajustar</string>
     <string name="guide_add_file">Arquivo</string>
     <string name="guide_add_file_line">PDF, imagem ou texto da sua pasta de guias</string>
     <string name="guide_file_title">Adicionar arquivo · %s</string>
