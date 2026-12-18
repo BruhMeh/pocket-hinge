@@ -45,6 +45,11 @@ abstract class ProcessShell : PrivilegedShell {
         if (ready == false) ready = null
     }
 
+    /** Probe again on the next [isReady], also after it worked: the backend may have gone since. */
+    fun recheck() {
+        ready = null
+    }
+
     /** Root was refused after it worked (revoked): stop asking until [forget]. */
     protected fun refused() {
         if (rememberFailure) ready = false

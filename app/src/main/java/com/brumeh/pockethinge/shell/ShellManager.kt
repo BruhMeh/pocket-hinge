@@ -48,9 +48,13 @@ class ShellManager(context: Context) {
     /** For reads uid shell can do too: root when there is root, else Shizuku. */
     val readPrivilege: Privilege get() = if (_status.value.hasRoot) Privilege.ROOT else Privilege.SHELL
 
-    /** [askRoot]: ask su again after it was denied; only for the user's explicit refresh. */
+    /** [askRoot]: ask su again after it was denied and probe xsu again; only for the user's explicit refresh. */
     suspend fun refresh(askRoot: Boolean = false): BackendsStatus {
-        if (askRoot) root.forget()
+        if (askRoot) {
+            root.forget()
+            // AYANEO's daemon can lose its socket access while Hinge runs; a working probe is kept otherwise.
+            xsu.recheck()
+        }
         val x = xsu.isReady()
         val s = BackendsStatus(
             xsu = x,
