@@ -146,6 +146,7 @@ private fun BrightnessCard(vm: HomeViewModel) {
             selected = tint.kind,
             onSelect = { vm.setTint(tint.copy(kind = it)) },
         )
+        StackGap()
         Desc(stringResource(R.string.scr_tint_desc))
         if (tint.kind != TintKind.OFF) {
             PctSlider(stringResource(R.string.scr_intensity), tint.intensity, enabled = true) { vm.setTint(tint.copy(intensity = it)) }
@@ -168,7 +169,8 @@ private fun PctSlider(label: String, pct: Int?, enabled: Boolean, onChange: (Int
         steps = 19,
         enabled = enabled && pct != null,
         // The ring is drawn outside the slider: the padding keeps it off the label above.
-        modifier = Modifier.padding(vertical = 6.dp).fillMaxWidth().heightIn(min = ControlHeight).focusRing(24)
+        // 8 + the column's 8: the label and what follows sit 16 dp off the ring.
+        modifier = Modifier.padding(vertical = 8.dp).fillMaxWidth().heightIn(min = ControlHeight).focusRing(24)
             .dpadSlider(v, 0f..100f, 5f) { onChange(it.toInt().coerceAtLeast(1)) },
     )
 }
@@ -193,6 +195,7 @@ private fun ScreenshotsCard(vm: HomeViewModel) {
             onSelect = vm::setShotWhat,
             enabled = shell,
         )
+        StackGap()
         if (shots.what == ShotWhat.AUTO) Desc(stringResource(R.string.shot_auto_desc))
         Label(stringResource(R.string.shot_saved_as))
         ChoiceChips(
@@ -204,6 +207,7 @@ private fun ScreenshotsCard(vm: HomeViewModel) {
             onSelect = vm::setShotFile,
             enabled = shell,
         )
+        StackGap()
         if (shots.file == ShotFile.ONE) Desc(stringResource(R.string.shot_one_desc))
         Desc(stringResource(R.string.shot_where))
     }

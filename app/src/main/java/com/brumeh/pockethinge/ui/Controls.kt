@@ -73,6 +73,13 @@ val FocusGap = 16.dp
 /** In an 8 dp column (a SectionCard), the room added above a ring control stacked under another: 16 dp in all. */
 val StackPad = FocusGap - 8.dp
 
+/**
+ * In an 8 dp column: an empty child, so one more 8 dp gap; what follows a ring control (text or another
+ * control) then starts 16 dp below it, clear of its focus halo.
+ */
+@Composable
+fun StackGap() = Spacer(Modifier)
+
 /** A button's focus ring and its 48 dp floor (Material's default is 40). */
 fun Modifier.control(radius: Int = 24): Modifier = focusRing(radius).heightIn(min = ControlHeight)
 

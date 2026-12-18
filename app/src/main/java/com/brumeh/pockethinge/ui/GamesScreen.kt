@@ -69,6 +69,7 @@ fun GamesScreen(vm: HomeViewModel) {
                     selected = e.rule,
                     onSelect = { vm.setOpensOn(e.pkg, it) },
                 )
+                StackGap()
                 if (Placement.reopensOnMove(e.pkg)) Desc(stringResource(R.string.games_reopen_note))
                 val confirm = rememberConfirm()
                 if (confirm.open) {
@@ -83,8 +84,7 @@ fun GamesScreen(vm: HomeViewModel) {
                 } else {
                     OutlinedButton(
                         onClick = { vm.checkOpen(e.pkg) { ends -> if (ends) confirm.ask() else vm.openGame(e.pkg) } },
-                        // Under the chips: 16 dp between the rings.
-                        modifier = Modifier.padding(top = StackPad).control().focusRequester(confirm.origin),
+                        modifier = Modifier.control().focusRequester(confirm.origin),
                     ) { Text(stringResource(R.string.games_open)) }
                     androidx.compose.runtime.LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } } }
                 }
@@ -107,6 +107,7 @@ fun ExtrasRows(vm: HomeViewModel, first: FocusRequester? = null) {
     val helperOn = remember(tick) { vm.helperOn() }
     Label(stringResource(R.string.helper_title))
     HelperRow(vm, onChanged = { tick++ }, focus = first?.takeIf { !helperOn })
+    StackGap()
     Label(stringResource(R.string.overlay_title))
     OverlayRow(vm, focus = first?.takeIf { helperOn })
 }
@@ -238,6 +239,8 @@ private fun ProfileRows(vm: HomeViewModel, pkg: String) {
     fun save(n: com.brumeh.pockethinge.apps.Profile) { p = n; vm.setProfile(pkg, n) }
     val shell = remember { vm.canFindGames() }
     val unset = stringResource(R.string.opens_unset)
+    // Under Open app (or its confirm's buttons).
+    StackGap()
     Label(stringResource(R.string.prof_title))
     Desc(stringResource(if (shell) R.string.prof_desc else R.string.prof_needs_shell))
     Desc(stringResource(R.string.prof_controller))
@@ -251,6 +254,7 @@ private fun ProfileRows(vm: HomeViewModel, pkg: String) {
         onSelect = { save(p.copy(controller = it)) },
         enabled = shell,
     )
+    StackGap()
     Desc(stringResource(R.string.prof_top))
     ChoiceChips(
         listOf<Pair<Int?, String>>(null to unset) + listOf(20, 40, 60, 80, 100).map { it to stringResource(R.string.scr_pct, it) },
@@ -259,6 +263,7 @@ private fun ProfileRows(vm: HomeViewModel, pkg: String) {
         minWidth = 88.dp,
         enabled = shell,
     )
+    StackGap()
     Desc(stringResource(R.string.prof_bottom_off))
     if (com.brumeh.pockethinge.apps.ProfileRules.dualScreen(pkg)) {
         Desc(stringResource(R.string.prof_dual))
@@ -277,6 +282,7 @@ private fun ProfileRows(vm: HomeViewModel, pkg: String) {
             },
             enabled = shell,
         )
+        StackGap()
         Desc(stringResource(R.string.prof_bottom_ways))
     }
 }

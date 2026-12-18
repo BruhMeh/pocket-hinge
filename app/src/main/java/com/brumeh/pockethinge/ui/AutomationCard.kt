@@ -30,6 +30,7 @@ fun AutomationCard(vm: HomeViewModel) {
             Text(stringResource(R.string.auto_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         val t = token ?: return@SectionCard
+        StackGap()
         Text(stringResource(R.string.auto_token, AutoCommand.shown(t)), style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace)
         OutlinedButton(
             onClick = {
@@ -37,6 +38,7 @@ fun AutomationCard(vm: HomeViewModel) {
             },
             modifier = Modifier.control(),
         ) { Text(stringResource(R.string.auto_copy)) }
+        StackGap()
         Text(stringResource(R.string.auto_how, context.packageName, AutoCommand.ACTION), style = MaterialTheme.typography.bodySmall)
         Text(
             "screens · controller · brightness_top · brightness_bottom · bottom_touch · swap · close_bottom · panel · screenshot · file",

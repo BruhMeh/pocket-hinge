@@ -101,6 +101,7 @@ private fun KeyboardCard(vm: HomeViewModel) {
             }
             else -> Button(onClick = { asking = true }, modifier = Modifier.control().focusRequester(turnOn)) { Text(stringResource(R.string.kbd_turn_on)) }
         }
+        StackGap()
         Label(stringResource(R.string.kbd_lang))
         // Each language in its own name, as keyboards list them.
         ChoiceChips(
@@ -108,6 +109,7 @@ private fun KeyboardCard(vm: HomeViewModel) {
             selected = lang,
             onSelect = vm::setKeyboardLang,
         )
+        StackGap()
         Label(stringResource(R.string.kbd_try))
         var text by remember { mutableStateOf("") }
         val focusManager = LocalFocusManager.current
@@ -168,6 +170,7 @@ fun ControllerCard(vm: HomeViewModel, note: Boolean) {
                 enabled = state.controllerWritable,
             )
         }
+        StackGap()
         current?.let {
             Desc(
                 stringResource(
@@ -211,6 +214,7 @@ private fun TouchpadCard(vm: HomeViewModel) {
         } else {
             Button(onClick = vm::startTouchpad, enabled = helper, modifier = Modifier.control()) { Text(stringResource(R.string.tp_start)) }
         }
+        StackGap()
         Label(stringResource(R.string.tp_speed))
         ChoiceChips(
             listOf(
