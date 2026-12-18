@@ -142,6 +142,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    val panelQuietAfter = deps.panel.quietAfter
+
+    fun setPanelQuietAfter(s: Int) = deps.panel.setQuietAfter(s)
+
+    val panelDim = deps.panel.dim
+
+    fun setPanelDim(on: Boolean) = deps.panel.setDim(on)
+
     val keyboardLang = deps.keyboard.lang
 
     fun setKeyboardLang(l: KbLang) = deps.keyboard.setLang(l)

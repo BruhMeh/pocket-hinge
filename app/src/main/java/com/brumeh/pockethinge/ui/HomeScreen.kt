@@ -458,7 +458,7 @@ private fun LockedCard(vm: HomeViewModel) {
 
 /** The bottom panel's switch: it needs the shell (to see what each screen holds) and Display over other apps. */
 @Composable
-private fun PanelSwitchCard(vm: HomeViewModel) {
+fun PanelSwitchCard(vm: HomeViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     val on by vm.panelOn.collectAsStateWithLifecycle()
     val shell = s.backends.hasShell

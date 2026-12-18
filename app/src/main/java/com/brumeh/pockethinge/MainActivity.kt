@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.Settings
@@ -97,11 +98,12 @@ import com.brumeh.pockethinge.ui.OnboardingScreen
 import com.brumeh.pockethinge.ui.SettingsScreen
 import com.brumeh.pockethinge.ui.InputScreen
 import com.brumeh.pockethinge.ui.ScreensScreen
+import com.brumeh.pockethinge.ui.PanelScreen
 import com.brumeh.pockethinge.ui.TouchScreen
 import com.brumeh.pockethinge.ui.GamesScreen
 import com.brumeh.pockethinge.ui.theme.PocketHingeTheme
 
-enum class Screen { HOME, INPUT, SCREENS, GAMES, TOUCH, SETTINGS, SETUP }
+enum class Screen { HOME, INPUT, SCREENS, GAMES, TOUCH, PANEL, SETTINGS, SETUP }
 
 class MainActivity : ComponentActivity() {
     /** Moves to the previous (-1) or next (1) open section; set while the sections are shown. */
@@ -144,6 +146,7 @@ class MainActivity : ComponentActivity() {
                         Screen.SCREENS -> ScreensScreen(home)
                         Screen.GAMES -> GamesScreen(home)
                         Screen.TOUCH -> TouchScreen(home)
+                        Screen.PANEL -> PanelScreen(home)
                         Screen.SETTINGS -> SettingsScreen(home, onSetup = toAccess)
                     }
                 }
@@ -312,6 +315,7 @@ private val SECTIONS = listOf(
     Triple(Screen.SCREENS, R.string.nav_screens, Icons.Rounded.Monitor),
     Triple(Screen.GAMES, R.string.nav_games, Icons.Rounded.VideogameAsset),
     Triple(Screen.TOUCH, R.string.nav_touch, Icons.Rounded.TouchApp),
+    Triple(Screen.PANEL, R.string.nav_panel, Icons.Rounded.Dashboard),
     Triple(Screen.SETTINGS, R.string.nav_settings, Icons.Rounded.Settings),
 )
 

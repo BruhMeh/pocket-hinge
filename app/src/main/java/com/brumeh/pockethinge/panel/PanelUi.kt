@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -29,10 +30,12 @@ import androidx.compose.material.icons.rounded.BatteryStd
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.DesktopAccessDisabled
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Screenshot
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Thermostat
@@ -71,6 +74,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brumeh.pockethinge.R
 import com.brumeh.pockethinge.input.PadScreen
 import com.brumeh.pockethinge.panel.PanelLogic.Word
+import com.brumeh.pockethinge.screens.ShotFile
+import com.brumeh.pockethinge.screens.ShotSettings
+import com.brumeh.pockethinge.screens.ShotWhat
 import com.brumeh.pockethinge.ui.theme.DisplayFont
 import kotlinx.coroutines.flow.StateFlow
 
@@ -114,13 +120,14 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
                 }
             },
     ) {
-        Header(s, lo)
-        Live(s, hi, lo)
+        val perf = s.touch && s.tab == PanelTab.PERFORMANCE && s.sheet == Sheet.NONE
+        Header(s, lo, compact = perf)
+        if (!perf) Live(s, hi, lo)
         if (s.touch) {
             when (s.sheet) {
                 Sheet.NONE -> {
-                    Tiles(s, actions)
-                    Tabs(actions)
+                    if (perf) Performance(s, actions) else Tiles(s, actions)
+                    Tabs(s, actions)
                 }
                 else -> SheetView(s, actions)
             }
@@ -130,14 +137,15 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
 
 /** Game on the left, battery and time on the right; the centre stays clear for AYANEO's pill. Text only. */
 @Composable
-private fun Header(s: PanelState, lo: Color) {
+private fun Header(s: PanelState, lo: Color, compact: Boolean = false) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Side).height(44.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(s.app, color = lo, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(260.dp))
         Spacer(Modifier.weight(1f))
-        Text(s.clock, color = lo, fontSize = 14.sp)
+        // Performance has no room for the live block: its numbers shrink into the header.
+        Text(if (compact) "${s.fps} FPS · ${s.temp} °C · ${s.clock}" else s.clock, color = lo, fontSize = 14.sp)
     }
 }
 
@@ -152,14 +160,20 @@ private fun Live(s: PanelState, hi: Color, lo: Color) {
             .semantics(mergeDescendants = true) { contentDescription = a11y },
     ) {
         Column(Modifier.weight(1f)) {
-            // Chakra Petch draws "–" as a bar: the dash for "no reading" is in the body font.
-            Text(
-                s.fps, color = hi,
-                style = TextStyle(
-                    fontFamily = if (s.fps == "–") null else DisplayFont, fontSize = dpSp(136.dp), lineHeight = dpSp(140.dp),
-                    platformStyle = PlatformTextStyle(includeFontPadding = false),
-                ),
-            )
+            // No reading: a dim dash at the values' size in the same box, not a giant bar.
+            Box(Modifier.height(140.dp), contentAlignment = Alignment.CenterStart) {
+                if (s.fps == "–") {
+                    Text("—", color = lo, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                } else {
+                    Text(
+                        s.fps, color = hi,
+                        style = TextStyle(
+                            fontFamily = DisplayFont, fontSize = dpSp(136.dp), lineHeight = dpSp(140.dp),
+                            platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        ),
+                    )
+                }
+            }
             Text(
                 s.target?.let { stringResource(R.string.glance_target, it) } ?: stringResource(R.string.glance_fps),
                 color = lo, fontSize = 14.sp,
@@ -264,7 +278,10 @@ private fun Tiles(s: PanelState, a: PanelActions) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TileView(if (s.shotDone) Icons.Rounded.Check else Icons.Rounded.Screenshot, stringResource(R.string.tile_screenshot), null, onClick = a::screenshot)
+            TileView(
+                if (s.shotDone) Icons.Rounded.Check else Icons.Rounded.Screenshot, stringResource(R.string.tile_screenshot), null,
+                onLongClick = { a.sheet(Sheet.SHOT_ONCE) }, onClick = a::screenshot,
+            )
             TileView(Icons.Rounded.SwapVert, stringResource(R.string.tile_swap), null, onClick = a::swap)
             TileView(
                 Icons.Rounded.SportsEsports, stringResource(R.string.tile_controller),
@@ -279,20 +296,24 @@ private fun Tiles(s: PanelState, a: PanelActions) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TileView(Icons.Rounded.Monitor, stringResource(R.string.tile_screens), null) { a.sheet(Sheet.SCREENS) }
-            TileView(Icons.Rounded.VisibilityOff, stringResource(R.string.tile_bottom_off), null) { a.sheet(Sheet.CONFIRM_OFF) }
+            TileView(Icons.Rounded.DesktopAccessDisabled, stringResource(R.string.tile_bottom_off), null) { a.sheet(Sheet.CONFIRM_OFF) }
             TileView(Icons.Rounded.MoreHoriz, stringResource(R.string.tile_more), null) { a.sheet(Sheet.MORE) }
         }
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.TileView(icon: ImageVector, word: String, state: String?, enabled: Boolean = true, onClick: () -> Unit) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun androidx.compose.foundation.layout.RowScope.TileView(
+    icon: ImageVector, word: String, state: String?, enabled: Boolean = true, onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
+) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     Row(
         Modifier.weight(1f).height(76.dp).alpha(if (enabled) 1f else 0.38f).clip(RoundedCornerShape(16.dp))
             .background(if (pressed) Pressed else Tile).border(1.dp, Edge, RoundedCornerShape(16.dp))
-            .clickable(enabled = enabled, interactionSource = src, indication = null, onClick = onClick).padding(horizontal = 16.dp),
+            .combinedClickable(enabled = enabled, interactionSource = src, indication = null, onLongClick = onLongClick, onClick = onClick)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -302,16 +323,17 @@ private fun androidx.compose.foundation.layout.RowScope.TileView(icon: ImageVect
     }
 }
 
-/** Panel (selected, the cyan mark) and Hide; Guide and Performance join later. */
+/** Panel, Performance (the selected one with the cyan mark) and Hide. */
 @Composable
-private fun Tabs(a: PanelActions) {
+private fun Tabs(s: PanelState, a: PanelActions) {
     Box(Modifier.fillMaxSize()) {
         Row(
             Modifier.align(Alignment.BottomCenter).padding(start = Side, end = Side, bottom = 16.dp).fillMaxWidth().height(64.dp)
                 .border(1.dp, Edge, RoundedCornerShape(16.dp)).padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Seg(Icons.Rounded.Dashboard, stringResource(R.string.tab_panel), selected = true) {}
+            Seg(Icons.Rounded.Dashboard, stringResource(R.string.tab_panel), selected = s.tab == PanelTab.PANEL) { a.tab(PanelTab.PANEL) }
+            Seg(Icons.Rounded.Speed, stringResource(R.string.tab_perf), selected = s.tab == PanelTab.PERFORMANCE) { a.tab(PanelTab.PERFORMANCE) }
             Seg(Icons.Rounded.VisibilityOff, stringResource(R.string.tab_hide), selected = false, onClick = a::hide)
         }
     }
@@ -328,6 +350,71 @@ private fun androidx.compose.foundation.layout.RowScope.Seg(icon: ImageVector, w
             Text(word, color = if (selected) TouchHi else TouchLo, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
         if (selected) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(28.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(Mark))
+    }
+}
+
+/**
+ * Pocket Nuts' controls for the game on top, saved to its Nuts profile: the FPS target (Off turns
+ * AutoTDP off), mode, fan and Nuts' overlay. Without Nuts, the reason and Get Pocket Nuts.
+ */
+@Composable
+private fun Performance(s: PanelState, a: PanelActions) {
+    Column(
+        Modifier.fillMaxWidth().padding(start = Side, end = Side, top = 52.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        val p = s.perf
+        val reason = when (p.state) {
+            com.brumeh.pockethinge.nuts.NutsState.NotInstalled -> R.string.perf_needs_nuts
+            com.brumeh.pockethinge.nuts.NutsState.NoAccess -> R.string.glance_nuts_update
+            com.brumeh.pockethinge.nuts.NutsState.Unknown -> null
+            else -> null
+        }
+        if (reason != null) {
+            Text(stringResource(reason), color = TouchHi, fontSize = 16.sp)
+            if (p.state == com.brumeh.pockethinge.nuts.NutsState.NotInstalled) {
+                val url = stringResource(R.string.nuts_releases_url)
+                Row { SheetButton(stringResource(R.string.nuts_get), Modifier.width(260.dp)) { a.openUrl(url) } }
+            }
+            return@Column
+        }
+        PerfRow(stringResource(R.string.perf_target), listOf("0", "30", "40", "60", "90", "120"), p.target.toString(), { if (it == "0") stringResource(R.string.perf_off) else it }) { a.nuts("fps", it) }
+        PerfRow(stringResource(R.string.perf_mode), listOf("smooth", "balanced", "aggressive"), p.mode, { stringResource(perfName(it)) }) { a.nuts("mode", it) }
+        PerfRow(stringResource(R.string.perf_fan), listOf("auto", "quiet", "balanced", "cool", "ayaneo"), p.fan, { stringResource(perfName(it)) }) { a.nuts("fan", it) }
+        PerfRow(stringResource(R.string.perf_overlay), listOf("off", "mini", "compact", "full"), p.overlay, { stringResource(perfName(it)) }) { a.nuts("overlay", it) }
+    }
+}
+
+private fun perfName(v: String) = when (v) {
+    "smooth" -> R.string.perf_smooth
+    "balanced" -> R.string.perf_balanced
+    "aggressive" -> R.string.perf_aggressive
+    "auto" -> R.string.perf_auto
+    "quiet" -> R.string.perf_quiet
+    "cool" -> R.string.perf_cool
+    "ayaneo" -> R.string.perf_ayaneo
+    "mini" -> R.string.perf_mini
+    "compact" -> R.string.perf_compact
+    "full" -> R.string.perf_full
+    else -> R.string.perf_off
+}
+
+/** A label and one row of 56 dp choices; the chosen one has a neutral fill and a check (no accent). */
+@Composable
+private fun PerfRow(label: String, values: List<String>, selected: String?, name: @Composable (String) -> String, onPick: (String) -> Unit) {
+    Text(label, color = TouchLo, fontSize = 14.sp)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        values.forEach { v ->
+            val on = v == selected
+            Row(
+                Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Pressed else Tile)
+                    .border(1.dp, Edge, RoundedCornerShape(16.dp)).clickable { onPick(v) },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (on) Icon(Icons.Rounded.Check, null, tint = TouchHi, modifier = Modifier.size(18.dp).padding(end = 2.dp))
+                Text(name(v), color = if (on) TouchHi else TouchLo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
     }
 }
 
@@ -363,12 +450,28 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                     Text(stringResource(R.string.scr_off_ask_bottom), color = Amber, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(if (s.root) R.string.scr_off_ways_panel_root else R.string.scr_off_ways_panel), color = TouchHi, fontSize = 15.sp)
                 }
+                Sheet.SHOT_ONCE -> {
+                    Text(stringResource(R.string.shot_pick), color = TouchHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TileView(Icons.Rounded.Screenshot, stringResource(R.string.shot_pick_top), null) { a.shotOnce(ShotSettings(ShotWhat.TOP)) }
+                        TileView(Icons.Rounded.Screenshot, stringResource(R.string.shot_pick_bottom), null) { a.shotOnce(ShotSettings(ShotWhat.BOTTOM)) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TileView(Icons.Rounded.Screenshot, stringResource(R.string.shot_pick_one), null) { a.shotOnce(ShotSettings(ShotWhat.BOTH, ShotFile.ONE)) }
+                        TileView(Icons.Rounded.Screenshot, stringResource(R.string.shot_pick_two), null) { a.shotOnce(ShotSettings(ShotWhat.BOTH, ShotFile.TWO)) }
+                    }
+                }
                 Sheet.NONE -> Unit
             }
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val cancel = s.sheet == Sheet.CONFIRM_SWAP || s.sheet == Sheet.CONFIRM_OFF
-                SheetButton(stringResource(if (cancel) R.string.keep else R.string.panel_done), Modifier.weight(1f)) { a.sheet(Sheet.NONE) }
+                val label = when {
+                    cancel -> R.string.keep
+                    s.sheet == Sheet.SHOT_ONCE -> R.string.cancel
+                    else -> R.string.panel_done
+                }
+                SheetButton(stringResource(label), Modifier.weight(1f)) { a.sheet(Sheet.NONE) }
                 when (s.sheet) {
                     Sheet.CONFIRM_SWAP -> SheetButton(stringResource(R.string.swap_reopen_do), Modifier.weight(1f), Red, a::swapConfirmed)
                     Sheet.CONFIRM_OFF -> SheetButton(stringResource(R.string.scr_off_do), Modifier.weight(1f), Red, a::bottomOff)

@@ -113,4 +113,21 @@ class PanelLogicTest {
             .replaceFirst("type=home U=0 visible=false", "type=home U=0 visible=true")
         assertNull(PanelLogic.snap(homeOnTop, "", self).topApp)
     }
+
+    @Test
+    fun dimHalvesButNeverBelowEight() {
+        assertEquals(23, PanelLogic.dimLevel(46))
+        assertEquals(8, PanelLogic.dimLevel(12))
+        assertNull(PanelLogic.dimLevel(8))
+        assertEquals("echo 23 > /sys/class/backlight/panel1-backlight/brightness", PanelLogic.backlight(23))
+    }
+
+    @Test
+    fun ownFpsFromTheFlipCount() {
+        assertEquals(0x1234L, PanelLogic.flips("Result: Parcel(00001234   '4...')"))
+        assertNull(PanelLogic.flips("service: not found"))
+        assertEquals(60, PanelLogic.fps(120, 2_000))
+        assertNull(PanelLogic.fps(-5, 2_000))
+        assertNull(PanelLogic.fps(10, 100))
+    }
 }

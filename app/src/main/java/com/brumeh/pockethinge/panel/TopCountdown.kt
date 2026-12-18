@@ -40,7 +40,7 @@ class TopCountdown(private val context: Context, private val state: StateFlow<Sc
         }
         val line = TextView(wc).apply {
             setTextColor(WARN)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         }
         fun button(label: Int, filled: Boolean, onClick: () -> Unit) = TextView(wc).apply {
             text = wc.getString(label)
@@ -48,7 +48,7 @@ class TopCountdown(private val context: Context, private val state: StateFlow<Sc
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             setTextColor(if (filled) DARK else TEXT)
             background = shape(if (filled) ACCENT else TILE, if (filled) null else EDGE)
-            minWidth = dp(160f)
+            minWidth = dp(112f)
             setPadding(dp(24f), 0, dp(24f), 0)
             setOnClickListener { onClick() }
         }
@@ -63,9 +63,9 @@ class TopCountdown(private val context: Context, private val state: StateFlow<Sc
             addView(button(R.string.scr_undo, filled = true, onClick = undo), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(56f)))
         }
         val lp = WindowManager.LayoutParams(
-            // A set width (70 % of the top screen): a wrap-content overlay is first measured at a narrow
+            // A set width (80 % of the top screen): a wrap-content overlay is first measured at a narrow
             // preferred width, which cut Undo off.
-            (wc.resources.displayMetrics.widthPixels * 0.7f).toInt(),
+            (wc.resources.displayMetrics.widthPixels * 0.8f).toInt(),
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,

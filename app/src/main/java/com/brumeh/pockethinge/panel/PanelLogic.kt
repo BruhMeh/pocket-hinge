@@ -127,4 +127,18 @@ object PanelLogic {
 
     /** Minutes as "1 h 05" or "42 min". */
     fun timeLeft(minutes: Long?): String? = minutes?.takeIf { it >= 0 }?.let { if (it >= 60) "%d h %02d".format(it / 60, it % 60) else "$it min" }
+
+    /** Half the user's bottom level, never below 8 of 255; null when it is already that low. */
+    fun dimLevel(user: Int): Int? = (user / 2).coerceAtLeast(8).takeIf { it < user }
+
+    fun backlight(level: Int) = "echo $level > /sys/class/backlight/panel1-backlight/brightness"
+
+    /** SurfaceFlinger's page-flip count: how many frames the screens have shown. */
+    const val FLIPS_COMMAND = "service call SurfaceFlinger 1013"
+
+    /** The count from `Result: Parcel(00001234   '4...')`; null when the call failed. */
+    fun flips(output: String): Long? = Regex("""Parcel\(\s*([0-9a-fA-F]{8})""").find(output)?.groupValues?.get(1)?.toLongOrNull(16)
+
+    /** Frames per second over [ms]; null for a gap too short or long to mean anything, or a wrapped count. */
+    fun fps(frames: Long, ms: Long): Int? = if (frames < 0 || ms !in 500..10_000) null else Math.round(frames * 1000.0 / ms).toInt()
 }

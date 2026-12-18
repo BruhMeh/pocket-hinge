@@ -62,6 +62,24 @@ class Panel(private val context: Context, private val shell: ShellManager) {
         sync()
     }
 
+    /** Seconds without a touch before Touch goes back to Glance: 5, 10 (default) or 30. */
+    private val _quietAfter = MutableStateFlow(prefs.getInt(KEY_QUIET, 10))
+    val quietAfter: StateFlow<Int> = _quietAfter.asStateFlow()
+
+    fun setQuietAfter(s: Int) {
+        prefs.edit { putInt(KEY_QUIET, s) }
+        _quietAfter.value = s
+    }
+
+    /** Half the bottom backlight while quiet (root only), off by default. */
+    private val _dim = MutableStateFlow(prefs.getBoolean(KEY_DIM, false))
+    val dim: StateFlow<Boolean> = _dim.asStateFlow()
+
+    fun setDim(on: Boolean) {
+        prefs.edit { putBoolean(KEY_DIM, on) }
+        _dim.value = on
+    }
+
     /** Runs the service while the switch is on (Hinge's start calls this too). */
     fun sync() {
         val i = Intent(context, PanelService::class.java)
@@ -70,15 +88,30 @@ class Panel(private val context: Context, private val shell: ShellManager) {
 
     private companion object {
         const val KEY_ON = "on"
+        const val KEY_QUIET = "quiet_after"
+        const val KEY_DIM = "dim"
     }
 }
 
-enum class Sheet { NONE, SCREENS, MORE, CONFIRM_SWAP, CONFIRM_OFF }
+enum class Sheet { NONE, SCREENS, MORE, CONFIRM_SWAP, CONFIRM_OFF, SHOT_ONCE }
+
+enum class PanelTab { PANEL, PERFORMANCE }
+
+/** Nuts' controls as Nuts reports them; [state] says whether they can be used. */
+data class PerfState(
+    val state: NutsState = NutsState.Unknown,
+    val target: Int = 0,
+    val mode: String? = null,
+    val fan: String? = null,
+    val overlay: String? = null,
+)
 
 /** Everything the panel draws; each value is text already, so a tick changes only what it touches. */
 data class PanelState(
     val touch: Boolean = false,
     val sheet: Sheet = Sheet.NONE,
+    val tab: PanelTab = PanelTab.PANEL,
+    val perf: PerfState = PerfState(),
     val app: String = "",
     val clock: String = "",
     val fps: String = "–",
@@ -164,6 +197,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     override fun onDestroy() {
         countdown.remove()
+        // The switch went off or the service stops: the user's bottom level back at once.
+        dimmedFrom?.let { level -> runCatching { kotlinx.coroutines.runBlocking { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(level)) } } }
         removeWindow()
         registry.currentState = Lifecycle.State.DESTROYED
         super.onDestroy()
@@ -195,11 +230,15 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             if (show) {
                 if (window == null) addWindow()
                 refreshLocal(top)
-                if (_state.value.touch && _state.value.sheet == Sheet.NONE && SystemClock.elapsedRealtime() - lastTouch > QUIET_AFTER_MS) {
-                    _state.update { it.copy(touch = false) }
+                if (_state.value.perf.state !is NutsState.Connected) ownFps()
+                // Quiet and the switch on: dimmed; touched or the switch off: the user's level.
+                if (!_state.value.touch && app.panel.dim.value) dim() else undim()
+                if (_state.value.touch && _state.value.sheet == Sheet.NONE && SystemClock.elapsedRealtime() - lastTouch > app.panel.quietAfter.value * 1_000L) {
+                    _state.update { it.copy(touch = false, tab = PanelTab.PANEL) }
                 }
             } else {
                 removeWindow()
+                undim()
             }
             val seen = poke.value
             for (i in 0 until 20) {
@@ -253,7 +292,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         wordAt = at
         _state.update {
             it.copy(
-                fps = live?.fps?.let { f -> "%d".format(f.toInt()) } ?: "–",
+                // Without a reading from Nuts, Hinge's own count (ownFps) stays.
+                fps = live?.fps?.let { f -> "%d".format(f.toInt()) } ?: it.fps,
                 target = live?.fpsTarget?.takeIf { t -> t > 0 && live.autoOn && word != PanelLogic.Word.WAITING },
                 word = word,
                 nutsLine = PanelLogic.nutsLine(n),
@@ -262,6 +302,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 temp = temp?.let { t -> "%d".format(t.toInt()) } ?: "–",
                 hot = hot,
                 tempAlert = tOn,
+                perf = PerfState(n, live?.fpsTarget ?: (n as? NutsState.Idle)?.live?.fpsTarget ?: 0, live?.mode ?: (n as? NutsState.Idle)?.live?.mode,
+                    live?.fan ?: (n as? NutsState.Idle)?.live?.fan, live?.overlay ?: (n as? NutsState.Idle)?.live?.overlay),
             )
         }
     }
@@ -302,27 +344,13 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         override fun touched(wake: Boolean) {
             lastTouch = SystemClock.elapsedRealtime()
             if (wake) {
+                lifecycleScope.launch { undim() }
                 _state.update { it.copy(touch = true) }
                 lifecycleScope.launch { readBrightness() }
             }
         }
 
-        override fun screenshot() {
-            lifecycleScope.launch {
-                val saved = app.screenshots.take(around = { capture ->
-                    // Never in a bottom shot: hidden for the capture only.
-                    // Views only on the main thread: the capture itself runs on the shell's.
-                    withContext(Dispatchers.Main) { window?.second?.visibility = android.view.View.INVISIBLE }
-                    delay(50)
-                    try { capture() } finally { withContext(Dispatchers.Main + NonCancellable) { window?.second?.visibility = android.view.View.VISIBLE } }
-                })
-                if (saved != null) {
-                    _state.update { it.copy(shotDone = true) }
-                    delay(1_500)
-                    _state.update { it.copy(shotDone = false) }
-                }
-            }
-        }
+        override fun screenshot() = screenshotWith(app.screenshots.settings.value)
 
         override fun swap() {
             lifecycleScope.launch {
@@ -368,10 +396,92 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
         override fun installed(pkg: String) = packageManager.getLaunchIntentForPackage(pkg) != null
 
+        override fun tab(t: PanelTab) = _state.update { it.copy(tab = t) }
+
+        /** One of Nuts' Automation keys, saved to the game's profile (the app on top). */
+        override fun nuts(key: String, value: String) {
+            _state.update {
+                it.copy(
+                    perf = when (key) {
+                        "fps" -> it.perf.copy(target = value.toIntOrNull() ?: 0)
+                        "mode" -> it.perf.copy(mode = value)
+                        "fan" -> it.perf.copy(fan = value)
+                        "overlay" -> it.perf.copy(overlay = value)
+                        else -> it.perf
+                    },
+                )
+            }
+            val extras = buildMap { put(key, value); topApp?.let { put("profile", it) } }
+            lifecycleScope.launch(Dispatchers.IO) { app.nuts.set(extras) }
+        }
+
+        override fun openUrl(url: String) {
+            val i = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { startActivity(i, ActivityOptions.makeBasic().setLaunchDisplayId(0).toBundle()) }
+        }
+
+        override fun shotOnce(s: com.brumeh.pockethinge.screens.ShotSettings) {
+            _state.update { it.copy(sheet = Sheet.NONE) }
+            screenshotWith(s)
+        }
+
         override fun hide() {
             hiddenFor = topApp
             removeWindow()
+            lifecycleScope.launch { undim() }
         }
+    }
+
+    private fun screenshotWith(settings: com.brumeh.pockethinge.screens.ShotSettings) {
+        lifecycleScope.launch {
+            val saved = app.screenshots.take(settings, around = { capture ->
+                // Never in a bottom shot: hidden for the capture only. Views only on the main thread.
+                withContext(Dispatchers.Main) { window?.second?.visibility = android.view.View.INVISIBLE }
+                delay(50)
+                try { capture() } finally { withContext(Dispatchers.Main + NonCancellable) { window?.second?.visibility = android.view.View.VISIBLE } }
+            })
+            if (saved != null) {
+                _state.update { it.copy(shotDone = true) }
+                delay(1_500)
+                _state.update { it.copy(shotDone = false) }
+            }
+        }
+    }
+
+    /** The user's bottom level while the panel dims it; null when not dimmed. */
+    private var dimmedFrom: Int? = null
+
+    /**
+     * Quiet: half the user's bottom level (root, opt-in). Only the live backlight is written, never
+     * AYANEO's saved level, and the level is read each time so a change made meanwhile is kept. A
+     * temporary state: if Hinge's process goes, the watchdog (and the next start) put it back.
+     */
+    private suspend fun dim() {
+        if (dimmedFrom != null || !app.panel.dim.value || !app.shell.status.value.hasRoot) return
+        val level = Settings.Global.getString(contentResolver, com.brumeh.pockethinge.screens.BottomBrightness.KEY)?.toIntOrNull() ?: return
+        val low = PanelLogic.dimLevel(level) ?: return
+        app.safety.setTemporary(DIM_ID, PanelLogic.backlight(level))
+        if (runCatching { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(low)).ok }.getOrDefault(false)) dimmedFrom = level
+        else app.safety.setTemporary(DIM_ID, null)
+    }
+
+    private suspend fun undim() {
+        val level = dimmedFrom ?: return
+        dimmedFrom = null
+        runCatching { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(level)) }
+        app.safety.setTemporary(DIM_ID, null)
+    }
+
+    private var flips: Pair<Long, Long>? = null
+
+    /** Without Pocket Nuts: the FPS from SurfaceFlinger's frame count (shell), shown only when it reads. */
+    private suspend fun ownFps() {
+        val r = runCatching { app.shell.exec(app.shell.readPrivilege, PanelLogic.FLIPS_COMMAND) }.getOrNull() ?: return
+        val count = PanelLogic.flips(r.output) ?: return
+        val now = SystemClock.elapsedRealtime()
+        val fps = flips?.let { (c, t) -> PanelLogic.fps(count - c, now - t) }
+        flips = count to now
+        if (fps != null) _state.update { it.copy(fps = "$fps") }
     }
 
     private suspend fun readBrightness() {
@@ -384,7 +494,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         const val ACTION_SHOW = "show"
         private const val CHANNEL = "panel"
         private const val BOTTOM = 2
-        const val QUIET_AFTER_MS = 10_000L
+        private const val DIM_ID = "panel_dim"
     }
 }
 
@@ -401,4 +511,8 @@ interface PanelActions {
     fun open(pkg: String)
     fun installed(pkg: String): Boolean
     fun hide()
+    fun tab(t: PanelTab)
+    fun nuts(key: String, value: String)
+    fun openUrl(url: String)
+    fun shotOnce(s: com.brumeh.pockethinge.screens.ShotSettings)
 }

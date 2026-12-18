@@ -30,6 +30,9 @@ data class NutsLive(
     val cpuTemp: Double? = null,
     /** Nuts flags the device hot (CPU or GPU). */
     val hot: Boolean = false,
+    /** Fan mode (`auto`, `quiet`, `balanced`, `cool`, `ayaneo`) and overlay style (`off`, `mini`, `compact`, `full`). */
+    val fan: String? = null,
+    val overlay: String? = null,
 ) {
     /** Nuts' loop runs and the sample is fresh: older than 6 s means it stopped measuring. */
     val measuring: Boolean get() = running && ageMs != null && ageMs <= MAX_AGE_MS
@@ -58,6 +61,8 @@ data class NutsLive(
                 powerLimitW = num("power_limit_w")?.toDouble()?.takeIf { it > 0 },
                 cpuTemp = num("cpu_temp")?.toDouble(),
                 hot = num("hot")?.toInt() == 1,
+                fan = str("fan"),
+                overlay = str("overlay"),
             )
         }
     }
