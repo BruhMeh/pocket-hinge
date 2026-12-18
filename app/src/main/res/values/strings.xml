@@ -236,14 +236,14 @@
     <string name="opens_top">Top</string>
     <string name="opens_bottom">Bottom</string>
     <string name="opens_unset">Not set</string>
-    <string name="games_open">Open</string>
+    <string name="games_open">Open app</string>
     <string name="games_reopen_note">Opens on its screen only when started with Open here: it can\'t move while it runs.</string>
     <string name="helper_title">Hinge helper</string>
     <string name="helper_unlocks">Remembers each app\'s screen and sees which game is in front.</string>
     <string name="helper_on">on</string>
     <string name="helper_off">off</string>
     <string name="helper_on_line">The Hinge helper is on.</string>
-    <string name="helper_turn_on">Turn on…</string>
+    <string name="helper_turn_on">Turn on Hinge helper…</string>
     <string name="helper_disclosure_title">What the Hinge helper reads</string>
     <string name="helper_disclosure">It sees which app comes to the front on each screen; with the touchpad on, it taps and scrolls on the top screen where you point. Nothing else: no text, no screen content. Nothing leaves the device. It is an accessibility service: you can turn it off any time in Android\'s Accessibility settings, or with Put everything back in Settings.</string>
     <string name="helper_agree">Agree and turn on</string>
@@ -306,7 +306,8 @@
     <string name="scr_off_ways_root">Ways back: Undo in the next 15 s; Both screens on here in Hinge, on the screen that stays on, and in Hinge\'s notification. If Hinge stops, both come back on within 5 s.</string>
     <string name="scr_off_ways">Ways back: Undo in the next 15 s; Both screens on here in Hinge, on the screen that stays on, and in Hinge\'s notification. If Hinge stops, both come back on when it starts again.</string>
     <string name="scr_off_top_note">While the top is off, its apps and Hinge show on the bottom screen.</string>
-    <string name="scr_off_do">Turn off</string>
+    <string name="scr_off_do">Turn off bottom screen</string>
+    <string name="scr_off_do_top">Turn off top screen</string>
     <string name="scr_off_confirm">Back on in %1$d s unless you keep it.</string>
     <string name="scr_undo">Undo</string>
     <string name="scr_both_on">Both screens on</string>
@@ -319,8 +320,8 @@
     <string name="kbd_on_line">On: Hinge keyboard is the keyboard in use</string>
     <string name="kbd_off_line">Off: your keyboard opens on the top screen, over the app</string>
     <string name="kbd_allow_overlay">Allow the keys over other apps</string>
-    <string name="kbd_turn_on">Turn on…</string>
-    <string name="kbd_turn_off">Turn off</string>
+    <string name="kbd_turn_on">Turn on Hinge keyboard…</string>
+    <string name="kbd_turn_off">Turn off Hinge keyboard</string>
     <string name="kbd_disclosure_title">Before you turn it on</string>
     <string name="kbd_disclosure">Android warns that a keyboard can collect what you type. Hinge keyboard types only the keys you press: it keeps nothing and sends nothing anywhere. Its keys show over other apps on the bottom screen. Turn off brings your keyboard back.</string>
     <string name="kbd_agree">Agree and turn on</string>
@@ -474,7 +475,7 @@
     <string name="comp_files">Files</string>
     <string name="comp_files_hint">Your own PDF, image or text files. Hinge keeps a link to each, not a copy.</string>
     <string name="comp_file_add">Add a file</string>
-    <string name="comp_file_open">Open</string>
+    <string name="comp_file_open">Open file</string>
     <string name="comp_file_no_app">No app on this device opens this file.</string>
     <string name="guide_open_top">Open on the top screen</string>
     <string name="guide_file_gone">This file is gone or can\'t be read any more.</string>

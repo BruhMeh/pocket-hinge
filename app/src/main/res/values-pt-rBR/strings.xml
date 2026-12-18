@@ -219,14 +219,14 @@
     <string name="opens_top">Em cima</string>
     <string name="opens_bottom">Embaixo</string>
     <string name="opens_unset">Sem regra</string>
-    <string name="games_open">Abrir</string>
+    <string name="games_open">Abrir app</string>
     <string name="games_reopen_note">Só abre na sua tela quando iniciado com Abrir aqui: ele não pode mudar de tela aberto.</string>
     <string name="helper_title">Ajudante do Hinge</string>
     <string name="helper_unlocks">Lembra a tela de cada app e vê qual jogo está na frente.</string>
     <string name="helper_on">ligado</string>
     <string name="helper_off">desligado</string>
     <string name="helper_on_line">O ajudante do Hinge está ligado.</string>
-    <string name="helper_turn_on">Ligar…</string>
+    <string name="helper_turn_on">Ligar ajudante do Hinge…</string>
     <string name="helper_disclosure_title">O que o ajudante do Hinge lê</string>
     <string name="helper_disclosure">Ele vê qual app vem para a frente em cada tela; com o touchpad ligado, toca e rola na tela de cima onde você aponta. Nada mais: nenhum texto, nenhum conteúdo da tela. Nada sai do aparelho. É um serviço de acessibilidade: você pode desligá-lo quando quiser nas configurações de Acessibilidade do Android, ou com Voltar tudo em Configurações.</string>
     <string name="helper_agree">Concordar e ligar</string>
@@ -289,7 +289,8 @@
     <string name="scr_off_ways_root">Como voltar: Desfazer nos próximos 15 s; Ligar as duas telas aqui no Hinge, na tela que fica ligada, e na notificação do Hinge. Se o Hinge parar, as duas voltam em até 5 s.</string>
     <string name="scr_off_ways">Como voltar: Desfazer nos próximos 15 s; Ligar as duas telas aqui no Hinge, na tela que fica ligada, e na notificação do Hinge. Se o Hinge parar, as duas voltam quando ele abrir de novo.</string>
     <string name="scr_off_top_note">Com a de cima desligada, os apps dela e o Hinge aparecem na tela de baixo.</string>
-    <string name="scr_off_do">Desligar</string>
+    <string name="scr_off_do">Desligar tela de baixo</string>
+    <string name="scr_off_do_top">Desligar tela de cima</string>
     <string name="scr_off_confirm">Volta em %1$d s, a menos que você mantenha.</string>
     <string name="scr_undo">Desfazer</string>
     <string name="scr_both_on">Ligar as duas telas</string>
@@ -302,8 +303,8 @@
     <string name="kbd_on_line">Ligado: o teclado do Hinge é o teclado em uso</string>
     <string name="kbd_off_line">Desligado: seu teclado abre na tela de cima, sobre o app</string>
     <string name="kbd_allow_overlay">Permitir as teclas sobre outros apps</string>
-    <string name="kbd_turn_on">Ligar…</string>
-    <string name="kbd_turn_off">Desligar</string>
+    <string name="kbd_turn_on">Ligar teclado do Hinge…</string>
+    <string name="kbd_turn_off">Desligar teclado do Hinge</string>
     <string name="kbd_disclosure_title">Antes de ligar</string>
     <string name="kbd_disclosure">O Android avisa que um teclado pode coletar o que você digita. O teclado do Hinge digita só as teclas que você aperta: não guarda nada e não envia nada a lugar nenhum. As teclas aparecem sobre outros apps na tela de baixo. Desligar traz seu teclado de volta.</string>
     <string name="kbd_agree">Concordar e ligar</string>
@@ -457,7 +458,7 @@
     <string name="comp_files">Arquivos</string>
     <string name="comp_files_hint">Seus próprios arquivos PDF, de imagem ou de texto. O Hinge guarda um link para cada um, não uma cópia.</string>
     <string name="comp_file_add">Adicionar um arquivo</string>
-    <string name="comp_file_open">Abrir</string>
+    <string name="comp_file_open">Abrir arquivo</string>
     <string name="comp_file_no_app">Nenhum app deste aparelho abre este arquivo.</string>
     <string name="guide_open_top">Abrir na tela de cima</string>
     <string name="guide_file_gone">Este arquivo não existe mais ou não pode ser lido.</string>

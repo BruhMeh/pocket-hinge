@@ -117,4 +117,14 @@ class NutsClientTest {
         )
         assertNull(NutsClient(FakeNuts(denied = true)) { true }.profiles())
     }
+
+    @Test fun debugBuildAlsoCountsTheReleasedNuts() {
+        assertEquals(
+            listOf("com.brumeh.pocketnuts.debug", "com.brumeh.pocketnuts"),
+            com.brumeh.pockethinge.nuts.NutsProvider.packages("com.brumeh.pocketnuts.debug", debug = true),
+        )
+        assertEquals(listOf("com.brumeh.pocketnuts"), com.brumeh.pockethinge.nuts.NutsProvider.packages("com.brumeh.pocketnuts", debug = false))
+        // Only the released one installed: counted, and it gives the debug build no answer, so Home says to update it.
+        assertEquals(NutsState.NoAccess, NutsClient(FakeNuts(live = null)) { true }.live())
+    }
 }
