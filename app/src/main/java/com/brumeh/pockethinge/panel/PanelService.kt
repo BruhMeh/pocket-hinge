@@ -556,7 +556,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
         /** Guides' list on the top screen, in its order: the game playing now, emulator games, Android games. */
         override fun guideChoices(): List<Pair<String, String>> =
-            com.brumeh.pockethinge.ui.Catalog.guides(app.companion.games.value, app.games.list.value, app.companion.current.value, topApp, app.placement::label)
+            com.brumeh.pockethinge.ui.Catalog.guides(app.companion.games.value, app.games.list.value, app.companion.current.value, topApp, app.games::isGame, app.placement::label)
                 .map { it.key to it.name }
 
         override fun guidePicking(on: Boolean) = _state.update { it.copy(guide = it.guide.copy(picking = on)) }

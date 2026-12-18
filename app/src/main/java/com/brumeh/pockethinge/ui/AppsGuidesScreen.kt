@@ -76,7 +76,7 @@ fun GuidesScreen(vm: HomeViewModel) {
     val edits by vm.companionEdits.collectAsStateWithLifecycle()
     val saved by vm.savedEdits.collectAsStateWithLifecycle()
     // In the order of when the section opened, so rows don't move under the cursor.
-    val all = remember { Catalog.guides(emu, apps, now, vm.frontApp(), vm::gameLabel) }
+    val all = remember { Catalog.guides(emu, apps, now, vm.frontApp(), vm::isGame, vm::gameLabel) }
     Page(R.string.nav_guides, vm) {
         if (remember(tick) { !vm.helperOn() }) SectionCard(stringResource(R.string.helper_title)) { HelperRow(vm, onChanged = { tick++ }) }
         if (remember(tick) { !vm.canFindGames() }) SectionCard(stringResource(R.string.comp_find_title)) { SourceRows(vm) }

@@ -18,12 +18,13 @@ object Catalog {
     /**
      * Guides' rows: the game playing now first (the one the companion found in the app on top, or
      * that app itself when it is a game), then games in emulators and Android games, newest first.
-     * An app counts as an emulator once a game was found in it.
+     * An app counts as an emulator once a game was found in it. Android games are the apps that say they
+     * are games ([isGame]), so tools played beside them stay out.
      */
-    fun guides(emu: List<EmuGame>, apps: List<Games.Entry>, playing: EmuGame?, front: String?, label: (String) -> String): List<Game> {
+    fun guides(emu: List<EmuGame>, apps: List<Games.Entry>, playing: EmuGame?, front: String?, isGame: (String) -> Boolean, label: (String) -> String): List<Game> {
         val emulators = emu.map { it.pkg }.toSet()
         val inEmu = emu.sortedByDescending { it.lastSeen }.map { Game(it.key, it.name, it.pkg, it.lastSeen, Group.EMULATOR) }
-        val android = apps.filter { it.pkg !in emulators }.sortedByDescending { it.lastSeen }
+        val android = apps.filter { it.pkg !in emulators && isGame(it.pkg) }.sortedByDescending { it.lastSeen }
             .map { Game(Companion.APP + it.pkg, label(it.pkg), it.pkg, it.lastSeen, Group.ANDROID) }
         val now = when {
             front == null -> null

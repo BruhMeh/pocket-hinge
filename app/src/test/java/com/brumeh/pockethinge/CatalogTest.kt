@@ -18,8 +18,14 @@ class CatalogTest {
     private val emerald = EmuGame("rom:Emerald.gba", "ra", 50)
     private val apps = listOf(Games.Entry("duck", 30, null), Games.Entry("ra", 50, null), Games.Entry("cells", 10, OpensOn.TOP), Games.Entry("tetris", 40, null))
 
-    private fun guides(playing: EmuGame?, front: String?) =
-        Catalog.guides(listOf(crash, emerald), apps, playing, front) { it.uppercase() }.map { it.key to it.group }
+    private fun guides(playing: EmuGame?, front: String?, isGame: (String) -> Boolean = { true }) =
+        Catalog.guides(listOf(crash, emerald), apps, playing, front, isGame) { it.uppercase() }.map { it.key to it.group }
+
+    @Test fun appsThatAreNotGamesStayOutOfAndroidGames() {
+        assertEquals(listOf("rom:Emerald.gba", "rom:Crash.cue", "app:tetris"), guides(null, null) { it != "cells" }.map { it.first })
+        // A tool on top is not pinned either.
+        assertEquals("rom:Emerald.gba" to Group.EMULATOR, guides(null, "cells") { it != "cells" }.first())
+    }
 
     @Test fun thePlayingGameIsPinnedThenEmulatorGamesThenAndroidGames() {
         assertEquals(
