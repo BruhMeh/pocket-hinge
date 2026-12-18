@@ -104,20 +104,38 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String) {
         AddField(stringResource(R.string.comp_check_hint), stringResource(R.string.comp_check_add)) { t ->
             t.isNotBlank().also { if (it) vm.saveNotes(key, n.copy(checks = n.checks + Check(t.trim(), false))) }
         }
+        Head(stringResource(R.string.comp_files))
+        Hint(stringResource(R.string.comp_files_hint))
+        var cantOpen by remember { mutableStateOf(false) }
+        n.files.forEach { f ->
+            Removable(f.name, onRemove = { vm.removeFile(key, f) }, detail = R.string.comp_file_remove_detail) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(f.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    OutlinedButton({ cantOpen = !vm.openFileOnTop(f) }, Modifier.control()) { Text(stringResource(R.string.comp_file_open)) }
+                }
+            }
+        }
+        if (cantOpen) WarnLine(stringResource(R.string.comp_file_no_app))
+        val pick = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+        ) { uri -> if (uri != null) vm.addFile(key, uri) }
+        OutlinedButton({ runCatching { pick.launch(arrayOf("application/pdf", "image/*", "text/*")) } }, Modifier.control()) {
+            Text(stringResource(R.string.comp_file_add))
+        }
         Hint(stringResource(R.string.comp_kept_here))
         OutlinedButton({ open = false }, Modifier.control()) { Text(stringResource(R.string.comp_close)) }
     }
 }
 
-/** A row with Remove, which asks in place first: what the user wrote is gone for good. */
+/** A row with Remove, which asks in place first, saying what is lost ([detail]). */
 @Composable
-private fun Removable(what: String, onRemove: () -> Unit, content: @Composable () -> Unit) {
+private fun Removable(what: String, onRemove: () -> Unit, detail: Int = R.string.comp_remove_detail, content: @Composable () -> Unit) {
     val confirm = rememberConfirm()
     if (confirm.open) {
         ConfirmBlock(
             confirm,
             ask = stringResource(R.string.comp_remove_ask, what),
-            detail = stringResource(R.string.comp_remove_detail),
+            detail = stringResource(detail),
             action = stringResource(R.string.comp_remove),
             onConfirm = onRemove,
             keep = stringResource(R.string.keep),

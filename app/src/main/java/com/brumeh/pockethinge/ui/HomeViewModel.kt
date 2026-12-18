@@ -248,6 +248,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val companionEdits = deps.companion.edits
     fun gameNotes(key: String) = deps.companion.notes(key)
     fun saveNotes(key: String, n: com.brumeh.pockethinge.companion.GameNotes) = deps.companion.save(key, n)
+    fun addFile(key: String, uri: android.net.Uri) = deps.companion.addFile(key, uri)
+    fun removeFile(key: String, f: com.brumeh.pockethinge.companion.FileRef) = deps.companion.removeFile(key, f)
+    fun openFileOnTop(f: com.brumeh.pockethinge.companion.FileRef) = deps.companion.openOnTop(f)
     fun refreshGame() { viewModelScope.launch { deps.companion.refresh() } }
     fun canFindGames() = deps.shell.status.value.hasShell
     val gameGrants = deps.companion.grants

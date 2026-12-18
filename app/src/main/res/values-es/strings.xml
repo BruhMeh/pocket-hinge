@@ -454,4 +454,15 @@
     <string name="guide_other">Otro juego</string>
     <string name="guide_empty">Nada para este juego todavía. Añade enlaces a guías, notas y una lista de tareas en la pantalla de arriba, en Juegos.</string>
     <string name="guide_back">Atrás</string>
+    <string name="comp_files">Archivos</string>
+    <string name="comp_files_hint">Tus propios archivos PDF, de imagen o de texto. Hinge guarda un enlace a cada uno, no una copia.</string>
+    <string name="comp_file_add">Añadir un archivo</string>
+    <string name="comp_file_open">Abrir</string>
+    <string name="comp_file_no_app">Ninguna app de este dispositivo abre este archivo.</string>
+    <string name="guide_open_top">Abrir en la pantalla de arriba</string>
+    <string name="guide_file_gone">Este archivo ya no está o no se puede leer.</string>
+    <string name="guide_prev">Anterior</string>
+    <string name="guide_next">Siguiente</string>
+    <string name="guide_page">%1$d / %2$d</string>
+    <string name="comp_file_remove_detail">Hinge olvida el enlace; el archivo sigue donde está.</string>
 </resources>

@@ -107,6 +107,8 @@ data class GuideState(
     val notes: com.brumeh.pockethinge.companion.GameNotes = com.brumeh.pockethinge.companion.GameNotes(),
     val picking: Boolean = false,
     val web: String? = null,
+    /** The user's file open in the panel, if any. */
+    val file: com.brumeh.pockethinge.companion.FileRef? = null,
 )
 
 /** Nuts' controls as Nuts reports them; [state] says whether they can be used. */
@@ -453,7 +455,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         override fun installed(pkg: String) = packageManager.getLaunchIntentForPackage(pkg) != null
 
         override fun tab(t: PanelTab) {
-            _state.update { it.copy(tab = t, guide = it.guide.copy(picking = false, web = null)) }
+            _state.update { it.copy(tab = t, guide = it.guide.copy(picking = false, web = null, file = null)) }
             if (t == PanelTab.GUIDE) {
                 refreshGuide()
                 // The emulator may have loaded another game since it came up.
@@ -482,6 +484,10 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
 
         override fun guideWeb(url: String?) = _state.update { it.copy(guide = it.guide.copy(web = url)) }
+
+        override fun guideFile(f: com.brumeh.pockethinge.companion.FileRef?) = _state.update { it.copy(guide = it.guide.copy(file = f)) }
+
+        override fun guideOpenTop(f: com.brumeh.pockethinge.companion.FileRef) { app.companion.openOnTop(f) }
 
         /** One of Nuts' Automation keys, saved to the game's profile (the app on top). */
         override fun nuts(key: String, value: String) {
@@ -616,5 +622,9 @@ interface PanelActions {
     fun guideToggle(index: Int)
     /** Opens [url] in the panel, or closes the page when null. */
     fun guideWeb(url: String?)
+    /** Shows [f] in the panel (PDF, image, text), or closes it when null. */
+    fun guideFile(f: com.brumeh.pockethinge.companion.FileRef?)
+    /** Opens [f] with the user's viewer on the top screen (types the panel doesn't draw). */
+    fun guideOpenTop(f: com.brumeh.pockethinge.companion.FileRef)
     fun shotOnce(s: com.brumeh.pockethinge.screens.ShotSettings)
 }

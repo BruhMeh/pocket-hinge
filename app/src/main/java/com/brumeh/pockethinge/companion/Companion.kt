@@ -35,9 +35,33 @@ enum class Source(val section: String, val file: String, val fromEnd: Boolean, v
 data class Link(val title: String, val url: String)
 data class Check(val text: String, val done: Boolean)
 
-/** The user's own things for one game: guide links, notes and a checklist. Nothing third-party is stored. */
-data class GameNotes(val links: List<Link> = emptyList(), val text: String = "", val checks: List<Check> = emptyList()) {
-    val count get() = links.size + checks.size + (if (text.isBlank()) 0 else 1)
+/** One of the user's own files, kept as a link (with read permission), never copied. */
+data class FileRef(val name: String, val uri: String, val mime: String) {
+    /** How the panel shows it: drawn there (PDF, image, text) or opened on the top screen. */
+    val kind get() = FileKind.of(mime)
+}
+
+enum class FileKind {
+    PDF, IMAGE, TEXT, OTHER;
+
+    companion object {
+        fun of(mime: String) = when {
+            mime == "application/pdf" -> PDF
+            mime.startsWith("image/") -> IMAGE
+            mime.startsWith("text/") -> TEXT
+            else -> OTHER
+        }
+    }
+}
+
+/** The user's own things for one game: guide links, notes, a checklist and files. Nothing third-party is stored. */
+data class GameNotes(
+    val links: List<Link> = emptyList(),
+    val text: String = "",
+    val checks: List<Check> = emptyList(),
+    val files: List<FileRef> = emptyList(),
+) {
+    val count get() = links.size + checks.size + files.size + (if (text.isBlank()) 0 else 1)
 }
 
 /**
@@ -109,10 +133,12 @@ class Companion(private val context: Context, private val shell: ShellManager) {
         val o = runCatching { JSONObject(prefs.getString(NOTES + key, null) ?: return GameNotes()) }.getOrNull() ?: return GameNotes()
         val links = o.optJSONArray("links") ?: JSONArray()
         val checks = o.optJSONArray("checks") ?: JSONArray()
+        val files = o.optJSONArray("files") ?: JSONArray()
         return GameNotes(
             (0 until links.length()).map { links.getJSONObject(it).let { l -> Link(l.optString("t"), l.optString("u")) } },
             o.optString("text"),
             (0 until checks.length()).map { checks.getJSONObject(it).let { c -> Check(c.optString("t"), c.optBoolean("d")) } },
+            (0 until files.length()).map { files.getJSONObject(it).let { f -> FileRef(f.optString("n"), f.optString("u"), f.optString("m")) } },
         )
     }
 
@@ -121,6 +147,7 @@ class Companion(private val context: Context, private val shell: ShellManager) {
             .put("links", JSONArray(n.links.map { JSONObject().put("t", it.title).put("u", it.url) }))
             .put("text", n.text)
             .put("checks", JSONArray(n.checks.map { JSONObject().put("t", it.text).put("d", it.done) }))
+            .put("files", JSONArray(n.files.map { JSONObject().put("n", it.name).put("u", it.uri).put("m", it.mime) }))
         prefs.edit { putString(NOTES + key, o.toString()) }
         _edits.value++
     }
@@ -138,6 +165,33 @@ class Companion(private val context: Context, private val shell: ShellManager) {
             all.getJSONObject(k).let { EmuGame(k, it.optString("pkg"), it.optLong("seen")) }
         }.sortedByDescending { it.lastSeen }.toList()
     }
+
+    /** The user picked [uri] for [key]: read permission kept across restarts, the file itself left where it is. */
+    fun addFile(key: String, uri: Uri) {
+        val r = context.contentResolver
+        runCatching { r.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        val name = runCatching {
+            r.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+        val n = notes(key)
+        if (n.files.none { it.uri == uri.toString() }) save(key, n.copy(files = n.files + FileRef(name, uri.toString(), r.getType(uri) ?: "")))
+    }
+
+    /** Takes [f] off [key]; the read permission goes too when no other game lists the file. */
+    fun removeFile(key: String, f: FileRef) {
+        val n = notes(key)
+        save(key, n.copy(files = n.files.filter { it.uri != f.uri }))
+        val elsewhere = prefs.all.keys.any { k -> k.startsWith(NOTES) && notes(k.removePrefix(NOTES)).files.any { it.uri == f.uri } }
+        if (!elsewhere) runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(f.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    }
+
+    /** Opens [f] with the viewer the user has, on the top screen; false when nothing can open it. */
+    fun openOnTop(f: FileRef): Boolean = runCatching {
+        val i = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(f.uri), f.mime.ifEmpty { "*/*" })
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(i, android.app.ActivityOptions.makeBasic().setLaunchDisplayId(0).toBundle())
+        true
+    }.getOrDefault(false)
 
     /** The user picked [tree] for [s]: kept across restarts, the folder picked before let go. */
     fun grant(s: Source, tree: Uri) {

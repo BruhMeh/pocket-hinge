@@ -33,6 +33,12 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.ui.graphics.asImageBitmap
+import com.brumeh.pockethinge.companion.FileKind
+import com.brumeh.pockethinge.companion.FileRef
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Dashboard
@@ -133,6 +139,11 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
         val web = s.guide.web
         if (guide && web != null) {
             WebPage(web, actions)
+            return@Box
+        }
+        val file = s.guide.file
+        if (guide && file != null) {
+            FileView(file, actions)
             return@Box
         }
         Header(s, lo, compact = perf || guide)
@@ -535,6 +546,18 @@ private fun Guide(s: PanelState, a: PanelActions) {
             Text(stringResource(R.string.comp_guides), color = TouchLo, fontSize = 14.sp)
             n.links.forEach { l -> GuideRow(l.title, Icons.AutoMirrored.Rounded.OpenInNew) { a.guideWeb(l.url) } }
         }
+        if (n.files.isNotEmpty()) {
+            Text(stringResource(R.string.comp_files), color = TouchLo, fontSize = 14.sp)
+            n.files.forEach { f ->
+                val icon = when (f.kind) {
+                    FileKind.PDF -> Icons.Rounded.PictureAsPdf
+                    FileKind.IMAGE -> Icons.Rounded.Image
+                    FileKind.TEXT -> Icons.Rounded.Description
+                    FileKind.OTHER -> Icons.AutoMirrored.Rounded.OpenInNew
+                }
+                GuideRow(f.name, icon) { if (f.kind == FileKind.OTHER) a.guideOpenTop(f) else a.guideFile(f) }
+            }
+        }
         if (n.text.isNotBlank()) {
             Text(stringResource(R.string.comp_notes), color = TouchLo, fontSize = 14.sp)
             Text(n.text, color = TouchHi, fontSize = 16.sp)
@@ -605,6 +628,51 @@ private fun WebPage(url: String, a: PanelActions) {
                 if (v != null && v.canGoBack()) v.goBack() else a.guideWeb(null)
             }
             SheetButton(stringResource(R.string.comp_close), Modifier.weight(1f)) { a.guideWeb(null) }
+        }
+    }
+}
+
+/**
+ * One of the user's files drawn in the panel: text as monospace lines, an image to the panel's
+ * width, a PDF one page at a time with PdfRenderer. Read only, straight from the file's link.
+ */
+@Composable
+private fun FileView(f: FileRef, a: PanelActions) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var page by remember(f.uri) { androidx.compose.runtime.mutableIntStateOf(0) }
+    var pages by remember(f.uri) { androidx.compose.runtime.mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize().padding(start = Side, end = Side, top = 48.dp, bottom = 16.dp)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(Tile)) {
+            val width = constraints.maxWidth
+            // Null while loading; Gone when the file can no longer be read.
+            val content by androidx.compose.runtime.produceState<Any?>(null, f.uri, page, width) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { FileRender.load(ctx, f, page, width) }.getOrNull() ?: FileRender.Gone
+                }
+            }
+            when (val c = content) {
+                null -> Unit
+                FileRender.Gone -> Text(stringResource(R.string.guide_file_gone), color = TouchHi, fontSize = 16.sp, modifier = Modifier.padding(16.dp))
+                is FileRender.Lines -> androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().padding(8.dp)) {
+                    items(c.lines.size) { i ->
+                        Text(c.lines[i], color = TouchHi, fontSize = 12.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                    }
+                }
+                is FileRender.Picture -> {
+                    androidx.compose.runtime.LaunchedEffect(c.pages) { pages = c.pages }
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), true)) {
+                        androidx.compose.foundation.Image(c.bitmap.asImageBitmap(), null, Modifier.fillMaxWidth(), contentScale = androidx.compose.ui.layout.ContentScale.FillWidth)
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (f.kind == FileKind.PDF && pages > 1) {
+                SheetButton(stringResource(R.string.guide_prev), Modifier.weight(1f), if (page > 0) TouchHi else Edge) { if (page > 0) page-- }
+                Text(stringResource(R.string.guide_page, page + 1, pages), color = TouchLo, fontSize = 16.sp)
+                SheetButton(stringResource(R.string.guide_next), Modifier.weight(1f), if (page < pages - 1) TouchHi else Edge) { if (page < pages - 1) page++ }
+            }
+            SheetButton(stringResource(R.string.comp_close), Modifier.weight(1f)) { a.guideFile(null) }
         }
     }
 }
