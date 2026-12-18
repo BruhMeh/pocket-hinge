@@ -72,7 +72,7 @@ class HingeIme : InputMethodService() {
         hideKeys()
         if (!Settings.canDrawOverlays(this)) return
         val display = getSystemService(DisplayManager::class.java).getDisplay(BOTTOM) ?: return
-        val wc = createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        val wc = com.brumeh.pockethinge.windowContext(this, display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         val wm = wc.getSystemService(WindowManager::class.java)
         val view = build(wc)
         val lp = WindowManager.LayoutParams(

@@ -128,7 +128,7 @@ class TouchLockService : Service() {
     /** A full-screen window on the bottom display that takes every tap and never takes focus. */
     private fun addOverlay() {
         val display = getSystemService(DisplayManager::class.java).getDisplay(BOTTOM) ?: return
-        val wc = createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        val wc = com.brumeh.pockethinge.windowContext(this, display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         val v = View(wc)
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,

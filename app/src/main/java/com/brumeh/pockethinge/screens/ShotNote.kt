@@ -26,7 +26,7 @@ fun showShotNote(context: Context, text: String) {
             return@post
         }
         val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)
-        val wc = context.createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        val wc = com.brumeh.pockethinge.windowContext(context, display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         val wm = wc.getSystemService(WindowManager::class.java)
         fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, wc.resources.displayMetrics).toInt()
         val view = TextView(wc).apply {

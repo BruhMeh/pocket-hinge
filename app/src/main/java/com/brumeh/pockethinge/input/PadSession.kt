@@ -71,7 +71,7 @@ class PadSession(
             }
         }
 
-        val bc = service.createDisplayContext(bottomDisplay).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null)
+        val bc = com.brumeh.pockethinge.windowContext(service, bottomDisplay, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
         val surface = padView(bc)
         val blp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
@@ -90,7 +90,7 @@ class PadSession(
 
     /** The ring on the top screen, for the gesture pointer. */
     private fun addCursor(topDisplay: Display): Boolean {
-        val tc = service.createDisplayContext(topDisplay).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null)
+        val tc = com.brumeh.pockethinge.windowContext(service, topDisplay, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
         val cursor = CursorView(tc)
         val tlp = WindowManager.LayoutParams(
             cursor.size, cursor.size,

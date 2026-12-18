@@ -31,7 +31,7 @@ class TopCountdown(private val context: Context, private val state: StateFlow<Sc
     fun show(scope: CoroutineScope) {
         if (window != null) return
         val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY) ?: return
-        val wc = context.createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        val wc = com.brumeh.pockethinge.windowContext(context, display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, wc.resources.displayMetrics).toInt()
         fun shape(color: Int, edge: Int? = null) = GradientDrawable().apply {
             cornerRadius = dp(16f).toFloat()

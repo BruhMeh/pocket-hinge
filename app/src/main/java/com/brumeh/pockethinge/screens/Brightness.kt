@@ -208,7 +208,7 @@ class BottomTint(private val context: Context) {
             return runCatching { wm.updateViewLayout(v, v.layoutParams) }.isSuccess
         }
         val display = context.getSystemService(DisplayManager::class.java).getDisplay(BOTTOM_DISPLAY) ?: return false
-        val wc = context.createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        val wc = com.brumeh.pockethinge.windowContext(context, display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         val wm = wc.getSystemService(WindowManager::class.java)
         val v = View(wc).apply { setBackgroundColor(Bright.tintColor(t.kind)) }
         val lp = WindowManager.LayoutParams(

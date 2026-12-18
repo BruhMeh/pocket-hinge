@@ -511,7 +511,8 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                         // Not installed: dimmed and inert (the word alone fits; "Not installed" beside it did not).
                         val nuts = com.brumeh.pockethinge.nuts.NutsProvider.PACKAGES.firstOrNull(a::installed)
                         TileView(Icons.Rounded.Bolt, stringResource(R.string.tile_nuts), null, enabled = nuts != null) { nuts?.let(a::open) }
-                        TileView(Icons.Rounded.SportsEsports, stringResource(R.string.tile_bolts), null, enabled = a.installed(BOLTS)) { a.open(BOLTS) }
+                        val bolts = remember { BOLTS.firstOrNull(a::installed) }
+                        TileView(Icons.Rounded.SportsEsports, stringResource(R.string.tile_bolts), null, enabled = bolts != null) { bolts?.let(a::open) }
                     }
                 }
                 Sheet.CONFIRM_SWAP -> {
@@ -857,4 +858,5 @@ private fun SheetSlider(label: String, pct: Int?, enabled: Boolean, onChange: (I
 @Composable
 private fun dpSp(d: Dp): TextUnit = with(androidx.compose.ui.platform.LocalDensity.current) { d.toSp() }
 
-private const val BOLTS = "com.brumeh.retrosetup"
+/** Pocket Bolts, release then debug build. */
+private val BOLTS = listOf("com.brumeh.pocketbolts", "com.brumeh.pocketbolts.debug")

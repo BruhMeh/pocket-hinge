@@ -445,7 +445,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val type = wantedType()
         val base: Context = helper ?: this
         val display = base.getSystemService(DisplayManager::class.java).getDisplay(BOTTOM) ?: return
-        val wc = base.createDisplayContext(display).createWindowContext(type, null)
+        val wc = com.brumeh.pockethinge.windowContext(base, display, type)
         val wm = wc.getSystemService(WindowManager::class.java)
         val view = ComposeView(wc).apply {
             setViewTreeLifecycleOwner(this@PanelService)
