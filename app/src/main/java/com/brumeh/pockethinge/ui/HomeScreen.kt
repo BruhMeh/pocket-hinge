@@ -43,6 +43,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -463,13 +464,32 @@ fun PanelSwitchCard(vm: HomeViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     val on by vm.panelOn.collectAsStateWithLifecycle()
     val shell = s.backends.hasShell
+    // The helper's state is read, not observed: read again on resume and after the disclosure.
+    var tick by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { tick++ }
+    var asking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     SectionCard(stringResource(R.string.panel_title)) {
         if (s.backends.checked && !shell) WarnLine(stringResource(R.string.need_shell))
-        SwitchRow(checked = on && shell, onCheckedChange = { if (shell) vm.setPanel(it) }) {
+        SwitchRow(checked = on && shell, onCheckedChange = {
+            if (shell) {
+                vm.setPanel(it)
+                asking = com.brumeh.pockethinge.panel.PanelLogic.askHelper(it, vm.helperOn())
+            }
+        }) {
             Text(stringResource(R.string.panel_switch), style = MaterialTheme.typography.bodyLarge)
             Muted(stringResource(R.string.panel_switch_desc))
         }
-        // AYANEO's launcher pages draw over app overlays when they come to the front; the helper's overlay stays on top.
-        if (on && shell && !vm.helperRunning()) Muted(stringResource(R.string.panel_needs_helper))
+        val running = androidx.compose.runtime.remember(tick) { vm.helperRunning() }
+        if (asking && on) {
+            HelperDisclosure(vm) {
+                asking = false
+                // The service binds a moment after it is turned on.
+                scope.launch { kotlinx.coroutines.delay(1500); tick++ }
+            }
+        } else if (on && shell && !running) {
+            // AYANEO's launcher pages draw over app overlays when they come to the front; the helper's overlay stays on top.
+            Muted(stringResource(R.string.panel_needs_helper))
+        }
     }
 }

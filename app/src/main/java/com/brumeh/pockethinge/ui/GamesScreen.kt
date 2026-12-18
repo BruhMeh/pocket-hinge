@@ -112,43 +112,48 @@ fun ExtrasRows(vm: HomeViewModel, first: FocusRequester? = null) {
 /** The helper's state, or Turn on… → the disclosure in place → Agree and turn on / Not now. */
 @Composable
 private fun HelperRow(vm: HomeViewModel, onChanged: () -> Unit, focus: FocusRequester? = null) {
-    val context = LocalContext.current
     var asking by remember { mutableStateOf(false) }
     val on = vm.helperOn()
     Desc(stringResource(R.string.helper_unlocks))
     when {
         on -> StatusLine(true, stringResource(R.string.helper_on_line))
-        asking -> {
-            // Google's prominent disclosure: what it reads and what it doesn't, before Android's own screen.
-            Text(stringResource(R.string.helper_disclosure_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.helper_disclosure), style = MaterialTheme.typography.bodyMedium)
-            val agree = remember { FocusRequester() }
-            val block = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-            ButtonGroup {
-                Button(
-                    onClick = {
-                        vm.turnOnHelper { ok ->
-                            asking = false
-                            if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                            onChanged()
-                        }
-                    },
-                    modifier = Modifier.control().weight(1f).focusRequester(agree),
-                ) { Text(stringResource(R.string.helper_agree)) }
-                OutlinedButton(onClick = { asking = false }, modifier = Modifier.control().weight(1f)) { Text(stringResource(R.string.helper_not_now)) }
-            }
-            // Below the buttons: bringing it in (with the focus margin) shows the buttons clear of the fade.
-            androidx.compose.foundation.layout.Spacer(Modifier.bringIntoViewRequester(block))
-            androidx.compose.runtime.LaunchedEffect(Unit) {
-                runCatching { agree.requestFocus() }
-                androidx.compose.runtime.withFrameNanos { }
-                block.bringIntoView()
-            }
-        }
+        asking -> HelperDisclosure(vm) { asking = false; onChanged() }
         else -> OutlinedButton(
             onClick = { asking = true },
             modifier = Modifier.control().let { m -> focus?.let { m.focusRequester(it) } ?: m },
         ) { Text(stringResource(R.string.helper_turn_on)) }
+    }
+}
+
+/**
+ * Google's prominent disclosure, in place: what the helper reads and what it doesn't, then Agree and
+ * turn on (Android's own screen when Hinge can't do it) / Not now. [onDone] runs after either.
+ */
+@Composable
+internal fun HelperDisclosure(vm: HomeViewModel, onDone: () -> Unit) {
+    val context = LocalContext.current
+    Text(stringResource(R.string.helper_disclosure_title), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.helper_disclosure), style = MaterialTheme.typography.bodyMedium)
+    val agree = remember { FocusRequester() }
+    val block = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    ButtonGroup {
+        Button(
+            onClick = {
+                vm.turnOnHelper { ok ->
+                    if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    onDone()
+                }
+            },
+            modifier = Modifier.control().weight(1f).focusRequester(agree),
+        ) { Text(stringResource(R.string.helper_agree)) }
+        OutlinedButton(onClick = onDone, modifier = Modifier.control().weight(1f)) { Text(stringResource(R.string.helper_not_now)) }
+    }
+    // Below the buttons: bringing it in (with the focus margin) shows the buttons clear of the fade.
+    androidx.compose.foundation.layout.Spacer(Modifier.bringIntoViewRequester(block))
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        runCatching { agree.requestFocus() }
+        androidx.compose.runtime.withFrameNanos { }
+        block.bringIntoView()
     }
 }
 

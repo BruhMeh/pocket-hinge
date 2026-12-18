@@ -140,4 +140,12 @@ class PanelLogicTest {
         // A pick lasts only while its app is on top.
         assertEquals("rom:Crash.chd", PanelLogic.guideKey("duck", crash, "ra" to "rom:Mine.gbc"))
     }
+
+    @Test fun panelOnAsksForTheHelperOnlyWhenItIsOff() {
+        assertTrue(PanelLogic.askHelper(turningOn = true, helperOn = false))
+        assertFalse(PanelLogic.askHelper(turningOn = true, helperOn = true))
+        // Turning the panel off leaves the helper alone: other features use it.
+        assertFalse(PanelLogic.askHelper(turningOn = false, helperOn = true))
+        assertFalse(PanelLogic.askHelper(turningOn = false, helperOn = false))
+    }
 }

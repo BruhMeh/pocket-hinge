@@ -152,4 +152,7 @@ object PanelLogic {
         found != null && found.pkg == top -> found.key
         else -> com.brumeh.pockethinge.companion.Companion.APP + top
     }
+
+    /** Turning the panel on with the helper off asks for the helper too; turning it off never touches the helper. */
+    fun askHelper(turningOn: Boolean, helperOn: Boolean): Boolean = turningOn && !helperOn
 }
