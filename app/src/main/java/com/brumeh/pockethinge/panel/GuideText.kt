@@ -16,13 +16,21 @@ object GuideText {
 
     /**
      * The guide's headings. Section codes win: a code's last line is its section (the contents list
-     * names every code first). Else a short line between two rules. Shown only when there are at
+     * names every code first); a code alone on its line takes its title from the next line with words,
+     * else from the contents list. Else a short line between two rules. Shown only when there are at
      * least 3, so a wrong list never shows.
      */
     fun sections(lines: List<String>): List<Section> {
+        val first = HashMap<String, Int>()
         val last = LinkedHashMap<String, Int>()
-        lines.forEachIndexed { i, l -> CODE.findAll(l).forEach { last[it.groupValues[1].lowercase()] = i } }
-        val coded = last.values.distinct().sorted().map { Section(it, title(lines[it])) }
+        lines.forEachIndexed { i, l ->
+            CODE.findAll(l).forEach { val c = it.groupValues[1].lowercase(); first.putIfAbsent(c, i); last[c] = i }
+        }
+        val coded = last.entries.distinctBy { it.value }.sortedBy { it.value }.map { (code, i) ->
+            val own = title(lines[i].replace(CODE, ""))
+            val next = (i + 1..minOf(i + 3, lines.size - 1)).map { title(lines[it]) }.firstOrNull { it.isNotEmpty() && !CODE.containsMatchIn(it) }
+            Section(i, own.ifEmpty { next ?: title(lines[first.getValue(code)].replace(CODE, "")).ifEmpty { title(lines[i]) } })
+        }
         if (coded.size >= 3) return coded
         val ruled = (1 until lines.size - 1).filter { i ->
             val l = lines[i].trim()

@@ -86,7 +86,8 @@ internal fun TextReader(g: SavedGuide, a: PanelActions) {
     fun keep() {
         val total = all?.size ?: return
         val first = list.firstVisibleItemIndex
-        a.guideKeepPlace(g.id, first, GuideText.at(sections, first, total), size)
+        // Still at the top: nothing to say on the row yet.
+        a.guideKeepPlace(g.id, first, if (first == 0) "" else GuideText.at(sections, first, total), size)
     }
     // The place is kept while reading stops for a moment, and when the reader closes.
     LaunchedEffect(all) {

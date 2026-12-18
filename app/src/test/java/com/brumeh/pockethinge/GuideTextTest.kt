@@ -22,7 +22,13 @@ class GuideTextTest {
     @Test fun codesMarkSectionsAtTheirLastPlace() {
         val s = GuideText.sections(coded)
         assertEquals(listOf(5, 7, 9), s.map { it.line })
-        assertEquals("2.3 The Lost City [WLK03]", s[1].title)
+        assertEquals("2.3 The Lost City", s[1].title)
+    }
+
+    @Test fun aCodeAloneTakesTheTitleBelowIt() {
+        val text = listOf(" 1 - Overview  (m01)", " 2 - About Me  (m02)", " 3 - Basics  (m03)", "", "(m01)", "-------", "---- 1 > OVERVIEW ----", "-------", "x",
+            "(m02)", "", "", "", "", "(m03)", "------", "---- 3 > BASICS ----")
+        assertEquals(listOf("1 > OVERVIEW", "2 - About Me", "3 > BASICS"), GuideText.sections(text).map { it.title })
     }
 
     @Test fun shortLinesBetweenRulesAreSections() {
@@ -36,7 +42,7 @@ class GuideTextTest {
 
     @Test fun placeIsASectionOrAPercent() {
         val s = GuideText.sections(coded)
-        assertEquals("2.3 The Lost City [WLK03]", GuideText.at(s, 8, coded.size))
+        assertEquals("2.3 The Lost City", GuideText.at(s, 8, coded.size))
         assertEquals("50 %", GuideText.at(emptyList(), 50, 101))
         assertEquals("0 %", GuideText.at(emptyList(), 0, 1))
     }
