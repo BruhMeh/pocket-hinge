@@ -106,12 +106,35 @@ import com.brumeh.pockethinge.ui.theme.PocketHingeTheme
 enum class Screen { HOME, INPUT, SCREENS, GAMES, TOUCH, PANEL, SETTINGS, SETUP }
 
 class MainActivity : ComponentActivity() {
+    /**
+     * Hinge's pages live on the top screen. Opened on the bottom (another app's shortcut, a launch
+     * that lands where the tap was), it would take the focus there and the game on top stops: it
+     * reopens on the top screen and its bottom task goes. Bottom-only mode makes the bottom panel
+     * display 0, so this never loops.
+     */
+    private fun toTopScreen(): Boolean {
+        val id = display?.displayId ?: return false
+        if (id == android.view.Display.DEFAULT_DISPLAY) return false
+        val again = android.content.Intent(intent).setClass(this, MainActivity::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        startActivity(again, android.app.ActivityOptions.makeBasic().setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY).toBundle())
+        finishAndRemoveTask()
+        return true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // A task brought to the bottom while Hinge was open (the launch lands where it was asked).
+        toTopScreen()
+    }
+
     /** Moves to the previous (-1) or next (1) open section; set while the sections are shown. */
     private var sectionStep: ((Int) -> Unit)? = null
 
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (toTopScreen()) return
         enableEdgeToEdge()
         val prefs = getSharedPreferences("ui", Context.MODE_PRIVATE)
         setContent {

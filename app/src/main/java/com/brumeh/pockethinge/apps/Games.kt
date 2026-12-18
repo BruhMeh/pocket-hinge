@@ -199,6 +199,11 @@ class HelperAccess(private val context: Context, private val shell: ShellManager
  * [Games]. It reads no window content and sends nothing anywhere.
  */
 class HingeHelper : AccessibilityService() {
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
@@ -206,4 +211,15 @@ class HingeHelper : AccessibilityService() {
     }
 
     override fun onInterrupt() = Unit
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    companion object {
+        /** The running helper, if the user turned it on. */
+        @Volatile var instance: HingeHelper? = null
+            private set
+    }
 }

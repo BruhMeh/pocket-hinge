@@ -221,7 +221,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             }
             val show = awake && PanelLogic.shows(
                 on = app.panel.on.value,
-                overlay = Settings.canDrawOverlays(this),
+                // The helper's accessibility overlay needs no Display over other apps.
+                overlay = Settings.canDrawOverlays(this) || com.brumeh.pockethinge.apps.HingeHelper.instance != null,
                 snap = snap,
                 hiddenFor = hiddenFor,
                 screenOff = app.screenOff.state.value.mode != ScreenOffMode.NONE,
@@ -308,9 +309,18 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
     }
 
+    /**
+     * With the Hinge helper running the panel is an accessibility overlay: Android hides app overlays
+     * while a system page that asks for it is in front (AYANEO's launcher pages do), and then touches
+     * fall through to the page; an accessibility overlay is not hidden. Without the helper, an app
+     * overlay as before.
+     */
     private fun addWindow() {
-        val display = getSystemService(DisplayManager::class.java).getDisplay(BOTTOM) ?: return
-        val wc = createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        val helper = com.brumeh.pockethinge.apps.HingeHelper.instance
+        val type = if (helper != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        val base: Context = helper ?: this
+        val display = base.getSystemService(DisplayManager::class.java).getDisplay(BOTTOM) ?: return
+        val wc = base.createDisplayContext(display).createWindowContext(type, null)
         val wm = wc.getSystemService(WindowManager::class.java)
         val view = ComposeView(wc).apply {
             setViewTreeLifecycleOwner(this@PanelService)
@@ -320,7 +330,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.OPAQUE,
         )
