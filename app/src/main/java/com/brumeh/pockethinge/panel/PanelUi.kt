@@ -43,6 +43,7 @@ import com.brumeh.pockethinge.companion.FileKind
 import com.brumeh.pockethinge.companion.FileRef
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DesktopAccessDisabled
 import androidx.compose.material.icons.rounded.DragHandle
@@ -407,8 +408,11 @@ private fun androidx.compose.foundation.layout.RowScope.Seg(icon: ImageVector, w
  */
 @Composable
 private fun Performance(s: PanelState, a: PanelActions) {
+    // Clear of the tabs (16 dp + 64 dp + 16 dp gap), as the Guide tab: the overlay hint under four rows ran onto them.
+    val scroll = rememberScrollState()
+    LaunchedEffect(s.perf.overlayBlocked) { if (s.perf.overlayBlocked) scroll.animateScrollTo(scroll.maxValue) }
     Column(
-        Modifier.fillMaxWidth().padding(start = Side, end = Side, top = 52.dp),
+        Modifier.fillMaxSize().padding(start = Side, end = Side, top = 52.dp, bottom = 96.dp).verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         val p = s.perf
