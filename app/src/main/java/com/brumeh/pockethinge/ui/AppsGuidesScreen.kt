@@ -133,7 +133,9 @@ fun AppsScreen(vm: HomeViewModel) {
     vm.backTo = null
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++; vm.refreshGame() }
-    val apps by vm.games.collectAsStateWithLifecycle()
+    val played by vm.games.collectAsStateWithLifecycle()
+    // An app removed since keeps its settings for a return, but has no page to show.
+    val apps = remember(played, tick) { played.filter { vm.installed(it.pkg) } }
     val now by vm.currentGame.collectAsStateWithLifecycle()
     val front = remember { vm.frontApp() }
     val frozen = remember { Catalog.apps(apps, front).map { it.pkg } }

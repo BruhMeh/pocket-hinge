@@ -112,6 +112,8 @@ class Games(private val context: Context, private val shell: ShellManager, priva
     /** An app the Games list keeps: listed and has a launcher entry. */
     fun counts(pkg: String) = GameRules.listed(pkg, context.packageName) && context.packageManager.getLaunchIntentForPackage(pkg) != null
 
+    fun installed(pkg: String) = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
+
     /** The app declares itself a game (android:isGame or appCategory game); tools and launchers don't. */
     fun isGame(pkg: String) = runCatching {
         context.packageManager.getApplicationInfo(pkg, 0).category == android.content.pm.ApplicationInfo.CATEGORY_GAME

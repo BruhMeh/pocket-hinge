@@ -247,6 +247,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun isGame(pkg: String) = deps.games.isGame(pkg)
 
+    fun installed(pkg: String) = deps.games.installed(pkg)
+
     val emuGames = deps.companion.games
     val currentGame = deps.companion.current
     val companionEdits = deps.companion.edits
