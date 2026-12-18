@@ -212,10 +212,10 @@ fun ConfirmTrigger(c: Confirm, text: String, enabled: Boolean, modifier: Modifie
     LaunchedEffect(Unit) { if (c.refocus) { c.refocus = false; runCatching { c.origin.requestFocus() } } }
 }
 
-/** The question (amber), what is lost (at most 3 lines), then Cancel, focused, and the action in the error colour. B cancels. */
+/** The question (amber), what is lost, then the safe choice ([keep], Cancel by default), focused, and the action in the error colour. B keeps. */
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConfirm: () -> Unit) {
+fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConfirm: () -> Unit, keep: String = stringResource(R.string.cancel)) {
     BackHandler { c.cancel() }
     val cancel = remember { FocusRequester() }
     // The whole block in view, question included: focusing Cancel only brought the buttons in.
@@ -226,7 +226,7 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
         // In full: a narrow column (Debloat's 260 dp side on the DS) cut it after three lines.
         Text(detail, style = MaterialTheme.typography.bodyMedium)
         ButtonGroup {
-            OutlinedButton(c::cancel, Modifier.control().weight(1f).focusRequester(cancel)) { Text(stringResource(R.string.cancel)) }
+            OutlinedButton(c::cancel, Modifier.control().weight(1f).focusRequester(cancel)) { Text(keep) }
             OutlinedButton(
                 { c.confirm(onConfirm) },
                 Modifier.control().weight(1f),

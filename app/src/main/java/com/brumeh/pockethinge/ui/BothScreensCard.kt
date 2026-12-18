@@ -21,8 +21,8 @@ import com.brumeh.pockethinge.apps.Placement
 import com.brumeh.pockethinge.apps.ScreenTask
 
 /**
- * Home's first card: what each screen shows, Swap screens and Close bottom app. An app that breaks
- * when moved is closed and opened again on the other screen, after a confirm in place.
+ * Home's first card: what each screen shows, Swap screens and Close bottom app. Ending a running
+ * app (closing it, or reopening one that breaks when moved) asks first, in place, with the loss stated.
  */
 @Composable
 fun BothScreensCard(vm: HomeViewModel) {
@@ -30,6 +30,7 @@ fun BothScreensCard(vm: HomeViewModel) {
     val screens = s.screens
     val shell = s.backends.hasShell
     val confirm = rememberConfirm()
+    val closing = rememberConfirm()
     val closeFocused = remember { booleanArrayOf(false) }
     val plan = screens?.let { Placement.swap(it) }
     val canSwap = shell && plan?.empty == false
@@ -48,12 +49,26 @@ fun BothScreensCard(vm: HomeViewModel) {
         if (shell && screens != null && plan?.empty == true) Desc(stringResource(R.string.swap_nothing))
         if (s.placeFailed) WarnLine(stringResource(R.string.place_failed))
         if (confirm.open && plan != null) {
+            val names = plan.reopens.joinToString(", ") { name(it.first).orEmpty() }
             ConfirmBlock(
                 confirm,
-                ask = stringResource(R.string.swap_reopen_ask, plan.reopens.joinToString(", ") { name(it.first).orEmpty() }),
-                detail = stringResource(R.string.swap_reopen_detail),
+                ask = stringResource(R.string.swap_reopen_ask, names),
+                detail = stringResource(R.string.swap_reopen_detail, names),
                 action = stringResource(R.string.swap_reopen_do),
                 onConfirm = vm::swap,
+                keep = stringResource(R.string.keep),
+            )
+            return@SectionCard
+        }
+        val bottom = name(screens?.bottom)
+        if (closing.open && bottom != null) {
+            ConfirmBlock(
+                closing,
+                ask = stringResource(R.string.close_ask, bottom),
+                detail = stringResource(R.string.close_detail, bottom),
+                action = stringResource(R.string.close_do),
+                onConfirm = vm::closeBottom,
+                keep = stringResource(R.string.keep),
             )
             return@SectionCard
         }
@@ -65,14 +80,17 @@ fun BothScreensCard(vm: HomeViewModel) {
             ) { Text(stringResource(R.string.act_swap)) }
             val canClose = shell && screens?.bottom != null
             OutlinedButton(
-                onClick = vm::closeBottom,
+                onClick = closing::ask,
                 enabled = canClose,
-                modifier = Modifier.control().weight(1f).onFocusChanged { closeFocused[0] = it.isFocused },
+                modifier = Modifier.control().weight(1f).focusRequester(closing.origin).onFocusChanged { closeFocused[0] = it.isFocused },
             ) { Text(stringResource(R.string.act_close_bottom)) }
             // Closed: the button goes disabled under the focus, which Compose would drop to the top bar.
             LaunchedEffect(canClose) { if (!canClose && closeFocused[0]) runCatching { confirm.origin.requestFocus() } }
         }
-        LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } } }
+        LaunchedEffect(Unit) {
+            if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } }
+            if (closing.refocus) { closing.refocus = false; runCatching { closing.origin.requestFocus() } }
+        }
     }
 }
 

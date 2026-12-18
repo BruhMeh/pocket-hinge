@@ -167,7 +167,11 @@
     <string name="act_close_bottom">Close bottom app</string>
     <string name="swap_nothing">Nothing to swap: both screens show the home screen.</string>
     <string name="swap_reopen_ask">Reopen %1$s on the other screen?</string>
-    <string name="swap_reopen_detail">It can\'t move while it runs: it would keep this screen\'s size or lose its second screen. It closes and opens again on the other screen, so save your game first.</string>
+    <string name="swap_reopen_detail">It can\'t move while it runs, so it closes and opens again on the other screen. Unsaved progress in %1$s is lost.</string>
     <string name="swap_reopen_do">Close and reopen</string>
     <string name="place_failed">That didn\'t work. Check System access and try again.</string>
+    <string name="keep">Keep</string>
+    <string name="close_ask">Close %1$s?</string>
+    <string name="close_detail">Unsaved progress in %1$s is lost.</string>
+    <string name="close_do">Close</string>
 </resources>
