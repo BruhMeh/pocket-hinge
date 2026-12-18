@@ -73,6 +73,7 @@ private fun FixesCard(vm: HomeViewModel) {
             }
         }
         LaunchedEffect(s.refreshChanged) { if (actionFocused[0]) runCatching { action.requestFocus() } }
+        StackGap()
 
         Label(stringResource(R.string.fix_edge_title))
         Desc(stringResource(R.string.fix_edge_desc))
@@ -87,7 +88,10 @@ private fun FixesCard(vm: HomeViewModel) {
             onSelect = vm::setEdgeBack,
             enabled = shell,
         )
-        if (edge == EdgeBack.OFF) Desc(stringResource(R.string.fix_edge_off_desc))
+        if (edge == EdgeBack.OFF) {
+            StackGap()
+            Desc(stringResource(R.string.fix_edge_off_desc))
+        }
     }
 }
 

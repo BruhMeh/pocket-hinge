@@ -32,9 +32,10 @@ private fun QuietCard(vm: HomeViewModel) {
             selected = after,
             onSelect = vm::setPanelQuietAfter,
         )
+        StackGap()
         // Root only (the bottom backlight); the reason sits above the switch, which re-enables live.
         if (s.backends.checked && !root) WarnLine(stringResource(R.string.need_root_backlight))
-        SwitchRow(checked = dim && root, onCheckedChange = { if (root) vm.setPanelDim(it) }, Modifier.padding(top = StackPad)) {
+        SwitchRow(checked = dim && root, onCheckedChange = { if (root) vm.setPanelDim(it) }) {
             Text(stringResource(R.string.panel_dim), style = MaterialTheme.typography.bodyLarge)
             Text(stringResource(R.string.panel_dim_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
