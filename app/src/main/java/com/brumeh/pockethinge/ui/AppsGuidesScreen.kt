@@ -200,6 +200,12 @@ private fun AppPage(vm: HomeViewModel, pkg: String) {
             }
             ProfileRows(vm, pkg)
         }
+        SectionCard(stringResource(R.string.panel_over_title)) {
+            SwitchRow(checked = e?.panelOver ?: false, onCheckedChange = { vm.setPanelOver(pkg, it) }) {
+                Text(stringResource(R.string.panel_over_switch), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.panel_over_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         val played = emu.filter { it.pkg == pkg }.sortedByDescending { it.lastSeen }
         if (played.isNotEmpty()) {
             Label(stringResource(R.string.cat_played_in))

@@ -615,4 +615,7 @@
     <string name="prof_dual">Never for this app: it draws its second screen on the bottom.</string>
     <string name="panel_profile">%1$s · profile on</string>
     <string name="prof_bottom_ways">No countdown: it comes back when the app leaves the top screen, from Hinge\'s notification (Both screens on), or with Put everything back.</string>
+    <string name="panel_over_title">Bottom panel</string>
+    <string name="panel_over_switch">Bottom panel over this app</string>
+    <string name="panel_over_desc">While another app runs on the top screen, the bottom panel may cover this app on the bottom screen, as it covers AYANEO\'s launcher. The app comes back when the panel goes. On by default for frontends that stay on the bottom screen while their game runs.</string>
 </resources>

@@ -62,6 +62,29 @@ class PanelLogicTest {
     }
 
     @Test
+    fun aFrontendLeftOnTheBottomCountsAsALauncherWhileItsGameRunsOnTop() {
+        // As on the Pocket DS: a game started from RetroHRAI, whose second-screen task stays on the bottom.
+        val dump = """
+            Display #2 (activities from top to bottom):
+              * Task{faafc0f #717 type=standard A=10180:com.retrohrai.launcher.secondary U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+                * Hist  #0: ActivityRecord{c1c7ea5 u0 com.retrohrai.launcher/.SecondaryDisplayActivity} t717}
+              * Task{93d6b99 #669 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+            Display #0 (activities from top to bottom):
+              * Task{a3a9a0f #718 type=standard A=10168:org.mupen64plusae.v3.fzurita.pro U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+                * Hist  #0: ActivityRecord{1 u0 org.mupen64plusae.v3.fzurita.pro/paulscode.android.mupen64plusae.game.GameActivity} t718}
+        """.trimIndent()
+        val win = windows("com.retrohrai.launcher/com.retrohrai.launcher.SecondaryDisplayActivity" to 2)
+        val frontends = setOf("com.retrohrai.launcher")
+        assertEquals(Screensnap("org.mupen64plusae.v3.fzurita.pro", bottomTaken = false), PanelLogic.snap(dump, win, self, frontends::contains))
+        // Not a frontend (the switch off): the bottom app is left alone.
+        assertTrue(PanelLogic.snap(dump, win, self) { false }.bottomTaken)
+        // The frontend itself on top: its own bottom view is in use.
+        val browsing = dump.replace("A=10168:org.mupen64plusae.v3.fzurita.pro", "A=10180:com.retrohrai.launcher")
+            .replace("org.mupen64plusae.v3.fzurita.pro/paulscode.android.mupen64plusae.game.GameActivity", "com.retrohrai.launcher/.MainActivity")
+        assertTrue(PanelLogic.snap(browsing, win, self, frontends::contains).bottomTaken)
+    }
+
+    @Test
     fun hideLastsForThatAppAndEveryOtherRuleHolds() {
         val s = Screensnap("com.retroarch.aarch64", false)
         assertFalse(PanelLogic.shows(true, true, s, "com.retroarch.aarch64", false, false))

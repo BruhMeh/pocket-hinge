@@ -285,6 +285,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun sourceFound(src: com.brumeh.pockethinge.companion.Source) = deps.companion.found(src)
 
     fun setOpensOn(pkg: String, rule: OpensOn?) = deps.games.setRule(pkg, rule)
+
+    fun setPanelOver(pkg: String, on: Boolean) = deps.games.setPanelOver(pkg, on)
     fun profile(pkg: String) = deps.profiles.get(pkg)
     fun setProfile(pkg: String, p: com.brumeh.pockethinge.apps.Profile) = deps.profiles.set(pkg, p)
 

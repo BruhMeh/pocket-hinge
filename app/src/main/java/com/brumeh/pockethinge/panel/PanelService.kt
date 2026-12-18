@@ -323,7 +323,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         if (!shell.status.value.hasShell) return null
         val r = runCatching { shell.exec(shell.readPrivilege, PanelLogic.SNAP_COMMAND) }.getOrNull() ?: return null
         val (tasks, windows) = r.output.split(PanelLogic.SPLIT).let { it.getOrElse(0) { "" } to it.getOrElse(1) { "" } }
-        return PanelLogic.snap(tasks, windows, packageName)
+        return PanelLogic.snap(tasks, windows, packageName, app.games::panelOver)
     }
 
     /** The user's pick for the Guide tab: (app on top, game key), kept while that app is on top. */

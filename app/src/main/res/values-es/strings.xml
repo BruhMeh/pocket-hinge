@@ -598,4 +598,7 @@
     <string name="prof_dual">Nunca para esta app: dibuja su segunda pantalla abajo.</string>
     <string name="panel_profile">%1$s · perfil activo</string>
     <string name="prof_bottom_ways">Sin cuenta atrás: vuelve cuando la app deja la pantalla de arriba, desde la notificación de Hinge (Encender ambas pantallas) o con Restaurar todo.</string>
+    <string name="panel_over_title">Panel de abajo</string>
+    <string name="panel_over_switch">Panel de abajo sobre esta app</string>
+    <string name="panel_over_desc">Mientras otra app se ejecuta en la pantalla de arriba, el panel de abajo puede cubrir esta app en la pantalla de abajo, como cubre el launcher de AYANEO. La app vuelve cuando el panel se va. Activado por defecto para frontends que se quedan en la pantalla de abajo mientras su juego se ejecuta.</string>
 </resources>

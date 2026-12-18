@@ -106,6 +106,9 @@ The Pocket Nuts parts (AutoTDP state, Performance) need Pocket Nuts 0.9.8 or lat
 <p align="center"><img src="media/both-screens-performance.png" width="480" alt="Pocket DS with Pocket Nuts' full overlay over Raposa do Sol on top, and the panel's Performance tab on the bottom: FPS target 60, Balanced mode, AYANEO fan, Nuts overlay Full"></p>
 
 The panel steps aside when a dual-screen game uses the bottom screen, and while the keyboard or the touchpad is on.
+A dual-screen frontend (RetroHRAI, Cocoon, iisu, ES-DE and its companion) that stays on the bottom screen while its
+game runs on top counts as a launcher: the panel covers it, and it comes back when the panel goes. Each app's page in
+Apps has a "Bottom panel over this app" switch to change that, for these and for any other app.
 It is never in a screenshot of the bottom screen. With the Hinge helper on, AYANEO's launcher pages can't cover it;
 without the helper they can, when one of them comes to the front.
 

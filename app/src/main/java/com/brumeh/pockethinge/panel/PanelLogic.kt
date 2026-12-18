@@ -33,39 +33,50 @@ object PanelLogic {
      * `dumpsys window windows | grep -E "Window #|mDisplayId=|isVisible="`. [self]: Hinge, whose own
      * windows (this panel, the keys) never count as an app on the bottom.
      */
-    fun snap(tasks: String, windows: String, self: String): Screensnap {
+    fun snap(tasks: String, windows: String, self: String, frontend: (String) -> Boolean = { false }): Screensnap {
         var display = -1
         var top: String? = null
         var topSeen = false
-        // The task's affinity (A=) is not always its package (Settings: com.android.settings.root): the first
-        // activity listed under the top task names the app.
-        var wantActivity = false
-        var bottomTask = false
+        // Visible apps on the bottom, by package.
+        val bottom = mutableListOf<String>()
+        // The task's affinity (A=) is not always its package (Settings: com.android.settings.root, RetroHRAI's
+        // second screen: com.retrohrai.launcher.secondary): the first activity listed under a task names the app.
+        var naming: ((String) -> Unit)? = null
         // Root tasks only (two spaces in): the dump lists every task again, nested, under the last display.
         val task = Regex("""^  \* Task\{\w+ #\d+ type=(\w+)(?: A=\d+:([\w.]+))? .*?visible=(true|false)""")
+        val activity = Regex("""\* Hist\s+#\d+: ActivityRecord\{\w+ u\d+ ([\w.]+)/""")
         tasks.lineSequence().forEach { line ->
-            Regex("""^Display #(\d+)""").find(line.trim())?.let { display = it.groupValues[1].toInt(); wantActivity = false; return@forEach }
-            if (wantActivity) Regex("""\* Hist\s+#\d+: ActivityRecord\{\w+ u\d+ ([\w.]+)/""").find(line)?.let {
-                top = it.groupValues[1]
-                wantActivity = false
-                return@forEach
+            Regex("""^Display #(\d+)""").find(line.trim())?.let { display = it.groupValues[1].toInt(); naming = null; return@forEach }
+            naming?.let { name ->
+                activity.find(line)?.let {
+                    name(it.groupValues[1])
+                    naming = null
+                    return@forEach
+                }
             }
             val m = task.find(line) ?: return@forEach
             val (type, pkg, visible) = m.destructured
-            wantActivity = false
+            naming = null
             if (display == 0 && !topSeen) {
                 topSeen = true
                 top = if (type == "home") null else pkg
-                wantActivity = top != null
+                if (top != null) naming = { top = it }
             }
-            if (display == 2 && type != "home" && visible == "true" && pkg != self) bottomTask = true
+            if (display == 2 && type != "home" && visible == "true") {
+                bottom += pkg
+                val i = bottom.lastIndex
+                naming = { bottom[i] = it }
+            }
         }
+        // A dual-screen frontend left on the bottom while another app (its game) runs on top is a launcher.
+        fun uses(pkg: String) = pkg != self && !(pkg != top && frontend(pkg))
+        val bottomTask = bottom.any(::uses)
         var bottomWindow = false
         var name: String? = null
         var onBottom = false
         fun close() {
             val pkg = name?.substringBefore('/')
-            if (onBottom && pkg != null && '.' in pkg && pkg != self && OWN_BOTTOM.none { pkg == it || pkg.startsWith(it) }) bottomWindow = true
+            if (onBottom && pkg != null && '.' in pkg && uses(pkg) && OWN_BOTTOM.none { pkg == it || pkg.startsWith(it) }) bottomWindow = true
         }
         windows.lineSequence().forEach { line ->
             Regex("""Window #\d+ Window\{\w+ u\d+ ([^}]+)\}""").find(line)?.let {

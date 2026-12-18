@@ -28,6 +28,12 @@ enum class OpensOn(val display: Int) { TOP(Placement.TOP), BOTTOM(Placement.BOTT
 /** Pure rules and list edits, checked in tests. */
 object GameRules {
     /** Apps that never go in the Games list: Hinge, AYANEO's own, the system's. */
+    /**
+     * Dual-screen frontends: they keep a view on the bottom screen while the game they started runs on top, so
+     * the bottom panel may cover them by default (each app's page can change it).
+     */
+    val FRONTENDS = setOf("com.retrohrai.launcher", "rip.moth.cocoonshell", "com.iisulauncher", "com.esde.companion", "org.es_de.frontend")
+
     fun listed(pkg: String, self: String) =
         pkg != self && !pkg.startsWith("com.ayaneo.") && !pkg.startsWith("com.android.") && pkg != "android"
 
@@ -75,7 +81,7 @@ class Games(private val context: Context, private val shell: ShellManager, priva
     private val prefs = context.getSharedPreferences("games", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    data class Entry(val pkg: String, val lastSeen: Long, val rule: OpensOn?)
+    data class Entry(val pkg: String, val lastSeen: Long, val rule: OpensOn?, val panelOver: Boolean = false)
 
     private val _list = MutableStateFlow(read())
     /** Most recently seen first. */
@@ -84,7 +90,7 @@ class Games(private val context: Context, private val shell: ShellManager, priva
     private fun read(): List<Entry> {
         val seen = runCatching { JSONObject(prefs.getString(SEEN, "{}")!!) }.getOrDefault(JSONObject())
         return seen.keys().asSequence().map { p ->
-            Entry(p, seen.getLong(p), prefs.getString(RULE + p, null)?.let { r -> OpensOn.entries.firstOrNull { it.name == r } })
+            Entry(p, seen.getLong(p), prefs.getString(RULE + p, null)?.let { r -> OpensOn.entries.firstOrNull { it.name == r } }, panelOver(p))
         }.sortedByDescending { it.lastSeen }.toList()
     }
 
@@ -95,7 +101,14 @@ class Games(private val context: Context, private val shell: ShellManager, priva
         _list.value = read()
     }
 
-    /** From the helper: [pkg] came to the front on [display]. */
+    /** The bottom panel may cover [pkg] on the bottom screen while another app is on top. */
+    fun panelOver(pkg: String) = prefs.getBoolean(PANEL_OVER + pkg, pkg in GameRules.FRONTENDS)
+
+    fun setPanelOver(pkg: String, on: Boolean) {
+        prefs.edit { putBoolean(PANEL_OVER + pkg, on) }
+        _list.value = read()
+    }
+
     /** An app the Games list keeps: listed and has a launcher entry. */
     fun counts(pkg: String) = GameRules.listed(pkg, context.packageName) && context.packageManager.getLaunchIntentForPackage(pkg) != null
 
@@ -147,6 +160,7 @@ class Games(private val context: Context, private val shell: ShellManager, priva
     private companion object {
         const val SEEN = "seen"
         const val RULE = "rule."
+        const val PANEL_OVER = "panel_over."
     }
 }
 
