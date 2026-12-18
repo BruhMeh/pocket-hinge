@@ -245,10 +245,10 @@
     <string name="helper_on_line">The Hinge helper is on.</string>
     <string name="helper_turn_on">Turn on…</string>
     <string name="helper_disclosure_title">What the Hinge helper reads</string>
-    <string name="helper_disclosure">It sees which app comes to the front on each screen, and nothing else: no text, no touches, no screen content. Nothing leaves the device. It is an accessibility service: you can turn it off any time in Android\'s Accessibility settings, or with Put everything back in Settings.</string>
+    <string name="helper_disclosure">It sees which app comes to the front on each screen; with the touchpad on, it taps and scrolls on the top screen where you point. Nothing else: no text, no screen content. Nothing leaves the device. It is an accessibility service: you can turn it off any time in Android\'s Accessibility settings, or with Put everything back in Settings.</string>
     <string name="helper_agree">Agree and turn on</string>
     <string name="helper_not_now">Not now</string>
-    <string name="helper_service_desc">Tells Pocket Hinge which app comes to the front on each screen, so each app can open on the screen you chose. It reads no text or screen content, and nothing leaves the device.</string>
+    <string name="helper_service_desc">Tells Pocket Hinge which app comes to the front on each screen, so each app can open on the screen you chose; with the touchpad on, it taps and scrolls on the top screen where you point. It reads no text or screen content, and nothing leaves the device.</string>
     <string name="overlay_title">Show over other apps</string>
     <string name="overlay_unlocks">Touch tests on the bottom screen, and the touch lock without root.</string>
     <string name="overlay_on_line">Allowed.</string>
@@ -404,4 +404,17 @@
     <string name="panel_dim">Dim the bottom screen while quiet</string>
     <string name="panel_dim_desc">Half your bottom brightness while the panel is quiet; full again at the first touch.</string>
     <string name="need_root_backlight">Needs root: the bottom backlight can only be set with root.</string>
+    <string name="tile_touchpad">Touchpad</string>
+    <string name="pad_hint">One finger moves the pointer on the top screen · tap to click · two fingers scroll</string>
+    <string name="tp_title">Touchpad</string>
+    <string name="tp_desc">The bottom screen moves a pointer on the top one: one finger moves it, a tap clicks, two fingers scroll. The game keeps the pad. Done, on the bottom screen, ends it.</string>
+    <string name="tp_start">Start touchpad</string>
+    <string name="tp_stop">Stop touchpad</string>
+    <string name="tp_on">On: the bottom screen is the touchpad</string>
+    <string name="tp_speed">Speed</string>
+    <string name="tp_slow">Slow</string>
+    <string name="tp_normal">Normal</string>
+    <string name="tp_fast">Fast</string>
+    <string name="tp_needs_helper">Needs the Hinge helper (Accessibility): turn it on in Settings › Extras.</string>
+    <string name="panel_needs_helper">AYANEO\'s launcher pages can cover the panel when they come to the front. With the Hinge helper on (Settings › Extras) the panel stays on top.</string>
 </resources>
