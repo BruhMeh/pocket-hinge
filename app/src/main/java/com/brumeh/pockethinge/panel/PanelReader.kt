@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -74,6 +75,8 @@ internal fun TextReader(g: SavedGuide, a: PanelActions) {
     var size by remember(g.id) { mutableIntStateOf(g.textSize) }
     var pane by remember(g.id) { mutableStateOf(Pane.TEXT) }
     var query by remember(g.id) { mutableStateOf("") }
+    // ⌄ hides only the keys, so the hits stay to read; a tap on the field brings the keys back.
+    var keysOn by remember(g.id) { mutableStateOf(true) }
     var current by remember(g.id) { mutableIntStateOf(0) }
     val list = rememberLazyListState(g.place.toIntOrNull() ?: 0)
     val scope = rememberCoroutineScope()
@@ -106,7 +109,7 @@ internal fun TextReader(g: SavedGuide, a: PanelActions) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(12.dp)).background(Bg).border(2.dp, Mark, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 14.dp),
+                        .clickable { keysOn = true }.padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(query + "|", color = TouchHi, fontSize = 16.sp, maxLines = 1, modifier = Modifier.weight(1f))
@@ -151,9 +154,9 @@ internal fun TextReader(g: SavedGuide, a: PanelActions) {
                                     append(line.substring(at, hit.start))
                                     val on = hits.getOrNull(current) == hit
                                     withStyle(SpanStyle(background = if (on) Mark else AccentDim, color = if (on) Bg else OnAccentDim)) {
-                                        append(line.substring(hit.start, hit.start + query.length))
+                                        append(line.substring(hit.start, hit.start + hit.length))
                                     }
-                                    at = hit.start + query.length
+                                    at = hit.start + hit.length
                                 }
                                 append(line.substring(at))
                             }
@@ -170,7 +173,7 @@ internal fun TextReader(g: SavedGuide, a: PanelActions) {
             }
         }
         if (pane == Pane.FIND) {
-            PanelKeys(query, onText = { query = it; current = 0 }, onEnter = { if (hits.isNotEmpty()) current = (current + 1) % hits.size }, onDone = { pane = Pane.TEXT })
+            if (keysOn) PanelKeys(query, onText = { query = it; current = 0 }, onEnter = { if (hits.isNotEmpty()) current = (current + 1) % hits.size }, onDone = { keysOn = false })
             return@Column
         }
         if (wrapNote) Text(stringResource(R.string.reader_wrap_note), color = TouchLo, fontSize = 14.sp)
@@ -183,7 +186,7 @@ internal fun TextReader(g: SavedGuide, a: PanelActions) {
                 size = GuideText.bigger(size)
                 keep()
             }
-            SheetButton(stringResource(R.string.reader_find), Modifier.weight(1f)) { pane = Pane.FIND }
+            SheetButton(stringResource(R.string.reader_find), Modifier.weight(1f)) { pane = Pane.FIND; keysOn = true }
             if (sections.isNotEmpty()) {
                 SheetButton(stringResource(if (pane == Pane.SECTIONS) R.string.reader_text else R.string.reader_sections), Modifier.weight(1f)) {
                     pane = if (pane == Pane.SECTIONS) Pane.TEXT else Pane.SECTIONS

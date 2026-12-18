@@ -4,7 +4,8 @@ package com.brumeh.pockethinge.panel
 object GuideText {
     data class Section(val line: Int, val title: String)
 
-    data class Hit(val line: Int, val start: Int)
+    /** [length]: the query's when it was found; the query on screen may be newer than the hits. */
+    data class Hit(val line: Int, val start: Int, val length: Int)
 
     /** The reader's text sizes in sp; 12 fits 80 columns in the panel. */
     val SIZES = listOf(11, 12, 14, 16)
@@ -52,7 +53,7 @@ object GuideText {
         lines.forEachIndexed { i, l ->
             var from = l.indexOf(query, ignoreCase = true)
             while (from >= 0) {
-                hits += Hit(i, from)
+                hits += Hit(i, from, query.length)
                 from = l.indexOf(query, from + query.length, ignoreCase = true)
             }
         }

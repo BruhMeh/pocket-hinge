@@ -49,7 +49,7 @@ class GuideTextTest {
 
     @Test fun findEveryHitCaseIgnored() {
         assertEquals(
-            listOf(GuideText.Hit(0, 4), GuideText.Hit(0, 12), GuideText.Hit(2, 0)),
+            listOf(GuideText.Hit(0, 4, 3), GuideText.Hit(0, 12, 3), GuideText.Hit(2, 0, 3)),
             GuideText.find(listOf("the gem and Gem", "none", "GEM"), "gem"),
         )
         assertEquals(emptyList<GuideText.Hit>(), GuideText.find(listOf("x"), " "))

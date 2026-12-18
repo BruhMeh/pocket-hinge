@@ -121,7 +121,7 @@ Open a guide link in the panel's Guide tab and, on a guide, map or chart page, t
 
 Saved guides are read on the bottom screen while you play:
 
-- **Text:** A− and A+ change the size (kept per guide), **Find** searches with the panel's keys, **Sections** jumps to
+- **Text:** A− and A+ change the size (kept per guide), **Find** searches with the panel's keys (⌄ hides the keys and keeps the matches; tap the search field for the keys again), **Sections** jumps to
   the guide's own headings, and the guide reopens where you stopped.
 - **Maps:** drag to move, pinch or − and + to zoom, Fit to see it all; it reopens where you left it.
 
