@@ -113,4 +113,14 @@
     <string name="ctl_bxy_note">Com Em cima, um jogo na tela de cima continua recebendo B, X e Y mesmo depois de você tocar na tela de baixo. O Controller Focus Lock da própria AYANEO é o mesmo ajuste: uma mudança em um aparece no outro.</string>
     <string name="ctl_failed">O ajuste do controle não mudou. Confira o Acesso ao sistema em Configurações e tente de novo.</string>
     <string name="need_shell">Precisa de acesso shell: Shizuku ou o root daemon da AYANEO.</string>
+    <string name="nuts_title">Pocket Nuts</string>
+    <string name="nuts_connected">Conectado · AutoTDP %1$s · %2$s</string>
+    <string name="nuts_fps">%1$d FPS</string>
+    <string name="nuts_auto_off">desligado</string>
+    <string name="nuts_watts">%1$.1f W</string>
+    <string name="nuts_missing">Pocket Nuts: não instalado. Os números ao vivo e o AutoTDP vêm dele.</string>
+    <string name="nuts_update">Atualize o Pocket Nuts para conectar.</string>
+    <string name="nuts_idle">O Pocket Nuts não está medindo agora.</string>
+    <string name="nuts_get">Baixar o Pocket Nuts</string>
+    <string name="nuts_open">Abrir o Pocket Nuts</string>
 </resources>

@@ -122,4 +122,16 @@
     <string name="ctl_bxy_note">With Top, a game on the top screen keeps B, X and Y even after you touch the bottom screen. AYANEO\'s own Controller Focus Lock is the same setting: a change in either shows in both.</string>
     <string name="ctl_failed">The controller setting did not change. Check System access in Settings and try again.</string>
     <string name="need_shell">Needs shell access: Shizuku or AYANEO\'s root daemon.</string>
+    <!-- Pocket Nuts -->
+    <string name="nuts_title">Pocket Nuts</string>
+    <string name="nuts_connected">Connected · AutoTDP %1$s · %2$s</string>
+    <string name="nuts_fps">%1$d FPS</string>
+    <string name="nuts_auto_off">off</string>
+    <string name="nuts_watts">%1$.1f W</string>
+    <string name="nuts_missing">Pocket Nuts: not installed. Live numbers and AutoTDP come from it.</string>
+    <string name="nuts_update">Update Pocket Nuts to connect.</string>
+    <string name="nuts_idle">Pocket Nuts isn\'t measuring right now.</string>
+    <string name="nuts_get">Get Pocket Nuts</string>
+    <string name="nuts_open">Open Pocket Nuts</string>
+    <string name="nuts_releases_url" translatable="false">https://github.com/BruhMeh/pocket-nuts/releases</string>
 </resources>

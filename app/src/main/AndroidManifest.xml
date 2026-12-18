@@ -14,9 +14,14 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
-    <!-- To detect whether Shizuku is installed. -->
+    <!-- Pocket Nuts' live numbers and AutoTDP controls; granted only to builds signed with a key
+         Nuts trusts. -->
+    <uses-permission android:name="${nutsPackage}.permission.HINGE" />
+
+    <!-- To detect whether Shizuku and Pocket Nuts are installed. -->
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="${nutsPackage}" />
     </queries>
 
     <application

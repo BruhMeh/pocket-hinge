@@ -6,6 +6,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.brumeh.pockethinge.PocketHingeApp
 import com.brumeh.pockethinge.input.PadScreen
+import com.brumeh.pockethinge.nuts.NutsState
+import android.os.SystemClock
 import com.brumeh.pockethinge.shell.BackendsStatus
 import com.brumeh.pockethinge.shell.RootStarter
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +71,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val update = deps.updater.state
 
     val controller = deps.controller.state
+
+    /** Pocket Nuts' state, read while the caller runs it (only while its card is on screen). */
+    suspend fun followNuts(update: (NutsState) -> Unit) = deps.nuts.follow(SystemClock::elapsedRealtime, update)
 
     fun setController(target: PadScreen) {
         viewModelScope.launch {

@@ -68,6 +68,11 @@ import com.brumeh.pockethinge.ui.theme.HeroTint
 import com.brumeh.pockethinge.ui.theme.OkColor
 import com.brumeh.pockethinge.ui.theme.WarnColor
 import com.brumeh.pockethinge.update.UpdateState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.launch
 
 /** Home: the device and its access first; each feature adds its card here as it lands. */
 @Composable
@@ -77,6 +82,7 @@ fun HomeScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     Page(R.string.nav_home, vm) {
         DeviceHero(state)
         ControllerCard(vm, note = false)
+        NutsCard(vm)
         UpdateCard(update, onInstall = vm::installUpdate)
         if (state.backends.checked && !state.backends.hasShell) {
             SectionCard(stringResource(R.string.section_access)) {
@@ -112,8 +118,20 @@ internal fun Page(title: Int, vm: HomeViewModel, content: @Composable () -> Unit
     // Back from the system installer, Shizuku or Settings: re-read what is available.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
     val scroll = rememberDpadScroll()
+    // The first focus arriving on the DS scrolled the page part way (the title card cut off): each page
+    // starts at its top, where its first control is; later moves scroll as usual.
+    val scope = rememberCoroutineScope()
+    val entered = remember { booleanArrayOf(false) }
     Scaffold(
-        modifier = Modifier.dpadScrollKeys(scroll),
+        modifier = Modifier.dpadScrollKeys(scroll).onFocusChanged {
+            if (it.hasFocus && !entered[0]) {
+                entered[0] = true
+                scope.launch {
+                    withFrameNanos { }
+                    scroll.state.animateScrollTo(0)
+                }
+            }
+        },
         topBar = {
             TopAppBar(
                 expandedHeight = topBarHeight(),

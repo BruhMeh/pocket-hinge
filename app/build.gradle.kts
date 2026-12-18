@@ -38,11 +38,17 @@ android {
     }
 
     buildTypes {
+        // Pocket Nuts' companion API: the debug build talks to Nuts' debug build, which trusts the
+        // shared debug key; the release build to the released Nuts, which trusts the release key.
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            buildConfigField("String", "NUTS_PACKAGE", "\"com.brumeh.pocketnuts.debug\"")
+            manifestPlaceholders["nutsPackage"] = "com.brumeh.pocketnuts.debug"
         }
         release {
+            buildConfigField("String", "NUTS_PACKAGE", "\"com.brumeh.pocketnuts\"")
+            manifestPlaceholders["nutsPackage"] = "com.brumeh.pocketnuts"
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
