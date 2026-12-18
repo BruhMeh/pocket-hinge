@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.1 (beta)
+
+### Fixes
+- Guide reader: Find no longer crashes when you type or delete quickly; the ⌄ key hides only the keys, so Find and its matches stay.
+- Bottom panel: a game opened from a dual-screen frontend (RetroHRAI, Cocoon, iisu, ES-DE) now gets the panel, even while the frontend's own screen stays on the bottom. It comes back when the game closes.
+- Apps: a new "Bottom panel over this app" switch lets the panel cover any app you choose on the bottom screen.
+- Guides lists only apps that declare themselves games under Android games, so tools such as Pocket Nuts no longer show there.
+- Home and the panel name the app on each screen correctly, for example Settings.
+- Settings › Refresh notices when root access goes away.
+- Safety: a top-brightness change that another app has already put back is no longer restored a second time.
+
 ## 0.9.0 (beta)
 
 The first public version, for the AYANEO Pocket DS.
