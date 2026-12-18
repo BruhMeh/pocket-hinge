@@ -404,4 +404,24 @@
     <string name="panel_dim">Dim the bottom screen while quiet</string>
     <string name="panel_dim_desc">Half your bottom brightness while the panel is quiet; full again at the first touch.</string>
     <string name="need_root_backlight">Needs root: the bottom backlight can only be set with root.</string>
+    <string name="auto_title">Automation</string>
+    <string name="auto_switch">Allow other apps to control Hinge</string>
+    <string name="auto_desc">Tasker, Key Mapper and frontends, with this token. Off and on again makes a new one.</string>
+    <string name="auto_token">Token %1$s</string>
+    <string name="auto_copy">Copy token</string>
+    <string name="auto_how">Broadcast to %1$s, action %2$s, string extras: token plus any of</string>
+    <string name="auto_last">Last commands</string>
+    <string name="auto_none">None yet</string>
+    <string name="auto_ok">done</string>
+    <string name="auto_partly">not all of it took</string>
+    <string name="auto_err_root">not done: needs root</string>
+    <string name="auto_err_shell">not done: needs shell access</string>
+    <string name="auto_err_overlay">not done: needs Display over other apps</string>
+    <string name="auto_err_panel">not done: the bottom panel is off</string>
+    <string name="auto_err_value">not done: %1$s can\'t be %2$s</string>
+    <string name="auto_err_unknown">not done: no key %1$s</string>
+    <string name="auto_err_token">wrong token · ignored</string>
+    <string name="auto_err_asleep">ignored: screen off or locked</string>
+    <string name="auto_err_empty">ignored: no keys</string>
+    <string name="auto_err_swap">not done: swap would close %1$s</string>
 </resources>

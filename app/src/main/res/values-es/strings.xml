@@ -387,4 +387,24 @@
     <string name="panel_dim">Atenuar la pantalla de abajo en reposo</string>
     <string name="panel_dim_desc">La mitad de tu brillo de abajo mientras el panel está en reposo; vuelve al primer toque.</string>
     <string name="need_root_backlight">Necesita root: la retroiluminación de abajo solo se cambia con root.</string>
+    <string name="auto_title">Automatización</string>
+    <string name="auto_switch">Permitir que otras apps controlen Hinge</string>
+    <string name="auto_desc">Tasker, Key Mapper y frontends, con este token. Apagar y encender de nuevo crea otro.</string>
+    <string name="auto_token">Token %1$s</string>
+    <string name="auto_copy">Copiar token</string>
+    <string name="auto_how">Broadcast a %1$s, acción %2$s, extras de texto: token más cualquiera de</string>
+    <string name="auto_last">Últimos comandos</string>
+    <string name="auto_none">Ninguno aún</string>
+    <string name="auto_ok">hecho</string>
+    <string name="auto_partly">no todo funcionó</string>
+    <string name="auto_err_root">no hecho: necesita root</string>
+    <string name="auto_err_shell">no hecho: necesita acceso shell</string>
+    <string name="auto_err_overlay">no hecho: necesita Mostrar sobre otras apps</string>
+    <string name="auto_err_panel">no hecho: el panel de abajo está apagado</string>
+    <string name="auto_err_value">no hecho: %1$s no puede ser %2$s</string>
+    <string name="auto_err_unknown">no hecho: no existe la clave %1$s</string>
+    <string name="auto_err_token">token incorrecto · ignorado</string>
+    <string name="auto_err_asleep">ignorado: pantalla apagada o bloqueada</string>
+    <string name="auto_err_empty">ignorado: sin claves</string>
+    <string name="auto_err_swap">no hecho: cambiar cerraría %1$s</string>
 </resources>

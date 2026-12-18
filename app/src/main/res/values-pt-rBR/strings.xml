@@ -387,4 +387,24 @@
     <string name="panel_dim">Escurecer a tela de baixo enquanto quieto</string>
     <string name="panel_dim_desc">Metade do seu brilho de baixo enquanto o painel está quieto; volta ao normal no primeiro toque.</string>
     <string name="need_root_backlight">Precisa de root: a luz de fundo de baixo só muda com root.</string>
+    <string name="auto_title">Automação</string>
+    <string name="auto_switch">Permitir que outros apps controlem o Hinge</string>
+    <string name="auto_desc">Tasker, Key Mapper e frontends, com este token. Desligar e ligar de novo cria outro.</string>
+    <string name="auto_token">Token %1$s</string>
+    <string name="auto_copy">Copiar token</string>
+    <string name="auto_how">Broadcast para %1$s, ação %2$s, extras de texto: token mais qualquer um de</string>
+    <string name="auto_last">Últimos comandos</string>
+    <string name="auto_none">Nenhum ainda</string>
+    <string name="auto_ok">feito</string>
+    <string name="auto_partly">nem tudo funcionou</string>
+    <string name="auto_err_root">não feito: precisa de root</string>
+    <string name="auto_err_shell">não feito: precisa de acesso shell</string>
+    <string name="auto_err_overlay">não feito: precisa de Sobrepor a outros apps</string>
+    <string name="auto_err_panel">não feito: o painel de baixo está desligado</string>
+    <string name="auto_err_value">não feito: %1$s não pode ser %2$s</string>
+    <string name="auto_err_unknown">não feito: não existe a chave %1$s</string>
+    <string name="auto_err_token">token errado · ignorado</string>
+    <string name="auto_err_asleep">ignorado: tela desligada ou bloqueada</string>
+    <string name="auto_err_empty">ignorado: sem chaves</string>
+    <string name="auto_err_swap">não feito: trocar fecharia %1$s</string>
 </resources>

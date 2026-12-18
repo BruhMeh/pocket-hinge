@@ -131,6 +131,11 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         it.copy(keyboardOn = deps.keyboard.on, overlayAllowed = android.provider.Settings.canDrawOverlays(getApplication()))
     }
 
+    val autoToken = deps.automation.token
+    val autoLog = deps.automation.log
+
+    fun setAutomation(on: Boolean) = deps.automation.set(on)
+
     val panelOn = deps.panel.on
 
     /** The bottom panel on (overlays allowed first, through the shell when there is one) or off. */

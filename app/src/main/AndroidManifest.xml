@@ -73,6 +73,28 @@
                 android:value="Shows the user-enabled bottom-screen panel over the launcher while a game runs on the top screen, and offers Show again after Hide." />
         </service>
 
+        <!-- Automation: other apps send commands with the user's token (off by default, see Settings). -->
+        <receiver
+            android:name=".automation.AutomationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.brumeh.pockethinge.action.SET" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".automation.AutomationActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="com.brumeh.pockethinge.action.SET" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Hinge's keyboard: its keys on the bottom screen while a text field on top has the focus. -->
         <service
             android:name=".keyboard.HingeIme"

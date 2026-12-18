@@ -178,6 +178,11 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 hiddenFor = null
                 evaluateSoon()
             }
+            // Automation's panel=hide: as the Hide tab, until the app on top changes.
+            ACTION_HIDE -> {
+                hiddenFor = topApp
+                removeWindow()
+            }
         }
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.panel_switch), NotificationManager.IMPORTANCE_MIN))
@@ -492,6 +497,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     companion object {
         const val ACTION_SHOW = "show"
+        const val ACTION_HIDE = "hide"
         private const val CHANNEL = "panel"
         private const val BOTTOM = 2
         private const val DIM_ID = "panel_dim"

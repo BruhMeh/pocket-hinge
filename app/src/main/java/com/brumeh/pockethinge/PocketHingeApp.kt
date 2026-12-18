@@ -12,6 +12,7 @@ import com.brumeh.pockethinge.screens.BottomBrightness
 import com.brumeh.pockethinge.screens.BottomTint
 import com.brumeh.pockethinge.keyboard.KeyboardAccess
 import com.brumeh.pockethinge.panel.Panel
+import com.brumeh.pockethinge.automation.Automation
 import com.brumeh.pockethinge.screens.ScreenOff
 import com.brumeh.pockethinge.screens.Screenshots
 import com.brumeh.pockethinge.screens.TopBrightness
@@ -65,6 +66,7 @@ class PocketHingeApp : Application() {
     lateinit var screenOff: ScreenOff
     lateinit var keyboard: KeyboardAccess
     lateinit var panel: Panel
+    lateinit var automation: Automation
         private set
 
     override fun onCreate() {
@@ -89,6 +91,7 @@ class PocketHingeApp : Application() {
         screenOff = ScreenOff(this, shell, safety).also(safety::register)
         keyboard = KeyboardAccess(this, shell, safety).also(safety::register)
         panel = Panel(this, shell)
+        automation = Automation(this)
         guard()
     }
 
