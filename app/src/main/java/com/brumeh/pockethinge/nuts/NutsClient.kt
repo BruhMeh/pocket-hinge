@@ -20,6 +20,8 @@ data class NutsLive(
     val fpsTarget: Int,
     val mode: String?,
     val action: String?,
+    /** What holds AutoTDP back (`system`, `reach`); null when nothing does or this Nuts does not say. */
+    val limit: String?,
     val fps: Double?,
     val watts: Double?,
     val tempMax: Double?,
@@ -44,6 +46,7 @@ data class NutsLive(
                 fpsTarget = num("fps_target")?.toInt() ?: 0,
                 mode = str("mode"),
                 action = str("action"),
+                limit = str("limit"),
                 fps = num("fps")?.toDouble(),
                 watts = num("watts")?.toDouble(),
                 tempMax = num("temp_max")?.toDouble(),

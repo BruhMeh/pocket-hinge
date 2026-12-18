@@ -69,6 +69,14 @@ class NutsClientTest {
         assertTrue(NutsClient(FakeNuts(live = row(ageMs = 6_000))) { true }.live() is NutsState.Connected)
     }
 
+    @Test fun limitIsReadWhenNutsSendsIt() {
+        fun limit(row: Map<String, Any?>) = (NutsClient(FakeNuts(live = row)) { true }.live() as NutsState.Connected).live.limit
+        assertNull(limit(row()))
+        assertNull(limit(row() + ("limit" to "")))
+        assertEquals("system", limit(row() + ("limit" to "system")))
+        assertEquals("reach", limit(row() + ("limit" to "reach")))
+    }
+
     @Test fun readingsMayBeMissing() {
         val l = (NutsClient(FakeNuts(live = row(watts = null, fpsTarget = 0))) { true }.live() as NutsState.Connected).live
         assertNull(l.watts)
