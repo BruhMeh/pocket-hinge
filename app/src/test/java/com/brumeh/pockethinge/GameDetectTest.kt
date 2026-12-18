@@ -5,7 +5,9 @@ import com.brumeh.pockethinge.companion.Launch
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameDetectTest {
@@ -108,6 +110,26 @@ class GameDetectTest {
         assertEquals("/storage/6FFF-B826/ROMs/psx/Crash Bandicoot (USA).chd", GameDetect.openRom(fds))
         assertEquals("/storage/emulated/0/Games/x.iso", GameDetect.openRom("a -> /mnt/user/0/emulated/0/Games/x.iso"))
         assertNull(GameDetect.openRom("a -> /storage/6FFF-B826/saves/log/azahar_log.txt"))
+    }
+
+    @Test fun biosOpenBesideTheGameIsSkipped() {
+        val fds = """
+            lr-x------ 1 u0_a159 u0_a159 64 2026-12-18 11:00 40 -> /mnt/user/0/6FFF-B826/BIOS/gba_bios.bin
+            lr-x------ 1 u0_a159 u0_a159 64 2026-12-18 11:00 41 -> /mnt/user/0/6FFF-B826/ROMs/gba/Droopy's Tennis Open (Europe).gba
+        """.trimIndent()
+        assertEquals("/storage/6FFF-B826/ROMs/gba/Droopy's Tennis Open (Europe).gba", GameDetect.openRom(fds))
+        assertNull(GameDetect.openRom("a -> /mnt/user/0/6FFF-B826/BIOS/gba_bios.bin"))
+    }
+
+    @Test fun firmwareByFolderOrName() {
+        listOf(
+            "/storage/6FFF-B826/BIOS/STBIOS.bin", "/storage/emulated/0/RetroArch/system/dc/dc_boot.bin",
+            "/x/firmware/a.bin", "gba_bios.bin", "bios7.bin", "SCPH1001.BIN", "ps2-bios.bin", "syscard3.pce",
+        ).forEach { assertTrue(it, GameDetect.isFirmware(it)) }
+        listOf(
+            "/storage/6FFF-B826/ROMs/ps2/Bioshock.iso", "/storage/6FFF-B826/ROMs/gba/Pokemon - Emerald Version (USA).gba",
+            "/storage/6FFF-B826/ROMs/mastersystem/Alex Kidd.sms",
+        ).forEach { assertFalse(it, GameDetect.isFirmware(it)) }
     }
 
     @Test fun names() {
