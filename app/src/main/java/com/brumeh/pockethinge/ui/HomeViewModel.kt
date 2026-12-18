@@ -131,6 +131,17 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         it.copy(keyboardOn = deps.keyboard.on, overlayAllowed = android.provider.Settings.canDrawOverlays(getApplication()))
     }
 
+    val panelOn = deps.panel.on
+
+    /** The bottom panel on (overlays allowed first, through the shell when there is one) or off. */
+    fun setPanel(on: Boolean) {
+        viewModelScope.launch {
+            if (on) ensureOverlay(getApplication(), deps.shell)
+            deps.panel.set(on && android.provider.Settings.canDrawOverlays(getApplication()))
+            readKeyboard()
+        }
+    }
+
     val keyboardLang = deps.keyboard.lang
 
     fun setKeyboardLang(l: KbLang) = deps.keyboard.setLang(l)

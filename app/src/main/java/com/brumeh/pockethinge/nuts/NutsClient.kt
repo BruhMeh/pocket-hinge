@@ -25,6 +25,11 @@ data class NutsLive(
     val fps: Double?,
     val watts: Double?,
     val tempMax: Double?,
+    /** Nuts' power limit in W; null when none. */
+    val powerLimitW: Double? = null,
+    val cpuTemp: Double? = null,
+    /** Nuts flags the device hot (CPU or GPU). */
+    val hot: Boolean = false,
 ) {
     /** Nuts' loop runs and the sample is fresh: older than 6 s means it stopped measuring. */
     val measuring: Boolean get() = running && ageMs != null && ageMs <= MAX_AGE_MS
@@ -50,6 +55,9 @@ data class NutsLive(
                 fps = num("fps")?.toDouble(),
                 watts = num("watts")?.toDouble(),
                 tempMax = num("temp_max")?.toDouble(),
+                powerLimitW = num("power_limit_w")?.toDouble()?.takeIf { it > 0 },
+                cpuTemp = num("cpu_temp")?.toDouble(),
+                hot = num("hot")?.toInt() == 1,
             )
         }
     }

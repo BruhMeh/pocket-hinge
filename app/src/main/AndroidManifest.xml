@@ -64,6 +64,15 @@
             </intent-filter>
         </receiver>
 
+        <service
+            android:name=".panel.PanelService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the user-enabled bottom-screen panel over the launcher while a game runs on the top screen, and offers Show again after Hide." />
+        </service>
+
         <!-- Hinge's keyboard: its keys on the bottom screen while a text field on top has the focus. -->
         <service
             android:name=".keyboard.HingeIme"

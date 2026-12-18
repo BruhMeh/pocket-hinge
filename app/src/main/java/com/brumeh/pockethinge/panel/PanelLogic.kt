@@ -1,0 +1,130 @@
+package com.brumeh.pockethinge.panel
+
+import com.brumeh.pockethinge.nuts.NutsLive
+import com.brumeh.pockethinge.nuts.NutsState
+
+/** What the top screen and the bottom screen hold, read from two small dumps. */
+data class Screensnap(
+    /** The app in front on the top screen; null when it is the home launcher. */
+    val topApp: String?,
+    /** Something other than AYANEO's launcher owns the bottom: a task or a window of another app. */
+    val bottomTaken: Boolean,
+)
+
+/**
+ * The panel's pure parts: when it shows, what the bottom screen holds, the AutoTDP word and its
+ * dwell, the alert hold. Checked in tests.
+ */
+object PanelLogic {
+    /** Packages whose windows on the bottom screen are not an app using it. */
+    private val OWN_BOTTOM = listOf("com.ayaneo.", "com.android.systemui", "android")
+
+    /**
+     * The panel shows when the user turned it on and may draw over apps, an app other than the
+     * launcher is in front on top, nothing but AYANEO's launcher has the bottom, the user did not
+     * hide it for this app, and both screens are on.
+     */
+    fun shows(on: Boolean, overlay: Boolean, snap: Screensnap?, hiddenFor: String?, screenOff: Boolean, keysShowing: Boolean): Boolean =
+        on && overlay && snap != null && snap.topApp != null && !snap.bottomTaken && hiddenFor != snap.topApp && !screenOff && !keysShowing
+
+    /**
+     * From `dumpsys activity activities | grep -E "^Display #|\* Task\{"` and
+     * `dumpsys window windows | grep -E "Window #|mDisplayId=|isVisible="`. [self]: Hinge, whose own
+     * windows (this panel, the keys) never count as an app on the bottom.
+     */
+    fun snap(tasks: String, windows: String, self: String): Screensnap {
+        var display = -1
+        var top: String? = null
+        var topSeen = false
+        var bottomTask = false
+        // Root tasks only (two spaces in): the dump lists every task again, nested, under the last display.
+        val task = Regex("""^  \* Task\{\w+ #\d+ type=(\w+)(?: A=\d+:([\w.]+))? .*?visible=(true|false)""")
+        tasks.lineSequence().forEach { line ->
+            Regex("""^Display #(\d+)""").find(line.trim())?.let { display = it.groupValues[1].toInt(); return@forEach }
+            val m = task.find(line) ?: return@forEach
+            val (type, pkg, visible) = m.destructured
+            if (display == 0 && !topSeen) {
+                topSeen = true
+                top = if (type == "home") null else pkg
+            }
+            if (display == 2 && type != "home" && visible == "true" && pkg != self) bottomTask = true
+        }
+        var bottomWindow = false
+        var name: String? = null
+        var onBottom = false
+        fun close() {
+            val pkg = name?.substringBefore('/')
+            if (onBottom && pkg != null && '.' in pkg && pkg != self && OWN_BOTTOM.none { pkg == it || pkg.startsWith(it) }) bottomWindow = true
+        }
+        windows.lineSequence().forEach { line ->
+            Regex("""Window #\d+ Window\{\w+ u\d+ ([^}]+)\}""").find(line)?.let {
+                name = it.groupValues[1].trim()
+                onBottom = false
+                return@forEach
+            }
+            if (Regex("""mDisplayId=2\b""").containsMatchIn(line)) onBottom = true
+            if (line.contains("isVisible=true")) close()
+        }
+        return Screensnap(top, bottomTask || bottomWindow)
+    }
+
+    /** The command that prints both dumps, small: filtered on the device. */
+    const val SNAP_COMMAND =
+        "dumpsys activity activities | grep -E '^Display #|\\* Task\\{'; echo '--windows--'; " +
+            "dumpsys window windows | grep -E 'Window #|mDisplayId=|isVisible='"
+
+    const val SPLIT = "--windows--"
+
+    /** Nuts' AutoTDP word, in Nuts' own terms; [limit] wins, as in Nuts' overlay. */
+    enum class Word { HOLDING, CUT, RAISED, REVERTED, WAITING, OFF, LIMIT_SYSTEM, LIMIT_REACH }
+
+    fun word(live: NutsLive): Word = when {
+        live.limit == "system" -> Word.LIMIT_SYSTEM
+        live.limit == "reach" -> Word.LIMIT_REACH
+        !live.autoOn -> Word.OFF
+        else -> when (live.action) {
+            "holding" -> Word.HOLDING
+            "cut" -> Word.CUT
+            "raised" -> Word.RAISED
+            "reverted" -> Word.REVERTED
+            else -> Word.WAITING // the first cycle has no action yet
+        }
+    }
+
+    /** A cut, raise or undo stays at least this long, so a cut then a hold is not a 2 s flash. */
+    const val DWELL_MS = 4_000L
+
+    /** What to show now: the new word, unless the one on screen is an event that has not stayed [DWELL_MS]. */
+    fun dwell(shown: Word?, shownAt: Long, next: Word, now: Long): Pair<Word, Long> {
+        if (shown == null || shown == next) return next to (if (shown == next) shownAt else now)
+        val event = shown == Word.CUT || shown == Word.RAISED || shown == Word.REVERTED
+        return if (event && now - shownAt < DWELL_MS) shown to shownAt else next to now
+    }
+
+    /** An alert turns on once its condition has held 5 s and off 5 s after it ends. */
+    const val ALERT_HOLD_MS = 5_000L
+
+    /** [since]: when the condition last changed; returns (on, since) for the next call. */
+    fun alert(on: Boolean, condition: Boolean, since: Long, now: Long): Pair<Boolean, Long> = when {
+        condition == on -> on to now
+        now - since >= ALERT_HOLD_MS -> condition to now
+        else -> on to since
+    }
+
+    /** Battery and heat thresholds when Nuts gives none. */
+    const val BATTERY_LOW = 15
+    const val CPU_HOT = 85.0
+
+    /** The Nuts line under the FPS when there is no AutoTDP word. */
+    enum class NutsLine { NONE, MISSING, UPDATE, IDLE }
+
+    fun nutsLine(state: NutsState): NutsLine = when (state) {
+        NutsState.NotInstalled -> NutsLine.MISSING
+        NutsState.NoAccess -> NutsLine.UPDATE
+        is NutsState.Idle -> NutsLine.IDLE
+        else -> NutsLine.NONE
+    }
+
+    /** Minutes as "1 h 05" or "42 min". */
+    fun timeLeft(minutes: Long?): String? = minutes?.takeIf { it >= 0 }?.let { if (it >= 60) "%d h %02d".format(it / 60, it % 60) else "$it min" }
+}

@@ -82,13 +82,17 @@ class HingeIme : InputMethodService() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.BOTTOM }
-        if (runCatching { wm.addView(view, lp) }.isSuccess) window = wm to view
+        if (runCatching { wm.addView(view, lp) }.isSuccess) {
+            window = wm to view
+            showing.value = true
+        }
     }
 
     private fun hideKeys() {
         handler.removeCallbacksAndMessages(null)
         window?.let { (wm, v) -> runCatching { wm.removeView(v) } }
         window = null
+        showing.value = false
     }
 
     /** Rebuilds the keys in place (layer or Shift changed). */
@@ -225,6 +229,8 @@ class HingeIme : InputMethodService() {
     }
 
     companion object {
+        /** The keys are on the bottom screen now: the bottom panel steps aside meanwhile. */
+        val showing = kotlinx.coroutines.flow.MutableStateFlow(false)
         const val PREFS = "keyboard"
         const val KEY_LANG = "lang"
         private const val BOTTOM = 2

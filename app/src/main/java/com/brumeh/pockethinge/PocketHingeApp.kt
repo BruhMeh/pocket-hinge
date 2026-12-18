@@ -11,6 +11,7 @@ import com.brumeh.pockethinge.apps.AppPlacement
 import com.brumeh.pockethinge.screens.BottomBrightness
 import com.brumeh.pockethinge.screens.BottomTint
 import com.brumeh.pockethinge.keyboard.KeyboardAccess
+import com.brumeh.pockethinge.panel.Panel
 import com.brumeh.pockethinge.screens.ScreenOff
 import com.brumeh.pockethinge.screens.Screenshots
 import com.brumeh.pockethinge.screens.TopBrightness
@@ -63,6 +64,7 @@ class PocketHingeApp : Application() {
     lateinit var tint: BottomTint
     lateinit var screenOff: ScreenOff
     lateinit var keyboard: KeyboardAccess
+    lateinit var panel: Panel
         private set
 
     override fun onCreate() {
@@ -86,6 +88,7 @@ class PocketHingeApp : Application() {
         tint = BottomTint(this).also { it.restore() }
         screenOff = ScreenOff(this, shell, safety).also(safety::register)
         keyboard = KeyboardAccess(this, shell, safety).also(safety::register)
+        panel = Panel(this, shell)
         guard()
     }
 
@@ -104,6 +107,8 @@ class PocketHingeApp : Application() {
         scope.launch {
             safety.onStart()
             screenOff.refresh()
+            // Needs the shell checked first: without it the panel can't tell what the screens hold.
+            panel.sync()
         }
         // Registered by the process for now: only while Hinge runs. The system delivers SCREEN_ON
         // to a not-exported receiver too.

@@ -1,0 +1,116 @@
+package com.brumeh.pockethinge
+
+import com.brumeh.pockethinge.nuts.NutsLive
+import com.brumeh.pockethinge.panel.PanelLogic
+import com.brumeh.pockethinge.panel.PanelLogic.Word
+import com.brumeh.pockethinge.panel.Screensnap
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PanelLogicTest {
+    private val self = "com.brumeh.pockethinge"
+
+    private val tasks = """
+        Display #0 (activities from top to bottom):
+          * Task{dd145c9 #422 type=standard A=10159:com.retroarch.aarch64 U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+          * Task{72bc5c2 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+        Display #2 (activities from top to bottom):
+          * Task{f29cc01 #328 type=home U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+            * Task{f37259f #329 type=home A=1000:com.ayaneo.home U=0 rootTaskId=328 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+    """.trimIndent()
+
+    private fun windows(vararg w: Pair<String, Int>) = w.joinToString("\n") { (name, d) ->
+        "  Window #1 Window{abc u0 $name}:\n    mDisplayId=$d rootTaskId=1\n    isVisible=true"
+    }
+
+    @Test
+    fun gameOnTopLauncherBelowShowsThePanel() {
+        val s = PanelLogic.snap(tasks, windows("com.ayaneo.home" to 2, "EdgeBackGestureHandler2" to 2, "$self.debug" to 2, "com.retroarch.aarch64/x.Y" to 0), "$self.debug")
+        assertEquals(Screensnap("com.retroarch.aarch64", bottomTaken = false), s)
+        assertTrue(PanelLogic.shows(true, true, s, null, screenOff = false, keysShowing = false))
+    }
+
+    @Test
+    fun aDualScreenAppOnTheBottomOrTheLauncherOnTopHidesIt() {
+        // An emulator's second window on the bottom without a task of its own (dual-screen games).
+        val dual = PanelLogic.snap(tasks, windows("me.magnum.melondualds" to 2), self)
+        assertTrue(dual.bottomTaken)
+        val bottomTask = tasks.replace("type=home U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}\n    * Task{f37259f", "type=standard A=10153:com.github.stenzek.duckstation U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}\n    * Task{f37259f")
+        assertTrue(PanelLogic.snap(bottomTask, "", self).bottomTaken)
+        val home = PanelLogic.snap(tasks.replace("type=standard A=10159:com.retroarch.aarch64", "type=home A=1000:com.ayaneo.home.launcher"), "", self)
+        assertNull(home.topApp)
+        assertFalse(PanelLogic.shows(true, true, home, null, false, false))
+    }
+
+    @Test
+    fun hideLastsForThatAppAndEveryOtherRuleHolds() {
+        val s = Screensnap("com.retroarch.aarch64", false)
+        assertFalse(PanelLogic.shows(true, true, s, "com.retroarch.aarch64", false, false))
+        assertTrue(PanelLogic.shows(true, true, s, "org.ppsspp.ppsspp", false, false))
+        assertFalse(PanelLogic.shows(false, true, s, null, false, false))
+        assertFalse(PanelLogic.shows(true, false, s, null, false, false))
+        assertFalse(PanelLogic.shows(true, true, s, null, screenOff = true, keysShowing = false))
+        assertFalse(PanelLogic.shows(true, true, s, null, screenOff = false, keysShowing = true))
+    }
+
+    private fun live(action: String? = "holding", auto: Boolean = true, limit: String? = null) =
+        NutsLive(1, true, 100, null, null, auto, 60, "balanced", action, limit, 60.0, 9.0, 61.0)
+
+    @Test
+    fun wordFollowsNutsAndLimitWins() {
+        assertEquals(Word.HOLDING, PanelLogic.word(live()))
+        assertEquals(Word.CUT, PanelLogic.word(live("cut")))
+        assertEquals(Word.WAITING, PanelLogic.word(live(null)))
+        assertEquals(Word.OFF, PanelLogic.word(live("cut", auto = false)))
+        assertEquals(Word.LIMIT_SYSTEM, PanelLogic.word(live("cut", limit = "system")))
+        assertEquals(Word.LIMIT_REACH, PanelLogic.word(live(limit = "reach")))
+    }
+
+    @Test
+    fun cutStaysFourSecondsHoldAndWaitSwapAtOnce() {
+        assertEquals(Word.CUT to 0L, PanelLogic.dwell(Word.CUT, 0, Word.HOLDING, 2_000))
+        assertEquals(Word.HOLDING to 4_000L, PanelLogic.dwell(Word.CUT, 0, Word.HOLDING, 4_000))
+        assertEquals(Word.WAITING to 2_000L, PanelLogic.dwell(Word.HOLDING, 0, Word.WAITING, 2_000))
+        assertEquals(Word.HOLDING to 0L, PanelLogic.dwell(Word.HOLDING, 0, Word.HOLDING, 9_000))
+    }
+
+    @Test
+    fun alertNeedsFiveSecondsEachWay() {
+        var (on, since) = false to 0L
+        PanelLogic.alert(on, true, since, 1_000).let { on = it.first; since = it.second }
+        assertFalse(on)
+        PanelLogic.alert(on, true, since, 5_000).let { on = it.first; since = it.second }
+        assertTrue(on)
+        PanelLogic.alert(on, false, since, 7_000).let { on = it.first; since = it.second }
+        assertTrue(on)
+        assertFalse(PanelLogic.alert(on, false, since, 12_000).first)
+    }
+
+    @Test
+    fun timeLeftReads() {
+        assertEquals("1 h 05", PanelLogic.timeLeft(65))
+        assertEquals("42 min", PanelLogic.timeLeft(42))
+        assertNull(PanelLogic.timeLeft(null))
+    }
+
+    @Test
+    fun nestedRepeatOfTheTasksAndAHomeOnTopAreReadRight() {
+        // As the DS prints it: the tasks again, nested under the last display, after the real listing.
+        val dump = """
+            Display #0 (activities from top to bottom):
+              * Task{4ab6355 #459 type=standard A=10159:com.retroarch.aarch64 U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+              * Task{72bc5c2 #1 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+            Display #2 (activities from top to bottom):
+              * Task{6de8ce0 #443 type=home U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+                * Task{711bde6 #444 type=home A=1000:com.ayaneo.home U=0 rootTaskId=443 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+                  * Task{4ab6355 #459 type=standard A=10159:com.retroarch.aarch64 U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+        """.trimIndent()
+        assertEquals(Screensnap("com.retroarch.aarch64", bottomTaken = false), PanelLogic.snap(dump, "", self))
+        val homeOnTop = dump.replaceFirst("  * Task{4ab6355 #459 type=standard A=10159:com.retroarch.aarch64 U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}\n", "")
+            .replaceFirst("type=home U=0 visible=false", "type=home U=0 visible=true")
+        assertNull(PanelLogic.snap(homeOnTop, "", self).topApp)
+    }
+}

@@ -90,6 +90,7 @@ fun HomeScreen(vm: HomeViewModel, onSetup: () -> Unit) {
         DeviceHero(state)
         ControllerCard(vm, note = false)
         NutsCard(vm)
+        PanelSwitchCard(vm)
         UpdateCard(update, onInstall = vm::installUpdate)
         if (state.backends.checked && !state.backends.hasShell) {
             SectionCard(stringResource(R.string.section_access)) {
@@ -452,5 +453,20 @@ private fun LockedCard(vm: HomeViewModel) {
     }
     SectionCard(stringResource(R.string.lock_on)) {
         Button(onClick = vm::unlockTouch, modifier = Modifier.control().focusRequester(unlock)) { Text(stringResource(R.string.lock_unlock)) }
+    }
+}
+
+/** The bottom panel's switch: it needs the shell (to see what each screen holds) and Display over other apps. */
+@Composable
+private fun PanelSwitchCard(vm: HomeViewModel) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val on by vm.panelOn.collectAsStateWithLifecycle()
+    val shell = s.backends.hasShell
+    SectionCard(stringResource(R.string.panel_title)) {
+        if (s.backends.checked && !shell) WarnLine(stringResource(R.string.need_shell))
+        SwitchRow(checked = on && shell, onCheckedChange = { if (shell) vm.setPanel(it) }) {
+            Text(stringResource(R.string.panel_switch), style = MaterialTheme.typography.bodyLarge)
+            Muted(stringResource(R.string.panel_switch_desc))
+        }
     }
 }

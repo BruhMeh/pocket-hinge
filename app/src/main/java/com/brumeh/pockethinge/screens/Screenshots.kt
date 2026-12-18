@@ -132,8 +132,11 @@ class Screenshots(private val context: Context, private val shell: ShellManager,
 
     private var ids: Pair<String, String>? = null
 
-    /** Captures with the settings; null when nothing could be saved. */
-    suspend fun take(s: ShotSettings = settings.value): ShotSaved? = withContext(Dispatchers.IO) {
+    /**
+     * Captures with the settings; null when nothing could be saved. [around] runs the capture itself,
+     * so a caller can hide its own window from the shot for just that moment (the bottom panel).
+     */
+    suspend fun take(s: ShotSettings = settings.value, around: suspend (suspend () -> Unit) -> Unit = { it() }): ShotSaved? = withContext(Dispatchers.IO) {
         if (!shell.status.value.hasShell) return@withContext null
         val ids = ids ?: run {
             val r = runCatching { shell.exec(shell.readPrivilege, "dumpsys SurfaceFlinger --display-id") }.getOrNull()
@@ -143,7 +146,8 @@ class Screenshots(private val context: Context, private val shell: ShellManager,
             placement.screens()?.bottom?.let { it.pkg != context.packageName } == true
         val (top, bottom) = Shots.targets(s.what, bottomApp)
         val wanted = listOfNotNull(ids.first.takeIf { top }, ids.second.takeIf { bottom })
-        val pics = capture(wanted)
+        var pics: List<ByteArray> = emptyList()
+        around { pics = capture(wanted) }
         if (pics.size != wanted.size || pics.any { it.isEmpty() }) return@withContext null
         val stamp = Shots.stamp(Date())
         when {
