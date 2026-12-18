@@ -25,19 +25,19 @@ the bottom screen while you play. It runs only on the Pocket DS.
 
 Bottom off, with the way back always shown:
 
-<p align="center"><img src="docs/media/bottom-off.gif" width="640" alt="Bottom off from the bottom panel: Hinge first lists the ways back, the bottom screen turns off, the top screen counts down "back on in 15 s unless you keep it" with Keep and Undo, and Undo brings the bottom screen back"></p>
+<p align="center"><img src="docs/media/bottom-off.gif" width="640" alt="Bottom off from the bottom panel: Hinge first lists the ways back, the bottom screen turns off, the top screen counts down “back on in 15 s unless you keep it” with Keep and Undo, and Undo brings the bottom screen back"></p>
 
 Type into the top app with keys on the bottom screen:
 
-<p align="center"><img src="docs/media/keyboard.gif" width="640" alt="Android Settings search on the top screen and Hinge's keys on the bottom one: typing "font size" on the bottom screen fills the top search field, and the result appears"></p>
+<p align="center"><img src="docs/media/keyboard.gif" width="640" alt="Android Settings search on the top screen and Hinge's keys on the bottom one: typing “font size” on the bottom screen fills the top search field, and the result appears"></p>
 
 The bottom screen as a mouse for the top one:
 
-<p align="center"><img src="docs/media/touchpad.gif" width="640" alt="The bottom screen as a touchpad in Mouse mode: a finger on the bottom moves the pointer on the top screen over Hinge's Guides list, a tap clicks Raposa do Sol, then its "Screen settings · RetroArch" link opens RetroArch's page"></p>
+<p align="center"><img src="docs/media/touchpad.gif" width="640" alt="The bottom screen as a touchpad in Mouse mode: a finger on the bottom moves the pointer on the top screen over Hinge's Guides list, a tap clicks Raposa do Sol, then its “Screen settings · RetroArch” link opens RetroArch's page"></p>
 
 A saved guide on the bottom screen, with Find:
 
-<p align="center"><img src="docs/media/guide-find.gif" width="640" alt="The panel's Guide tab for Raposa do Sol: a saved text guide, a note and a checklist. The guide opens where reading stopped, Find searches "boost" with the panel's keys, and Next steps through 5 matches"></p>
+<p align="center"><img src="docs/media/guide-find.gif" width="640" alt="The panel's Guide tab for Raposa do Sol: a saved text guide, a note and a checklist. The guide opens where reading stopped, Find searches “boost” with the panel's keys, and Next steps through 5 matches"></p>
 
 The full guide: [docs/GUIDE.md](docs/GUIDE.md).
 

@@ -62,7 +62,7 @@ game on top. Bringing the game to the front again brings them back to the top.
 You can turn one screen off from Screens, Home or the bottom panel. Before anything turns off, Hinge tells you every
 way back:
 
-<p align="center"><img src="media/bottom-off.gif" width="640" alt="Bottom off from the bottom panel: Hinge first lists the ways back, the bottom screen turns off, the top screen counts down "back on in 15 s unless you keep it" with Keep and Undo, and Undo brings the bottom screen back"></p>
+<p align="center"><img src="media/bottom-off.gif" width="640" alt="Bottom off from the bottom panel: Hinge first lists the ways back, the bottom screen turns off, the top screen counts down “back on in 15 s unless you keep it” with Keep and Undo, and Undo brings the bottom screen back"></p>
 
 - **Undo** for 15 seconds. Unless you choose Keep, both screens come back on by themselves. When you turn the bottom
   off from the bottom panel, Keep and Undo appear at the foot of the top screen.
@@ -125,7 +125,7 @@ Saved guides are read on the bottom screen while you play:
   the guide's own headings, and the guide reopens where you stopped.
 - **Maps:** drag to move, pinch or − and + to zoom, Fit to see it all; it reopens where you left it.
 
-<p align="center"><img src="media/guide-find.gif" width="640" alt="The panel's Guide tab for Raposa do Sol: a saved text guide, a note and a checklist. The guide opens where reading stopped, Find searches "boost" with the panel's keys, and Next steps through 5 matches"></p>
+<p align="center"><img src="media/guide-find.gif" width="640" alt="The panel's Guide tab for Raposa do Sol: a saved text guide, a note and a checklist. The guide opens where reading stopped, Find searches “boost” with the panel's keys, and Next steps through 5 matches"></p>
 
 Saved guides stay on the device, in Hinge's private storage, for your own reading: they are left out of backups and
 device transfers and never shared. Guides on the top screen lists them and removes them; uninstalling Hinge removes
@@ -137,7 +137,7 @@ Turn it on in Input › Bottom keyboard. When a text field on the top screen has
 screen. They type into the top app, with accents for English, Portuguese and Spanish. The top app keeps the
 controller. Turn off gives you your previous keyboard back.
 
-<p align="center"><img src="media/keyboard.gif" width="640" alt="Android Settings search on the top screen and Hinge's keys on the bottom one: typing "font size" on the bottom screen fills the top search field, and the result appears"></p>
+<p align="center"><img src="media/keyboard.gif" width="640" alt="Android Settings search on the top screen and Hinge's keys on the bottom one: typing “font size” on the bottom screen fills the top search field, and the result appears"></p>
 
 **Hinge keyboard keeps nothing you type, passwords included: no history, no suggestions, nothing sent anywhere.**
 
@@ -145,7 +145,7 @@ controller. Turn off gives you your previous keyboard back.
 
 Start it in Input › Touchpad or from the panel. The bottom screen moves a pointer on the top one, in one of two modes:
 
-<p align="center"><img src="media/touchpad.gif" width="640" alt="The bottom screen as a touchpad in Mouse mode: a finger on the bottom moves the pointer on the top screen over Hinge's Guides list, a tap clicks Raposa do Sol, then its "Screen settings · RetroArch" link opens RetroArch's page"></p>
+<p align="center"><img src="media/touchpad.gif" width="640" alt="The bottom screen as a touchpad in Mouse mode: a finger on the bottom moves the pointer on the top screen over Hinge's Guides list, a tap clicks Raposa do Sol, then its “Screen settings · RetroArch” link opens RetroArch's page"></p>
 
 - **Mouse** (needs Shizuku or root): a real virtual mouse. Games with their own cursor (DOS games, for example) get
   mouse movement and clicks; elsewhere Android draws its pointer. One finger moves, a tap clicks, a two-finger tap is
