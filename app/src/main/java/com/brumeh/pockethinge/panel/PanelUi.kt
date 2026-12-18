@@ -415,9 +415,15 @@ private fun Performance(s: PanelState, a: PanelActions) {
             }
             return@Column
         }
-        PerfRow(stringResource(R.string.perf_target), listOf("0", "30", "40", "60", "90", "120"), p.target.toString(), { if (it == "0") stringResource(R.string.perf_off) else it }) { a.nuts("fps", it) }
-        PerfRow(stringResource(R.string.perf_mode), listOf("smooth", "balanced", "aggressive"), p.mode, { stringResource(perfName(it)) }) { a.nuts("mode", it) }
-        PerfRow(stringResource(R.string.perf_fan), listOf("auto", "quiet", "balanced", "cool", "ayaneo"), p.fan, { stringResource(perfName(it)) }) { a.nuts("fan", it) }
+        if (p.control == false) {
+            // AutoTDP, mode and fan act only under Nuts' control; turning it on is asked first (every game).
+            Text(stringResource(R.string.perf_control_off), color = TouchHi, fontSize = 16.sp)
+            Row { SheetButton(stringResource(R.string.perf_control_on), Modifier.width(320.dp)) { a.sheet(Sheet.CONFIRM_CONTROL) } }
+        } else {
+            PerfRow(stringResource(R.string.perf_target), listOf("0", "30", "40", "60", "90", "120"), p.target.toString(), { if (it == "0") stringResource(R.string.perf_off) else it }) { a.nuts("fps", it) }
+            PerfRow(stringResource(R.string.perf_mode), listOf("smooth", "balanced", "aggressive"), p.mode, { stringResource(perfName(it)) }) { a.nuts("mode", it) }
+            PerfRow(stringResource(R.string.perf_fan), listOf("auto", "quiet", "balanced", "cool", "ayaneo"), p.fan, { stringResource(perfName(it)) }) { a.nuts("fan", it) }
+        }
         PerfRow(stringResource(R.string.perf_overlay), listOf("off", "mini", "compact", "full"), p.overlay, { stringResource(perfName(it)) }) { a.nuts("overlay", it) }
     }
 }
@@ -491,6 +497,10 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                     Text(stringResource(R.string.scr_off_ask_bottom), color = Amber, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Text(stringResource(if (s.root) R.string.scr_off_ways_panel_root else R.string.scr_off_ways_panel), color = TouchHi, fontSize = 15.sp)
                 }
+                Sheet.CONFIRM_CONTROL -> {
+                    Text(stringResource(R.string.perf_control_ask), color = Amber, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.perf_control_detail), color = TouchHi, fontSize = 15.sp)
+                }
                 Sheet.SHOT_ONCE -> {
                     Text(stringResource(R.string.shot_pick), color = TouchHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -509,6 +519,7 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                 val cancel = s.sheet == Sheet.CONFIRM_SWAP || s.sheet == Sheet.CONFIRM_OFF
                 val label = when {
                     cancel -> R.string.keep
+                    s.sheet == Sheet.CONFIRM_CONTROL -> R.string.helper_not_now
                     s.sheet == Sheet.SHOT_ONCE -> R.string.cancel
                     else -> R.string.panel_done
                 }
@@ -516,6 +527,7 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                 when (s.sheet) {
                     Sheet.CONFIRM_SWAP -> SheetButton(stringResource(R.string.swap_reopen_do), Modifier.weight(1f), Red, a::swapConfirmed)
                     Sheet.CONFIRM_OFF -> SheetButton(stringResource(R.string.scr_off_do), Modifier.weight(1f), Red, a::bottomOff)
+                    Sheet.CONFIRM_CONTROL -> SheetButton(stringResource(R.string.perf_control_do), Modifier.weight(1f), onClick = a::nutsControlOn)
                     else -> Spacer(Modifier.weight(1f))
                 }
             }

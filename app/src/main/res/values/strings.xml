@@ -394,6 +394,11 @@
     <string name="perf_compact">Compact</string>
     <string name="perf_full">Full</string>
     <string name="perf_needs_nuts">Install Pocket Nuts to control AutoTDP and the fan.</string>
+    <string name="perf_control_off">AutoTDP and the fan need Pocket Nuts\' control on.</string>
+    <string name="perf_control_on">Turn on Nuts control…</string>
+    <string name="perf_control_ask">Turn on Pocket Nuts\' control?</string>
+    <string name="perf_control_detail">Pocket Nuts then sets the clocks, AutoTDP and the fan in every game, each by its own profile. You can turn it off in Pocket Nuts.</string>
+    <string name="perf_control_do">Turn on control</string>
     <string name="shot_pick">Capture once</string>
     <string name="shot_pick_top">Top screen</string>
     <string name="shot_pick_bottom">Bottom screen</string>

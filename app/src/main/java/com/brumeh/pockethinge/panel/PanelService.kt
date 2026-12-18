@@ -93,7 +93,7 @@ class Panel(private val context: Context, private val shell: ShellManager) {
     }
 }
 
-enum class Sheet { NONE, SCREENS, MORE, CONFIRM_SWAP, CONFIRM_OFF, SHOT_ONCE }
+enum class Sheet { NONE, SCREENS, MORE, CONFIRM_SWAP, CONFIRM_OFF, SHOT_ONCE, CONFIRM_CONTROL }
 
 enum class PanelTab { PANEL, GUIDE, PERFORMANCE }
 
@@ -118,6 +118,8 @@ data class PerfState(
     val mode: String? = null,
     val fan: String? = null,
     val overlay: String? = null,
+    /** Nuts' clock control; false = AutoTDP and the fan do nothing until it is on. */
+    val control: Boolean? = null,
 )
 
 /** Everything the panel draws; each value is text already, so a tick changes only what it touches. */
@@ -138,7 +140,7 @@ data class PanelState(
     val hot: Boolean = false,
     val tempAlert: Boolean = false,
     val battery: String = "–",
-    /** On the charger: Nuts gives no watts then, so the power row says so. */
+    /** Plugged in: Nuts gives no watts then, so the power row says so. */
     val charging: Boolean = false,
     val timeLeft: String? = null,
     val batteryAlert: Boolean = false,
@@ -321,7 +323,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 } ?: "",
                 clock = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date()),
                 battery = if (pct in 0..100) "$pct %" else "–",
-                charging = bm.isCharging,
+                // Plugged, not isCharging: on USB power the DS can still draw more than it gets.
+                charging = (registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0,
                 timeLeft = PanelLogic.timeLeft(minutes),
                 batteryAlert = batOn,
                 controller = app.controller.state.value,
@@ -356,7 +359,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 temp = temp?.let { t -> "%d".format(t.toInt()) } ?: "–",
                 hot = hot,
                 tempAlert = tOn,
-                perf = PerfState(n, own?.fpsTarget ?: shown?.fpsTarget ?: 0, own?.mode ?: shown?.mode, own?.fan ?: shown?.fan, shown?.overlay),
+                perf = PerfState(n, own?.fpsTarget ?: shown?.fpsTarget ?: 0, own?.mode ?: shown?.mode, own?.fan ?: shown?.fan, shown?.overlay, shown?.control),
             )
         }
     }
@@ -517,6 +520,12 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             lifecycleScope.launch(Dispatchers.IO) { app.nuts.set(extras) }
         }
 
+        /** Asked first in the panel: it applies to every game, so Hinge never sends it on its own. */
+        override fun nutsControlOn() {
+            _state.update { it.copy(sheet = Sheet.NONE, perf = it.perf.copy(control = true)) }
+            lifecycleScope.launch(Dispatchers.IO) { app.nuts.set(mapOf("control" to "true")) }
+        }
+
         override fun openUrl(url: String) {
             val i = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             runCatching { startActivity(i, ActivityOptions.makeBasic().setLaunchDisplayId(0).toBundle()) }
@@ -627,6 +636,7 @@ interface PanelActions {
     /** The Hinge helper runs, so the touchpad can start. */
     fun padAvailable(): Boolean
     fun nuts(key: String, value: String)
+    fun nutsControlOn()
     fun openUrl(url: String)
     fun guideChoices(): List<Pair<String, String>>
     fun guidePicking(on: Boolean)

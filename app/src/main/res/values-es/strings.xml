@@ -377,6 +377,11 @@
     <string name="perf_compact">Compacto</string>
     <string name="perf_full">Completo</string>
     <string name="perf_needs_nuts">Instala Pocket Nuts para controlar el AutoTDP y el ventilador.</string>
+    <string name="perf_control_off">AutoTDP y el ventilador necesitan el control de Pocket Nuts activado.</string>
+    <string name="perf_control_on">Activar control de Nuts…</string>
+    <string name="perf_control_ask">¿Activar el control de Pocket Nuts?</string>
+    <string name="perf_control_detail">Pocket Nuts ajustará los relojes, AutoTDP y el ventilador en todos los juegos, cada uno con su perfil. Puedes desactivarlo en Pocket Nuts.</string>
+    <string name="perf_control_do">Activar control</string>
     <string name="shot_pick">Capturar una vez</string>
     <string name="shot_pick_top">Pantalla de arriba</string>
     <string name="shot_pick_bottom">Pantalla de abajo</string>

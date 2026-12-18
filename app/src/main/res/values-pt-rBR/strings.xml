@@ -377,6 +377,11 @@
     <string name="perf_compact">Compacto</string>
     <string name="perf_full">Completo</string>
     <string name="perf_needs_nuts">Instale o Pocket Nuts para controlar o AutoTDP e a ventoinha.</string>
+    <string name="perf_control_off">AutoTDP e ventoinha precisam do controle do Pocket Nuts ligado.</string>
+    <string name="perf_control_on">Ligar controle do Nuts…</string>
+    <string name="perf_control_ask">Ligar o controle do Pocket Nuts?</string>
+    <string name="perf_control_detail">O Pocket Nuts passa a ajustar clocks, AutoTDP e ventoinha em todos os jogos, cada um pelo seu perfil. Você pode desligar no Pocket Nuts.</string>
+    <string name="perf_control_do">Ligar controle</string>
     <string name="shot_pick">Capturar uma vez</string>
     <string name="shot_pick_top">Tela de cima</string>
     <string name="shot_pick_bottom">Tela de baixo</string>

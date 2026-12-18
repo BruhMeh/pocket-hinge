@@ -1,6 +1,7 @@
 package com.brumeh.pockethinge
 
 import com.brumeh.pockethinge.nuts.NutsClient
+import com.brumeh.pockethinge.nuts.NutsLive
 import com.brumeh.pockethinge.nuts.NutsProfile
 import com.brumeh.pockethinge.nuts.NutsSource
 import com.brumeh.pockethinge.nuts.NutsState
@@ -67,6 +68,13 @@ class NutsClientTest {
         assertTrue(NutsClient(FakeNuts(live = row(ageMs = 6_001))) { true }.live() is NutsState.Idle)
         assertTrue(NutsClient(FakeNuts(live = row(ageMs = null))) { true }.live() is NutsState.Idle)
         assertTrue(NutsClient(FakeNuts(live = row(ageMs = 6_000))) { true }.live() is NutsState.Connected)
+    }
+
+    @Test fun controlIsReadWhenNutsSendsIt() {
+        fun control(row: Map<String, Any?>) = NutsLive.from(row).control
+        assertEquals(true, control(row()))
+        assertEquals(false, control(row() + ("control" to 0L)))
+        assertNull(control(row() - "control"))
     }
 
     @Test fun limitIsReadWhenNutsSendsIt() {

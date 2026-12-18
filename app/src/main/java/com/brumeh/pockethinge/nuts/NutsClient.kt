@@ -33,6 +33,8 @@ data class NutsLive(
     /** Fan mode (`auto`, `quiet`, `balanced`, `cool`, `ayaneo`) and overlay style (`off`, `mini`, `compact`, `full`). */
     val fan: String? = null,
     val overlay: String? = null,
+    /** Nuts' clock control (`control`): AutoTDP and the fan act only while it is on; null when this Nuts does not say. */
+    val control: Boolean? = null,
 ) {
     /** Nuts' loop runs and the sample is fresh: older than 6 s means it stopped measuring. */
     val measuring: Boolean get() = running && ageMs != null && ageMs <= MAX_AGE_MS
@@ -63,6 +65,7 @@ data class NutsLive(
                 hot = num("hot")?.toInt() == 1,
                 fan = str("fan"),
                 overlay = str("overlay"),
+                control = num("control")?.toInt()?.let { it == 1 },
             )
         }
     }
