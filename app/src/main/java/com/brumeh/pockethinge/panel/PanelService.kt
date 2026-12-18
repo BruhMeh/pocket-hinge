@@ -186,6 +186,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         lifecycleScope.launch { loop() }
         lifecycleScope.launch { HingeIme.showing.collect { evaluateSoon() } }
         lifecycleScope.launch { app.touchpad.active.collect { evaluateSoon() } }
+        lifecycleScope.launch { app.touchTests.active.collect { evaluateSoon() } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -247,8 +248,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 snap = snap,
                 hiddenFor = hiddenFor,
                 screenOff = app.screenOff.state.value.mode != ScreenOffMode.NONE,
-                // The keys or the touchpad take the panel's place while they are on.
-                keysShowing = HingeIme.showing.value || app.touchpad.active.value,
+                // The keys, the touchpad or a touch test take the panel's place while they are on.
+                keysShowing = HingeIme.showing.value || app.touchpad.active.value || app.touchTests.active.value,
             )
             if (show) {
                 // The helper came or went since the window was made: made again with the right type.
