@@ -79,13 +79,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun startShizukuWithRoot() {
-        viewModelScope.launch {
-            deps.shizukuInstaller.startWithRoot()
-            refresh()
-        }
-    }
-
     /** Writes the "start Shizuku as root" script to Downloads for AYANEO's Root Script. */
     fun saveRootStarter() {
         val cmd = deps.shizukuInstaller.starterCommand() ?: return

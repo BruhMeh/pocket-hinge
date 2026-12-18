@@ -166,7 +166,7 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(
-                Modifier.widthIn(max = 1100.dp).fillMaxWidth().verticalScroll(scroll).padding(bottom = PaneEnd).padding(24.dp),
+                Modifier.widthIn(max = 1100.dp).fillMaxWidth().moreBelowFade(scroll).verticalScroll(scroll).padding(bottom = PaneEnd).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 // Read out when it takes the focus, instead of an empty stop.
@@ -191,7 +191,8 @@ private fun StepDots(current: Int) {
                     .height(10.dp)
                     .width(if (i == current) 28.dp else 10.dp)
                     .background(
-                        if (i == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        // outlineVariant: 3.5:1 on the background, the non-text minimum for what tells the step count.
+                        if (i == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                         CircleShape,
                     ),
             )

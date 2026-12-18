@@ -23,7 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -120,7 +120,7 @@ private fun Page(title: Int, vm: HomeViewModel, content: @Composable () -> Unit)
                 actions = {
                     if (state.loading) CircularProgressIndicator(Modifier.size(24.dp).padding(end = 4.dp), strokeWidth = 2.dp)
                     IconButton(onClick = { vm.refresh(force = true) }, modifier = Modifier.focusRing(inset = true)) {
-                        Icon(Icons.Default.Refresh, stringResource(R.string.refresh))
+                        Icon(Icons.Rounded.Refresh, stringResource(R.string.refresh))
                     }
                 },
             )
@@ -131,7 +131,7 @@ private fun Page(title: Int, vm: HomeViewModel, content: @Composable () -> Unit)
                 Modifier
                     .widthIn(max = 900.dp)
                     .fillMaxWidth()
-                    .dpadScrollPane(scroll).verticalScroll(scroll.state).padding(bottom = PaneEnd)
+                    .dpadScrollPane(scroll).moreBelowFade(scroll.state).verticalScroll(scroll.state).padding(bottom = PaneEnd)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) { content() }
@@ -270,33 +270,34 @@ private fun BackendsCard(
         val unavailable = stringResource(R.string.unavailable)
         StatusLine(b.xsu, stringResource(R.string.xsu_status, if (b.xsu) available else unavailable))
         if (!b.xsu) StatusLine(b.root, stringResource(R.string.root_status, if (b.root) available else unavailable))
-        StatusLine(
-            when (b.shizuku) {
-                ShizukuState.READY -> true
-                ShizukuState.NOT_INSTALLED -> false
-                else -> null
-            },
-            stringResource(R.string.shizuku_status, stringResource(b.shizuku.labelRes)),
-        )
-        // With root (xsu/su) the app never uses Shizuku, so do not ask for it.
-        if (b.shizuku == ShizukuState.NO_PERMISSION && !b.hasRoot) {
-            Button(modifier = Modifier.control(), onClick = onGrantShizuku) { Text(stringResource(R.string.grant_shizuku)) }
+        // With root (xsu/su) the app never uses Shizuku: its state only shows when it is in use.
+        if (!b.hasRoot || b.shizuku == ShizukuState.READY) {
+            StatusLine(
+                when (b.shizuku) {
+                    ShizukuState.READY -> true
+                    ShizukuState.NOT_INSTALLED -> false
+                    else -> null
+                },
+                stringResource(R.string.shizuku_status, stringResource(b.shizuku.labelRes)),
+            )
         }
-        setup()
-        if (!b.hasShell) Button(modifier = Modifier.control(), onClick = onGuide) { Text(stringResource(R.string.access_guide)) }
+        // State first, then what to do about it.
         val summary = when {
             b.hasRoot -> R.string.access_full
             b.hasShell -> R.string.access_shell
             else -> R.string.access_none
         }
         Text(stringResource(summary), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (b.hasRoot) return@SectionCard
+        if (b.shizuku == ShizukuState.NO_PERMISSION) {
+            Button(modifier = Modifier.control(), onClick = onGrantShizuku) { Text(stringResource(R.string.grant_shizuku)) }
+        }
+        setup()
+        if (!b.hasShell) Button(modifier = Modifier.control(), onClick = onGuide) { Text(stringResource(R.string.access_guide)) }
     }
 }
 
-/**
- * Install and start Shizuku from the app. Shown when Shizuku is needed (no root backend), or when
- * it is installed but stopped and root can start it.
- */
+/** Install and start Shizuku from the app; only shown without root, the one case that needs it. */
 @Composable
 private fun ShizukuSetup(state: HomeState, setup: ShizukuSetupState, vm: HomeViewModel) {
     val b = state.backends
@@ -327,30 +328,24 @@ private fun ShizukuSetup(state: HomeState, setup: ShizukuSetupState, vm: HomeVie
         ShizukuSetupState.Idle -> Unit
     }
     when (b.shizuku) {
-        ShizukuState.NOT_INSTALLED -> if (!b.hasRoot) {
+        ShizukuState.NOT_INSTALLED -> {
             Muted(stringResource(R.string.shizuku_install_desc))
             Button(modifier = Modifier.control(), onClick = vm::installShizuku, enabled = !busy) { Text(stringResource(R.string.shizuku_install)) }
         }
         ShizukuState.NOT_RUNNING -> {
-            if (b.hasRoot) {
-                Button(modifier = Modifier.control(), onClick = vm::startShizukuWithRoot, enabled = !busy) {
-                    Text(stringResource(R.string.shizuku_start_root))
-                }
-            } else {
-                Muted(stringResource(R.string.shizuku_start_hint))
+            Muted(stringResource(R.string.shizuku_start_hint))
+            vm.shizukuAdbCommand?.let { cmd ->
+                Text(cmd, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+            }
+            ButtonGroup {
+                Button(modifier = Modifier.control().weight(1f), onClick = vm::openShizuku) { Text(stringResource(R.string.shizuku_open)) }
                 vm.shizukuAdbCommand?.let { cmd ->
-                    Text(cmd, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                }
-                ButtonGroup {
-                    Button(modifier = Modifier.control().weight(1f), onClick = vm::openShizuku) { Text(stringResource(R.string.shizuku_open)) }
-                    vm.shizukuAdbCommand?.let { cmd ->
-                        OutlinedButton(modifier = Modifier.control().weight(1f), onClick = { clipboard.setText(AnnotatedString(cmd)) }) {
-                            Text(stringResource(R.string.shizuku_copy_cmd))
-                        }
+                    OutlinedButton(modifier = Modifier.control().weight(1f), onClick = { clipboard.setText(AnnotatedString(cmd)) }) {
+                        Text(stringResource(R.string.shizuku_copy_cmd))
                     }
                 }
-                Muted(stringResource(R.string.shizuku_reboot_hint))
             }
+            Muted(stringResource(R.string.shizuku_reboot_hint))
         }
         else -> Unit
     }
@@ -391,7 +386,7 @@ private fun AboutCard() {
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text(stringResource(R.string.about_slogan), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.about_slogan), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Text(

@@ -23,7 +23,7 @@
 
     <!-- Access -->
     <string name="section_access">System access</string>
-    <string name="xsu_status">Ayaneo xsu (root): %1$s</string>
+    <string name="xsu_status">AYANEO xsu (root): %1$s</string>
     <string name="root_status">Root (su): %1$s</string>
     <string name="shizuku_status">Shizuku: %1$s</string>
     <string name="shizuku_not_installed">not installed</string>
@@ -43,7 +43,6 @@
     <string name="shizuku_starting">Starting Shizuku…</string>
     <string name="shizuku_waiting_user">Confirm the installation in the system dialog. If Android asks, allow this app to install apps.</string>
     <string name="shizuku_failed">Shizuku setup failed: %1$s</string>
-    <string name="shizuku_start_root">Start Shizuku with root</string>
     <string name="shizuku_start_hint">Start Shizuku in its app with \"Start via Wireless debugging\" (Wi-Fi needed), or from a PC with:</string>
     <string name="shizuku_open">Open Shizuku</string>
     <string name="shizuku_copy_cmd">Copy command</string>
@@ -76,7 +75,7 @@
     <string name="ob_not_ds_sub">Pocket Hinge is made for the AYANEO Pocket DS only</string>
     <string name="ob_can_do">What Pocket Hinge does</string>
     <string name="ob_feat_screens">Both screens as one device</string>
-    <string name="ob_feat_screens_sub">The controller on the right screen, apps on the screen you choose, a screen off when you don\'t need it.</string>
+    <string name="ob_feat_screens_sub">The controller on the screen you\'re playing on, apps on the screen you choose, a screen off when you don\'t need it.</string>
     <string name="ob_feat_panel">The bottom screen put to use</string>
     <string name="ob_feat_panel_sub">Shortcuts, live numbers, a keyboard and guides on the bottom while you play on top.</string>
     <string name="ob_access_title">Give Pocket Hinge system access</string>

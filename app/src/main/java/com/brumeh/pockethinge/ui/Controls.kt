@@ -44,6 +44,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 
 /** Every control is at least this tall: buttons, chips, rows, rail items. */
 val ControlHeight = 48.dp
@@ -114,6 +121,26 @@ fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) 
  * on the Micro Classic and the Block).
  */
 val PaneEnd = 28.dp
+
+/**
+ * Fades the foot of a scrolling pane into the background while more follows below: the cue that it
+ * scrolls. Goes before `verticalScroll`, so it stays at the viewport's foot. Shorter than the focus
+ * margin (FocusMarginSpec, 64 dp), so a focused control never sits in it.
+ */
+fun Modifier.moreBelowFade(state: ScrollState): Modifier = composed {
+    val bg = MaterialTheme.colorScheme.background
+    drawWithContent {
+        drawContent()
+        if (state.canScrollForward) {
+            val h = 32.dp.toPx()
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Transparent, bg), startY = size.height - h, endY = size.height),
+                topLeft = Offset(0f, size.height - h),
+                size = Size(size.width, h),
+            )
+        }
+    }
+}
 
 /** The buttons that work on this screen, at its foot, as in the sibling apps. */
 @Composable
