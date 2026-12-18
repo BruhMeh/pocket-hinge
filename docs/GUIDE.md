@@ -107,7 +107,8 @@ The Pocket Nuts parts (AutoTDP state, Performance) need Pocket Nuts 0.9.8 or lat
 
 The panel steps aside when a dual-screen game uses the bottom screen, and while the keyboard or the touchpad is on.
 A dual-screen frontend (RetroHRAI, Cocoon, iisu, ES-DE and its companion) that stays on the bottom screen while its
-game runs on top counts as a launcher: the panel covers it, and it comes back when the panel goes. Each app's page in
+game runs on top counts as a launcher: the panel covers it, and it comes back when the panel goes. While the
+frontend itself is on top, the panel stays away, and so it does while Hinge is on top. Each app's page in
 Apps has a "Bottom panel over this app" switch to change that, for these and for any other app.
 It is never in a screenshot of the bottom screen. With the Hinge helper on, AYANEO's launcher pages can't cover it;
 without the helper they can, when one of them comes to the front.

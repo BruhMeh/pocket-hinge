@@ -10,6 +10,8 @@ data class Screensnap(
     val topApp: String?,
     /** Something other than AYANEO's launcher owns the bottom: a task or a window of another app. */
     val bottomTaken: Boolean,
+    /** A dual-screen frontend's view is on the bottom (the panel may cover it, but never sends it away). */
+    val frontendBelow: Boolean = false,
 )
 
 /**
@@ -48,7 +50,7 @@ object PanelLogic {
         tasks.lineSequence().forEach { line ->
             Regex("""^Display #(\d+)""").find(line.trim())?.let { display = it.groupValues[1].toInt(); naming = null; return@forEach }
             naming?.let { name ->
-                activity.find(line)?.let {
+                activity.find(line)?.takeIf { it.groupValues[1] !in com.brumeh.pockethinge.apps.Placement.PASSING }?.let {
                     name(it.groupValues[1])
                     naming = null
                     return@forEach
@@ -68,15 +70,23 @@ object PanelLogic {
                 naming = { bottom[i] = it }
             }
         }
+        // Hinge's own pages on top are no game.
+        if (top == self) top = null
         // A dual-screen frontend left on the bottom while another app (its game) runs on top is a launcher.
         fun uses(pkg: String) = pkg != self && !(pkg != top && frontend(pkg))
         val bottomTask = bottom.any(::uses)
+        var frontendBelow = bottom.any { it != self && frontend(it) }
+        // A frontend on top holds both screens, its bottom view shown or not: it is no game to put the panel under.
+        val frontendTop = top?.let(frontend) == true
         var bottomWindow = false
         var name: String? = null
         var onBottom = false
         fun close() {
             val pkg = name?.substringBefore('/')
-            if (onBottom && pkg != null && '.' in pkg && uses(pkg) && OWN_BOTTOM.none { pkg == it || pkg.startsWith(it) }) bottomWindow = true
+            if (onBottom && pkg != null && '.' in pkg && OWN_BOTTOM.none { pkg == it || pkg.startsWith(it) }) {
+                if (uses(pkg)) bottomWindow = true
+                if (pkg != self && frontend(pkg)) frontendBelow = true
+            }
         }
         windows.lineSequence().forEach { line ->
             Regex("""Window #\d+ Window\{\w+ u\d+ ([^}]+)\}""").find(line)?.let {
@@ -87,7 +97,7 @@ object PanelLogic {
             if (Regex("""mDisplayId=2\b""").containsMatchIn(line)) onBottom = true
             if (line.contains("isVisible=true")) close()
         }
-        return Screensnap(top, bottomTask || bottomWindow)
+        return Screensnap(top, bottomTask || bottomWindow || frontendTop, frontendBelow)
     }
 
     /** The command that prints both dumps, small: filtered on the device. */
@@ -184,8 +194,9 @@ object PanelLogic {
     fun profileFor(profiles: List<NutsProfile>, top: String?): NutsProfile? =
         profiles.firstOrNull { top != null && it.key == top } ?: profiles.firstOrNull { it.key == "" }
 
-    /** The panel left because the top went home and nothing else holds the bottom: AYANEO's page must come back. */
-    fun freesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean = snap != null && snap.topApp == null && !snap.bottomTaken && !keysShowing
+    /** The panel left because the top went home and nothing holds the bottom (a frontend's view stays): AYANEO's page must come back. */
+    fun freesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean =
+        snap != null && snap.topApp == null && !snap.bottomTaken && !snap.frontendBelow && !keysShowing
 
     /** AYANEO's bottom launcher, its home intent delivered again (no chooser: limited to its package). */
     const val FREE_BOTTOM_COMMAND =

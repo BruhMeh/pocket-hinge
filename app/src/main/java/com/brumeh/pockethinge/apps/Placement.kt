@@ -34,6 +34,15 @@ object Placement {
     private val DISPLAY = Regex("""^Display #(\d+) """)
     private val ACTIVITY = Regex("""^\s*\* Hist\s+#\d+: ActivityRecord\{\w+ u\d+ ([\w.]+)/""")
 
+    /**
+     * System steps that leave an activity on top of another app's task (the installer's after "Open"): they never
+     * name the task, the next activity under them does.
+     */
+    val PASSING = setOf(
+        "com.google.android.packageinstaller", "com.android.packageinstaller",
+        "com.google.android.permissioncontroller", "com.android.permissioncontroller",
+    )
+
     /** Tasks per display id, top first, from the first listing in the dump (the per-display one). */
     fun parse(dump: String): Map<Int, List<ScreenTask>> {
         val out = linkedMapOf<Int, MutableList<ScreenTask>>()
@@ -49,7 +58,7 @@ object Placement {
             // The listing ends at the next unindented section (ActivityTaskSupervisor state…).
             if (display != null && line.isNotEmpty() && !line[0].isWhitespace() && !line.startsWith("Display #")) break
             val d = display ?: continue
-            val a = if (named) null else ACTIVITY.find(line)
+            val a = if (named) null else ACTIVITY.find(line)?.takeIf { it.groupValues[1] !in PASSING }
             if (a != null) {
                 out[d]?.let { list -> list[list.lastIndex] = list.last().copy(pkg = a.groupValues[1]) }
                 named = true

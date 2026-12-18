@@ -41,6 +41,13 @@ class PlacementTest {
               * Task{9f7218 #391 type=standard A=10187:com.retroarch.aarch64 U=0 visible=false visibleRequested=false mode=fullscreen translucent=false sz=1}
         """.trimIndent()
         assertEquals(listOf("com.android.settings", "com.retroarch.aarch64"), Placement.parse(dump)[0]!!.map { it.pkg })
+        // The installer's step left on top of Files after "Open" does not name the task.
+        val installer = dump.replace(
+            "                * Hist  #0: ActivityRecord{68e8377 u0 com.android.settings/.homepage.SettingsHomepageActivity} t709}",
+            "                * Hist  #1: ActivityRecord{4dd9c3c u0 com.google.android.packageinstaller/com.android.packageinstaller.DeleteStagedFileOnResult} t709}\n" +
+                "                * Hist  #0: ActivityRecord{68e8377 u0 com.android.settings/.homepage.SettingsHomepageActivity} t709}",
+        )
+        assertEquals("com.android.settings", Placement.parse(installer)[0]!!.first().pkg)
     }
 
     @Test fun parsesAppTasksPerDisplayTopFirstAndStopsAtTheNextSection() {

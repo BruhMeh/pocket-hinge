@@ -75,13 +75,38 @@ class PanelLogicTest {
         """.trimIndent()
         val win = windows("com.retrohrai.launcher/com.retrohrai.launcher.SecondaryDisplayActivity" to 2)
         val frontends = setOf("com.retrohrai.launcher")
-        assertEquals(Screensnap("org.mupen64plusae.v3.fzurita.pro", bottomTaken = false), PanelLogic.snap(dump, win, self, frontends::contains))
+        assertEquals(Screensnap("org.mupen64plusae.v3.fzurita.pro", bottomTaken = false, frontendBelow = true), PanelLogic.snap(dump, win, self, frontends::contains))
         // Not a frontend (the switch off): the bottom app is left alone.
         assertTrue(PanelLogic.snap(dump, win, self) { false }.bottomTaken)
         // The frontend itself on top: its own bottom view is in use.
         val browsing = dump.replace("A=10168:org.mupen64plusae.v3.fzurita.pro", "A=10180:com.retrohrai.launcher")
             .replace("org.mupen64plusae.v3.fzurita.pro/paulscode.android.mupen64plusae.game.GameActivity", "com.retrohrai.launcher/.MainActivity")
         assertTrue(PanelLogic.snap(browsing, win, self, frontends::contains).bottomTaken)
+        // The frontend on top with its bottom view sent behind AYANEO's page: still no panel under it.
+        val hidden = browsing.replace("A=10180:com.retrohrai.launcher.secondary U=0 visible=true", "A=10180:com.retrohrai.launcher.secondary U=0 visible=false")
+        assertTrue(PanelLogic.snap(hidden, "", self, frontends::contains).bottomTaken)
+        // The game gone to home with the frontend's view on the bottom: the panel leaves without calling AYANEO's page over it.
+        val home = dump.replace("type=standard A=10168:org.mupen64plusae.v3.fzurita.pro", "type=home A=1000:com.ayaneo.home.launcher")
+        val gone = PanelLogic.snap(home, win, self, frontends::contains)
+        assertEquals(null, gone.topApp)
+        assertFalse(PanelLogic.freesBottom(gone, keysShowing = false))
+    }
+
+    @Test
+    fun hingeOnTopIsNoGameAndPassingSystemStepsNeverNameATask() {
+        val dump = """
+            Display #0 (activities from top to bottom):
+              * Task{1 #1 type=standard A=10224:$self U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+                * Hist  #0: ActivityRecord{1 u0 $self/.MainActivity} t1}
+        """.trimIndent()
+        assertNull(PanelLogic.snap(dump, "", self).topApp)
+        val installer = """
+            Display #0 (activities from top to bottom):
+              * Task{4c2e072 #724 type=standard A=10043:com.android.documentsui U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=2}
+                * Hist  #1: ActivityRecord{4dd9c3c u0 com.google.android.packageinstaller/com.android.packageinstaller.DeleteStagedFileOnResult} t724}
+                * Hist  #0: ActivityRecord{ef2b940 u0 com.android.documentsui/.files.FilesActivity} t724}
+        """.trimIndent()
+        assertEquals("com.android.documentsui", PanelLogic.snap(installer, "", self).topApp)
     }
 
     @Test

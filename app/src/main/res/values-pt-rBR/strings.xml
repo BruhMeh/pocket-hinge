@@ -600,5 +600,5 @@
     <string name="prof_bottom_ways">Sem contagem: ela volta quando o app sai da tela de cima, pela notificação do Hinge (Ligar as duas telas) ou com Voltar tudo.</string>
     <string name="panel_over_title">Painel de baixo</string>
     <string name="panel_over_switch">Painel de baixo sobre este app</string>
-    <string name="panel_over_desc">Enquanto outro app roda na tela de cima, o painel de baixo pode cobrir este app na tela de baixo, como cobre o launcher da AYANEO. O app volta quando o painel sai. Ligado por padrão para frontends que ficam na tela de baixo enquanto o jogo roda.</string>
+    <string name="panel_over_desc">Enquanto outro app roda na tela de cima, o painel de baixo pode cobrir este app na tela de baixo, como cobre o launcher da AYANEO. O app volta quando o painel sai. Ligado por padrão para frontends que ficam na tela de baixo enquanto o jogo roda. Enquanto este app está na tela de cima, o painel não aparece.</string>
 </resources>
