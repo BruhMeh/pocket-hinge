@@ -8,6 +8,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.onFocusedBoundsChanged
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
@@ -65,8 +66,7 @@ fun Modifier.focusRing(radius: Int = 24, inset: Boolean = false): Modifier = com
     this
         .zIndex(if (focused) 1f else 0f)
         .onFocusChanged { focused = it.hasFocus }
-        // At most 4 % and at most 4 dp a side: a wide card must not outgrow the list's padding.
-        .graphicsLayer { val s = 1f + minOf(0.04f, 8.dp.toPx() / maxOf(1f, size.width)) * grow; scaleX = s; scaleY = s }
+        .graphicsLayer { val s = 1f + (focusScale(size.width, FocusLook.GROW_SIDE.dp.toPx()) - 1f) * grow; scaleX = s; scaleY = s }
         .drawWithContent {
             drawContent()
             if (!focused) return@drawWithContent
@@ -76,16 +76,34 @@ fun Modifier.focusRing(radius: Int = 24, inset: Boolean = false): Modifier = com
                 drawRoundRect(accent, Offset(o, o), Size(size.width - 2 * o, size.height - 2 * o), CornerRadius(maxOf(0f, radius.dp.toPx() - o)), Stroke(w))
                 return@drawWithContent
             }
-            val stroke = 3.dp.toPx()
-            val out = 3.dp.toPx() + stroke / 2
-            val corner = CornerRadius(radius.dp.toPx() + out)
-            fun ring(o: Float, width: Float, color: Color) = drawRoundRect(
-                color, Offset(-o, -o), Size(size.width + 2 * o, size.height + 2 * o), corner, Stroke(width),
-            )
-            ring(out + stroke, stroke * 2, accent.copy(alpha = 0.22f))
-            ring(out, stroke, accent)
+            fun ring(centre: Float, width: Float, color: Color) {
+                val o = centre.dp.toPx()
+                drawRoundRect(
+                    color, Offset(-o, -o), Size(size.width + 2 * o, size.height + 2 * o),
+                    CornerRadius(radius.dp.toPx() + o), Stroke(width.dp.toPx()),
+                )
+            }
+            ring(FocusLook.HALO_CENTRE, FocusLook.HALO_STROKE, accent.copy(alpha = 0.22f))
+            ring(FocusLook.RING_CENTRE, FocusLook.RING_STROKE, accent)
         }
 }
+
+/**
+ * The outside ring's geometry in dp: the ring 3-6 dp out, the halo 6-10 dp out, and the control
+ * grows at most 2 dp a side, so nothing reaches past [REACH]. Two ring controls sit [FocusGap]
+ * apart, so a halo never lies over its neighbour.
+ */
+object FocusLook {
+    const val RING_STROKE = 3f
+    const val RING_CENTRE = 4.5f
+    const val HALO_STROKE = 4f
+    const val HALO_CENTRE = 8f
+    const val GROW_SIDE = 2f
+    const val REACH = HALO_CENTRE + HALO_STROKE / 2 + GROW_SIDE
+}
+
+/** A focused control's scale: at most 4 %, and at most [growSide] on each side, so a wide card stays inside the list's padding. */
+fun focusScale(width: Float, growSide: Float): Float = 1f + minOf(0.04f, 2 * growSide / maxOf(1f, width))
 
 /**
  * D-pad left/right move a Slider by one [step] and commit it at once. Material's Slider lets them
@@ -125,6 +143,46 @@ class FocusMarginSpec(private val margin: Float) : BringIntoViewSpec {
 
 /** Kept around a focused control when it is scrolled into view (the theme's FocusMarginSpec). */
 val FOCUS_MARGIN = 64.dp
+
+/**
+ * How far below a [focusBand]'s top a focused control may end and still bring the band in. Kept
+ * small enough that the band and both focus margins fit the top screen's pane.
+ */
+val FOCUS_BAND = 240.dp
+
+/** The bottom of the band to bring in for a control ending [controlBottom] below the band's top; null past [reach]. */
+fun bandBottom(controlBottom: Float, reach: Float): Float? = controlBottom.takeIf { it <= reach }
+
+/**
+ * Keeps the text that belongs to a control in view with it: a card's title with its first control,
+ * a confirm's question with its buttons. When a control inside gains focus and ends within [reach]
+ * of this container's top, the band from the top down to the control is brought into view, one
+ * frame after the focus move's own scroll (which keeps the margin around the control alone).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+fun Modifier.focusBand(reach: androidx.compose.ui.unit.Dp = FOCUS_BAND): Modifier = composed {
+    val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val reachPx = with(LocalDensity.current) { reach.toPx() }
+    // Plain holders, not state: nothing here draws.
+    val box = remember { arrayOfNulls<LayoutCoordinates>(2) }
+    this
+        .bringIntoViewRequester(requester)
+        .onGloballyPositioned { box[0] = it }
+        .onFocusedBoundsChanged { c ->
+            // Also called as the page scrolls: act only when another control takes focus.
+            if (c === box[1]) return@onFocusedBoundsChanged
+            box[1] = c
+            val self = box[0] ?: return@onFocusedBoundsChanged
+            if (c == null) return@onFocusedBoundsChanged
+            scope.launch {
+                withFrameNanos { }
+                if (!c.isAttached || !self.isAttached) return@launch
+                val bottom = bandBottom(self.localBoundingBoxOf(c, clipBounds = false).bottom, reachPx) ?: return@launch
+                requester.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, self.size.width.toFloat(), bottom))
+            }
+        }
+}
 
 /** A control whose bottom is [contentBottom] down the page shows with [margin] below it at scroll 0. */
 fun fitsAtTop(contentBottom: Float, height: Float, margin: Float): Boolean = contentBottom + margin <= height

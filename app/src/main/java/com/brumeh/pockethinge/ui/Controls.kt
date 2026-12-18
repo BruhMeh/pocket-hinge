@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.runtime.CompositionLocalProvider
+import com.brumeh.pockethinge.ui.theme.ChipRipple
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
@@ -61,28 +67,40 @@ val ControlHeight = 48.dp
 /** Gap between the items of one group; 16 dp between groups. */
 val Gap = 8.dp
 
+/** Between two controls that draw the outside ring (chips, buttons): their halos stay apart. */
+val FocusGap = 16.dp
+
 /** A button's focus ring and its 48 dp floor (Material's default is 40). */
 fun Modifier.control(radius: Int = 24): Modifier = focusRing(radius).heightIn(min = ControlHeight)
 
 /** A row inside a card: the whole row takes focus; the card's 16 dp padding leaves room for the ring. */
 fun Modifier.rowFocus(): Modifier = focusRing(12)
 
-/** A stadium chip, 48 dp tall, with the focus ring. */
+/**
+ * A stadium chip, 48 dp tall, with the focus ring. Focus never fills it, so a focused chip never looks
+ * chosen: only its label brightens. Chosen shows three cues: the fill, no edge, and the check.
+ */
 @Composable
-fun AppChip(
-    selected: Boolean,
-    onClick: () -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    leadingIcon: (@Composable () -> Unit)? = null,
-) = FilterChip(
-    selected = selected,
-    onClick = onClick,
-    label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-    modifier = Modifier.focusRing(24).then(modifier).height(ControlHeight),
-    leadingIcon = leadingIcon,
-    shape = CircleShape,
-)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+fun AppChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    CompositionLocalProvider(LocalRippleConfiguration provides ChipRipple) {
+        FilterChip(
+            selected = selected,
+            onClick = onClick,
+            enabled = enabled,
+            leadingIcon = if (selected) ({ Icon(Icons.Default.Check, null, Modifier.size(18.dp)) }) else null,
+            label = { Text(label, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            modifier = Modifier.focusRing(24).then(modifier).height(ControlHeight),
+            colors = FilterChipDefaults.filterChipColors(
+                labelColor = if (focused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+            shape = CircleShape,
+            interactionSource = source,
+        )
+    }
+}
 
 /**
  * One choice out of a few, as equal-width chips. As many per row as fit at [minWidth] each, and
@@ -93,27 +111,16 @@ fun AppChip(
 fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, minWidth: Dp = 104.dp, enabled: Boolean = true) {
     if (options.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val fit = ((maxWidth + Gap) / (minWidth + Gap)).toInt().coerceIn(1, options.size)
+        val fit = ((maxWidth + FocusGap) / (minWidth + FocusGap)).toInt().coerceIn(1, options.size)
         val rows = (options.size + fit - 1) / fit
         val perRow = (options.size + rows - 1) / rows
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Gap),
-            verticalArrangement = Arrangement.spacedBy(Gap),
+            horizontalArrangement = Arrangement.spacedBy(FocusGap),
+            verticalArrangement = Arrangement.spacedBy(FocusGap),
             maxItemsInEachRow = perRow,
         ) {
             options.forEach { (value, label) ->
-                FilterChip(
-                    selected = selected == value,
-                    onClick = { onSelect(value) },
-                    enabled = enabled,
-                    // The fill alone is a colour cue: the check says "chosen" too.
-                    leadingIcon = if (selected == value) ({ Icon(Icons.Default.Check, null, Modifier.size(18.dp)) }) else null,
-                    label = {
-                        Text(label, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    },
-                    modifier = Modifier.focusRing(24).weight(1f).height(ControlHeight),
-                    shape = CircleShape,
-                )
+                AppChip(selected == value, { onSelect(value) }, label, Modifier.weight(1f), enabled)
             }
         }
     }
@@ -165,8 +172,8 @@ fun WarnLine(text: String, style: TextStyle = MaterialTheme.typography.bodySmall
 @Composable
 fun ButtonGroup(content: @Composable FlowRowScope.() -> Unit) = FlowRow(
     Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(Gap),
-    verticalArrangement = Arrangement.spacedBy(Gap),
+    horizontalArrangement = Arrangement.spacedBy(FocusGap),
+    verticalArrangement = Arrangement.spacedBy(FocusGap),
     maxItemsInEachRow = 2,
     content = content,
 )
@@ -221,7 +228,8 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
     // The whole block in view, question included: focusing Cancel only brought the buttons in.
     val block = remember { BringIntoViewRequester() }
     val error = MaterialTheme.colorScheme.error
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(block), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // The band: moving focus between the buttons keeps the question in view too.
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(block).focusBand(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(ask, style = MaterialTheme.typography.titleSmall, color = WarnColor)
         // In full: a narrow column (Debloat's 260 dp side on the DS) cut it after three lines.
         Text(detail, style = MaterialTheme.typography.bodyMedium)
