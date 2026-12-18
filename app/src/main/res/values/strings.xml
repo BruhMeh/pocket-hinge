@@ -333,4 +333,5 @@
     <string name="kbd_key_symbols">\?123</string>
     <string name="kbd_key_accents">áé</string>
     <string name="kbd_key_space">space</string>
+    <string name="kbd_keeps_nothing">Hinge keyboard keeps nothing you type, passwords included: no history, no suggestions, nothing sent anywhere.</string>
 </resources>

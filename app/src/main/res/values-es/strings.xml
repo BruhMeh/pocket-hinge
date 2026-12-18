@@ -316,4 +316,5 @@
     <string name="kbd_key_symbols">\?123</string>
     <string name="kbd_key_accents">áé</string>
     <string name="kbd_key_space">espacio</string>
+    <string name="kbd_keeps_nothing">El teclado de Hinge no guarda nada de lo que escribes, ni contraseñas: sin historial, sin sugerencias, nada enviado a ningún sitio.</string>
 </resources>

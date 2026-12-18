@@ -58,6 +58,7 @@ private fun KeyboardCard(vm: HomeViewModel) {
     val turnOn = remember { FocusRequester() }
     SectionCard(stringResource(R.string.kbd_title)) {
         Desc(stringResource(R.string.kbd_desc))
+        Desc(stringResource(R.string.kbd_keeps_nothing))
         StatusLine(s.keyboardOn, stringResource(if (s.keyboardOn) R.string.kbd_on_line else R.string.kbd_off_line))
         if (s.keyboardOn && !s.overlayAllowed) {
             WarnLine(stringResource(R.string.need_overlay))
