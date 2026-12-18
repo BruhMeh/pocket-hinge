@@ -465,4 +465,10 @@
     <string name="comp_src_change">Choose another %1$s folder</string>
     <string name="comp_src_ok">Allowed: reads %1$s</string>
     <string name="comp_src_missing">No %1$s in that folder: choose the right one</string>
+    <string name="tab_guide">Guide</string>
+    <string name="guide_pick">Pick the game</string>
+    <string name="guide_pick_none">No games yet: they appear here once played with the Hinge helper on.</string>
+    <string name="guide_other">Other game</string>
+    <string name="guide_empty">Nothing for this game yet. Add guide links, notes and a checklist on the top screen, in Games.</string>
+    <string name="guide_back">Back</string>
 </resources>

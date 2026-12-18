@@ -448,4 +448,10 @@
     <string name="comp_src_change">Elegir otra carpeta de %1$s</string>
     <string name="comp_src_ok">Permitido: lee %1$s</string>
     <string name="comp_src_missing">No hay %1$s en esa carpeta: elige la correcta</string>
+    <string name="tab_guide">Guía</string>
+    <string name="guide_pick">Elige el juego</string>
+    <string name="guide_pick_none">Aún no hay juegos: aparecen aquí cuando se juegan con el ayudante de Hinge activado.</string>
+    <string name="guide_other">Otro juego</string>
+    <string name="guide_empty">Nada para este juego todavía. Añade enlaces a guías, notas y una lista de tareas en la pantalla de arriba, en Juegos.</string>
+    <string name="guide_back">Atrás</string>
 </resources>

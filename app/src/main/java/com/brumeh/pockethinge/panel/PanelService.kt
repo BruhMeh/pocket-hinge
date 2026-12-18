@@ -95,7 +95,19 @@ class Panel(private val context: Context, private val shell: ShellManager) {
 
 enum class Sheet { NONE, SCREENS, MORE, CONFIRM_SWAP, CONFIRM_OFF, SHOT_ONCE }
 
-enum class PanelTab { PANEL, PERFORMANCE }
+enum class PanelTab { PANEL, GUIDE, PERFORMANCE }
+
+/**
+ * The Guide tab: the game's own links, notes and checklist; [picking] lists the games to choose
+ * from; [web] is the link open in the panel, if any.
+ */
+data class GuideState(
+    val key: String? = null,
+    val name: String = "",
+    val notes: com.brumeh.pockethinge.companion.GameNotes = com.brumeh.pockethinge.companion.GameNotes(),
+    val picking: Boolean = false,
+    val web: String? = null,
+)
 
 /** Nuts' controls as Nuts reports them; [state] says whether they can be used. */
 data class PerfState(
@@ -132,6 +144,7 @@ data class PanelState(
     val topPct: Int? = null,
     val bottomPct: Int? = null,
     val root: Boolean = false,
+    val guide: GuideState = GuideState(),
 )
 
 /**
@@ -243,7 +256,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 if (_state.value.perf.state !is NutsState.Connected) ownFps()
                 // Quiet and the switch on: dimmed; touched or the switch off: the user's level.
                 if (!_state.value.touch && app.panel.dim.value) dim() else undim()
-                if (_state.value.touch && _state.value.sheet == Sheet.NONE && SystemClock.elapsedRealtime() - lastTouch > app.panel.quietAfter.value * 1_000L) {
+                if (_state.value.tab == PanelTab.GUIDE) refreshGuide()
+                // A guide being read stays up: no going quiet on the Guide tab.
+                if (_state.value.touch && _state.value.sheet == Sheet.NONE && _state.value.tab != PanelTab.GUIDE && SystemClock.elapsedRealtime() - lastTouch > app.panel.quietAfter.value * 1_000L) {
                     _state.update { it.copy(touch = false, tab = PanelTab.PANEL) }
                 }
             } else {
@@ -266,6 +281,21 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val r = runCatching { shell.exec(shell.readPrivilege, PanelLogic.SNAP_COMMAND) }.getOrNull() ?: return null
         val (tasks, windows) = r.output.split(PanelLogic.SPLIT).let { it.getOrElse(0) { "" } to it.getOrElse(1) { "" } }
         return PanelLogic.snap(tasks, windows, packageName)
+    }
+
+    /** The user's pick for the Guide tab: (app on top, game key), kept while that app is on top. */
+    private var picked: Pair<String, String>? = null
+
+    /** The Guide tab's game and its notes, read again (notes change on the top screen). */
+    private fun refreshGuide() {
+        val key = PanelLogic.guideKey(topApp, app.companion.current.value, picked)
+        val name = when {
+            key == null -> ""
+            key.startsWith(com.brumeh.pockethinge.companion.Companion.APP) -> app.placement.label(key.removePrefix(com.brumeh.pockethinge.companion.Companion.APP))
+            else -> com.brumeh.pockethinge.companion.GameDetect.nameOf(key.removePrefix(com.brumeh.pockethinge.companion.Companion.ROM))
+        }
+        val notes = key?.let { app.companion.notes(it) } ?: com.brumeh.pockethinge.companion.GameNotes()
+        _state.update { it.copy(guide = it.guide.copy(key = key, name = name, notes = notes)) }
     }
 
     /** The values Hinge reads itself: app name, clock, battery, controller, brightness. */
@@ -422,7 +452,35 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
         override fun installed(pkg: String) = packageManager.getLaunchIntentForPackage(pkg) != null
 
-        override fun tab(t: PanelTab) = _state.update { it.copy(tab = t) }
+        override fun tab(t: PanelTab) {
+            _state.update { it.copy(tab = t, guide = it.guide.copy(picking = false, web = null)) }
+            if (t == PanelTab.GUIDE) {
+                refreshGuide()
+                // The emulator may have loaded another game since it came up.
+                lifecycleScope.launch { app.companion.refresh(); refreshGuide() }
+            }
+        }
+
+        override fun guideChoices(): List<Pair<String, String>> =
+            app.companion.games.value.map { it.key to it.name } +
+                app.games.list.value.map { com.brumeh.pockethinge.companion.Companion.APP + it.pkg to app.placement.label(it.pkg) }
+
+        override fun guidePicking(on: Boolean) = _state.update { it.copy(guide = it.guide.copy(picking = on)) }
+
+        override fun guidePick(key: String) {
+            topApp?.let { picked = it to key }
+            _state.update { it.copy(guide = it.guide.copy(picking = false)) }
+            refreshGuide()
+        }
+
+        override fun guideToggle(index: Int) {
+            val key = _state.value.guide.key ?: return
+            val n = app.companion.notes(key)
+            app.companion.save(key, n.copy(checks = n.checks.mapIndexed { i, c -> if (i == index) c.copy(done = !c.done) else c }))
+            refreshGuide()
+        }
+
+        override fun guideWeb(url: String?) = _state.update { it.copy(guide = it.guide.copy(web = url)) }
 
         /** One of Nuts' Automation keys, saved to the game's profile (the app on top). */
         override fun nuts(key: String, value: String) {
@@ -551,5 +609,11 @@ interface PanelActions {
     fun padAvailable(): Boolean
     fun nuts(key: String, value: String)
     fun openUrl(url: String)
+    fun guideChoices(): List<Pair<String, String>>
+    fun guidePicking(on: Boolean)
+    fun guidePick(key: String)
+    fun guideToggle(index: Int)
+    /** Opens [url] in the panel, or closes the page when null. */
+    fun guideWeb(url: String?)
     fun shotOnce(s: com.brumeh.pockethinge.screens.ShotSettings)
 }

@@ -130,4 +130,14 @@ class PanelLogicTest {
         assertNull(PanelLogic.fps(-5, 2_000))
         assertNull(PanelLogic.fps(10, 100))
     }
+
+    @Test fun guideKeyPickThenFoundThenApp() {
+        val crash = com.brumeh.pockethinge.companion.EmuGame("rom:Crash.chd", "duck", 1)
+        assertEquals(null, PanelLogic.guideKey(null, crash, null))
+        assertEquals("rom:Crash.chd", PanelLogic.guideKey("duck", crash, null))
+        assertEquals("app:ra", PanelLogic.guideKey("ra", crash, null))
+        assertEquals("rom:Mine.gbc", PanelLogic.guideKey("ra", crash, "ra" to "rom:Mine.gbc"))
+        // A pick lasts only while its app is on top.
+        assertEquals("rom:Crash.chd", PanelLogic.guideKey("duck", crash, "ra" to "rom:Mine.gbc"))
+    }
 }

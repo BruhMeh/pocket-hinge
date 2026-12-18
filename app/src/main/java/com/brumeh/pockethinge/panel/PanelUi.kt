@@ -28,7 +28,13 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.BatteryStd
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DesktopAccessDisabled
 import androidx.compose.material.icons.rounded.DragHandle
@@ -51,6 +57,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,13 +129,23 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
             },
     ) {
         val perf = s.touch && s.tab == PanelTab.PERFORMANCE && s.sheet == Sheet.NONE
-        Header(s, lo, compact = perf)
+        val guide = s.touch && s.tab == PanelTab.GUIDE && s.sheet == Sheet.NONE
+        val web = s.guide.web
+        if (guide && web != null) {
+            WebPage(web, actions)
+            return@Box
+        }
+        Header(s, lo, compact = perf || guide)
         // The Screens sheet reaches up into the live block: the block steps aside rather than show cut digits.
-        if (!perf && !(s.touch && s.sheet == Sheet.SCREENS)) Live(s, hi, lo)
+        if (!perf && !guide && !(s.touch && s.sheet == Sheet.SCREENS)) Live(s, hi, lo)
         if (s.touch) {
             when (s.sheet) {
                 Sheet.NONE -> {
-                    if (perf) Performance(s, actions) else Tiles(s, actions)
+                    when {
+                        perf -> Performance(s, actions)
+                        guide -> Guide(s, actions)
+                        else -> Tiles(s, actions)
+                    }
                     Tabs(s, actions)
                 }
                 else -> SheetView(s, actions)
@@ -326,7 +343,7 @@ private fun androidx.compose.foundation.layout.RowScope.TileView(
     }
 }
 
-/** Panel, Performance (the selected one with the cyan mark) and Hide. */
+/** Panel, Guide, Performance (the selected one with the cyan mark) and Hide. */
 @Composable
 private fun Tabs(s: PanelState, a: PanelActions) {
     Box(Modifier.fillMaxSize()) {
@@ -336,6 +353,7 @@ private fun Tabs(s: PanelState, a: PanelActions) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Seg(Icons.Rounded.Dashboard, stringResource(R.string.tab_panel), selected = s.tab == PanelTab.PANEL) { a.tab(PanelTab.PANEL) }
+            Seg(Icons.AutoMirrored.Rounded.MenuBook, stringResource(R.string.tab_guide), selected = s.tab == PanelTab.GUIDE) { a.tab(PanelTab.GUIDE) }
             Seg(Icons.Rounded.Speed, stringResource(R.string.tab_perf), selected = s.tab == PanelTab.PERFORMANCE) { a.tab(PanelTab.PERFORMANCE) }
             Seg(Icons.Rounded.VisibilityOff, stringResource(R.string.tab_hide), selected = false, onClick = a::hide)
         }
@@ -484,6 +502,100 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                     else -> Spacer(Modifier.weight(1f))
                 }
             }
+        }
+    }
+}
+
+/**
+ * The game's links, notes and checklist, read on the bottom while playing; editing happens on the
+ * top screen (this window never takes focus, so it can't type). Other game lists the games to pick.
+ */
+@Composable
+private fun Guide(s: PanelState, a: PanelActions) {
+    val g = s.guide
+    Column(
+        Modifier.fillMaxSize().padding(start = Side, end = Side, top = 52.dp, bottom = 96.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (g.picking || g.key == null) {
+            Text(stringResource(R.string.guide_pick), color = TouchHi, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            val choices = remember { a.guideChoices() }
+            if (choices.isEmpty()) Text(stringResource(R.string.guide_pick_none), color = TouchLo, fontSize = 16.sp)
+            choices.forEach { (k, n) -> GuideRow(n, if (k == g.key) Icons.Rounded.Check else null) { a.guidePick(k) } }
+            if (g.key != null) Row { SheetButton(stringResource(R.string.cancel), Modifier.width(200.dp)) { a.guidePicking(false) } }
+            return@Column
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(g.name, color = TouchHi, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            SheetButton(stringResource(R.string.guide_other), Modifier.width(200.dp)) { a.guidePicking(true) }
+        }
+        val n = g.notes
+        if (n.count == 0) Text(stringResource(R.string.guide_empty), color = TouchLo, fontSize = 16.sp)
+        if (n.links.isNotEmpty()) {
+            Text(stringResource(R.string.comp_guides), color = TouchLo, fontSize = 14.sp)
+            n.links.forEach { l -> GuideRow(l.title, Icons.AutoMirrored.Rounded.OpenInNew) { a.guideWeb(l.url) } }
+        }
+        if (n.text.isNotBlank()) {
+            Text(stringResource(R.string.comp_notes), color = TouchLo, fontSize = 14.sp)
+            Text(n.text, color = TouchHi, fontSize = 16.sp)
+        }
+        if (n.checks.isNotEmpty()) {
+            Text(stringResource(R.string.comp_checklist), color = TouchLo, fontSize = 14.sp)
+            n.checks.forEachIndexed { i, c ->
+                GuideRow(
+                    c.text,
+                    if (c.done) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank,
+                    done = c.done,
+                ) { a.guideToggle(i) }
+            }
+        }
+    }
+}
+
+/** One 56 dp row: an icon, then the text. */
+@Composable
+private fun GuideRow(text: String, icon: ImageVector?, done: Boolean = false, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(16.dp)).background(Tile)
+            .border(1.dp, Edge, RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (icon != null) Icon(icon, null, tint = if (done) TouchLo else TouchHi, modifier = Modifier.size(24.dp))
+        Text(
+            text, color = if (done) TouchLo else TouchHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            textDecoration = if (done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+        )
+    }
+}
+
+/**
+ * A link opened inside the panel: the page as the site serves it, nothing changed or kept. Back and
+ * Close sit at the bottom near the thumbs; the page stays clear of the pill and the edge-Back zones.
+ */
+@Composable
+private fun WebPage(url: String, a: PanelActions) {
+    var view by remember { androidx.compose.runtime.mutableStateOf<android.webkit.WebView?>(null) }
+    Column(Modifier.fillMaxSize().padding(start = Side, end = Side, top = 48.dp, bottom = 16.dp)) {
+        androidx.compose.ui.viewinterop.AndroidView(
+            factory = { ctx ->
+                android.webkit.WebView(ctx).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    webViewClient = android.webkit.WebViewClient()
+                    loadUrl(url)
+                    view = this
+                }
+            },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            onRelease = { it.destroy() },
+        )
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SheetButton(stringResource(R.string.guide_back), Modifier.weight(1f)) {
+                val v = view
+                if (v != null && v.canGoBack()) v.goBack() else a.guideWeb(null)
+            }
+            SheetButton(stringResource(R.string.comp_close), Modifier.weight(1f)) { a.guideWeb(null) }
         }
     }
 }

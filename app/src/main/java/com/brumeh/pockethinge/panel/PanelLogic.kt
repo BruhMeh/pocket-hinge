@@ -141,4 +141,15 @@ object PanelLogic {
 
     /** Frames per second over [ms]; null for a gap too short or long to mean anything, or a wrapped count. */
     fun fps(frames: Long, ms: Long): Int? = if (frames < 0 || ms !in 500..10_000) null else Math.round(frames * 1000.0 / ms).toInt()
+
+    /**
+     * The game the Guide tab shows for [top]: the user's pick while that app stays on top, else the
+     * game found inside it (an emulator), else the app itself.
+     */
+    fun guideKey(top: String?, found: com.brumeh.pockethinge.companion.EmuGame?, picked: Pair<String, String>?): String? = when {
+        top == null -> null
+        picked != null && picked.first == top -> picked.second
+        found != null && found.pkg == top -> found.key
+        else -> com.brumeh.pockethinge.companion.Companion.APP + top
+    }
 }
