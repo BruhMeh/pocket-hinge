@@ -39,12 +39,17 @@ import com.brumeh.pockethinge.companion.Check
 import com.brumeh.pockethinge.companion.Companion
 import com.brumeh.pockethinge.companion.Link
 
-/** One game's guide links, notes and checklist, behind a button so the Games list stays short. */
+/**
+ * One game's guides, notes, checklist and files. [page]: the game's own page in Guides, open at once,
+ * with its saved guides listed first (read on the bottom screen, so here only listed and removed).
+ */
 @Composable
-fun CompanionBlock(vm: HomeViewModel, key: String, name: String) {
+fun CompanionBlock(vm: HomeViewModel, key: String, name: String, page: Boolean = false) {
     val edits by vm.companionEdits.collectAsStateWithLifecycle()
+    val savedEdits by vm.savedEdits.collectAsStateWithLifecycle()
     val n = remember(key, edits) { vm.gameNotes(key) }
-    var open by rememberSaveable(key) { mutableStateOf(false) }
+    val saved = remember(key, savedEdits) { vm.savedGuides(key) }
+    var open by rememberSaveable(key) { mutableStateOf(page) }
     if (!open) {
         OutlinedButton({ open = true }, Modifier.control()) {
             Text(if (n.count == 0) stringResource(R.string.comp_open) else stringResource(R.string.comp_open_n, n.count))
@@ -55,7 +60,23 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String) {
     Column(verticalArrangement = Arrangement.spacedBy(FocusGap)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Head(stringResource(R.string.comp_guides))
-            Hint(stringResource(R.string.comp_links_where))
+            Hint(stringResource(if (saved.isEmpty()) R.string.comp_links_where else R.string.cat_saved_where))
+        }
+        saved.forEach { g ->
+            Removable(g.title, onRemove = { vm.removeSaved(key, g.id) }, detail = R.string.guide_remove_saved) {
+                Column {
+                    Text(
+                        if (g.author.isBlank()) g.title else stringResource(R.string.guide_by, g.title, g.author),
+                        style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    val size = android.text.format.Formatter.formatShortFileSize(androidx.compose.ui.platform.LocalContext.current, g.bytes)
+                    Hint(
+                        stringResource(if (g.kind == com.brumeh.pockethinge.companion.SavedKind.TEXT) R.string.guide_saved_text else R.string.guide_saved_image, size) +
+                            (g.at.takeIf { it.isNotEmpty() }?.let { " · " + stringResource(R.string.guide_at, it) } ?: ""),
+                        oneLine = true,
+                    )
+                }
+            }
         }
         n.links.forEachIndexed { i, l ->
             Removable(l.title, onRemove = { vm.saveNotes(key, n.copy(links = n.links.filterIndexed { j, _ -> j != i })) }) {
@@ -128,7 +149,7 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String) {
             Text(stringResource(R.string.comp_file_add))
         }
         Hint(stringResource(R.string.comp_kept_here))
-        OutlinedButton({ open = false }, Modifier.control()) { Text(stringResource(R.string.comp_close)) }
+        if (!page) OutlinedButton({ open = false }, Modifier.control()) { Text(stringResource(R.string.comp_close)) }
     }
 }
 

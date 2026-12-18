@@ -214,7 +214,35 @@
     <string name="ghost_desc">Graba 60 s mientras nadie toca la pantalla de abajo. Cualquier toque que vea es un toque fantasma.</string>
     <string name="ghost_none">Ningún toque en %1$d s: sin toques fantasma.</string>
     <string name="ghost_some">%1$d toques en %2$d s que nadie hizo: toques fantasma. Anota cuándo pasan (cargando, en un juego) y bloquea el táctil de abajo mientras juegas.</string>
-    <string name="nav_games">Juegos</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_guides">Guías</string>
+    <string name="cat_playing">Jugando ahora</string>
+    <string name="cat_android">Juegos de Android</string>
+    <string name="cat_app">App</string>
+    <string name="cat_now">%1$s · jugando ahora</string>
+    <string name="cat_on_top">Arriba ahora</string>
+    <string name="cat_other_apps">Otras apps</string>
+    <string name="cat_playing_game">Jugando %1$s</string>
+    <string name="cat_screen_settings">Ajustes de pantalla · %1$s ›</string>
+    <string name="cat_played_in">Juegos jugados en ella</string>
+    <string name="cat_saved_where">Las guías guardadas se leen en la pantalla de abajo, en la pestaña Guía del panel, mientras juegas.</string>
+    <string name="cat_nothing_yet">Nada todavía</string>
+    <string name="cat_note">1 nota</string>
+    <string name="cat_nothing_set">Nada ajustado</string>
+    <string name="cat_opens_top">abre arriba</string>
+    <string name="cat_opens_bottom">abre abajo</string>
+    <string name="cat_ctl_top">mando arriba</string>
+    <string name="cat_ctl_follow">mando sigue el toque</string>
+    <string name="cat_top_pct">arriba %1$d %%</string>
+    <string name="cat_bottom_off">pantalla de abajo apagada</string>
+    <plurals name="cat_guides">
+        <item quantity="one">%d guía</item>
+        <item quantity="other">%d guías</item>
+    </plurals>
+    <plurals name="cat_files">
+        <item quantity="one">%d archivo</item>
+        <item quantity="other">%d archivos</item>
+    </plurals>
     <string name="games_empty">Los juegos y apps que abres en la pantalla de arriba aparecen aquí cuando el ayudante de Hinge está activo.</string>
     <string name="games_opens_on">Se abre en</string>
     <string name="opens_top">Arriba</string>

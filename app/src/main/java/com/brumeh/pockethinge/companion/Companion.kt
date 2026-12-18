@@ -90,6 +90,8 @@ class Companion(private val context: Context, private val shell: ShellManager) {
     val grants: StateFlow<Map<Source, Uri>> = _grants.asStateFlow()
 
     private var front: String? = null
+    /** The app last in front of the top screen (Hinge itself never counts). */
+    val frontPkg get() = front
     private var frontAt = 0L
     private var lastRead = 0L
     private val kept = mutableMapOf<String, Launch>()

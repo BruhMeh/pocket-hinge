@@ -38,13 +38,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material.icons.rounded.VideogameAsset
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -100,10 +101,11 @@ import com.brumeh.pockethinge.ui.InputScreen
 import com.brumeh.pockethinge.ui.ScreensScreen
 import com.brumeh.pockethinge.ui.PanelScreen
 import com.brumeh.pockethinge.ui.TouchScreen
-import com.brumeh.pockethinge.ui.GamesScreen
+import com.brumeh.pockethinge.ui.AppsScreen
+import com.brumeh.pockethinge.ui.GuidesScreen
 import com.brumeh.pockethinge.ui.theme.PocketHingeTheme
 
-enum class Screen { HOME, INPUT, SCREENS, GAMES, TOUCH, PANEL, SETTINGS, SETUP }
+enum class Screen { HOME, INPUT, SCREENS, APPS, GUIDES, TOUCH, PANEL, SETTINGS, SETUP }
 
 class MainActivity : ComponentActivity() {
     /**
@@ -169,6 +171,9 @@ class MainActivity : ComponentActivity() {
                     screen = Screen.SETUP
                 }
                 BackHandler(enabled = screen != Screen.HOME && screen != Screen.SETUP) { toHome() }
+                // A link between Apps and Guides opens the other section on its page.
+                val link by home.goTo.collectAsStateWithLifecycle()
+                LaunchedEffect(link) { link?.let { screen = it.first; home.goTo.value = null } }
 
                 val content: @Composable () -> Unit = {
                     when (screen) {
@@ -183,7 +188,8 @@ class MainActivity : ComponentActivity() {
                         Screen.HOME -> HomeScreen(home, onSetup = toAccess)
                         Screen.INPUT -> InputScreen(home)
                         Screen.SCREENS -> ScreensScreen(home)
-                        Screen.GAMES -> GamesScreen(home)
+                        Screen.APPS -> AppsScreen(home)
+                        Screen.GUIDES -> GuidesScreen(home)
                         Screen.TOUCH -> TouchScreen(home)
                         Screen.PANEL -> PanelScreen(home)
                         Screen.SETTINGS -> SettingsScreen(home, onSetup = toAccess)
@@ -361,7 +367,8 @@ private val SECTIONS = listOf(
     Triple(Screen.HOME, R.string.nav_home, Icons.Rounded.Home),
     Triple(Screen.INPUT, R.string.nav_input, Icons.Rounded.SportsEsports),
     Triple(Screen.SCREENS, R.string.nav_screens, Icons.Rounded.Monitor),
-    Triple(Screen.GAMES, R.string.nav_games, Icons.Rounded.VideogameAsset),
+    Triple(Screen.APPS, R.string.nav_apps, Icons.Rounded.Apps),
+    Triple(Screen.GUIDES, R.string.nav_guides, Icons.AutoMirrored.Rounded.MenuBook),
     Triple(Screen.TOUCH, R.string.nav_touch, Icons.Rounded.TouchApp),
     Triple(Screen.PANEL, R.string.nav_panel, Icons.Rounded.Dashboard),
     Triple(Screen.SETTINGS, R.string.nav_settings, Icons.Rounded.Settings),

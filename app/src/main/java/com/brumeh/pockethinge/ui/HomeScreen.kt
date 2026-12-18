@@ -122,10 +122,10 @@ fun SettingsScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     }
 }
 
-/** A page: top bar with refresh, then its cards in one scrolling column. */
+/** A page: top bar with refresh, then its cards in one scrolling column. [name] replaces [title]'s text. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Page(title: Int, vm: HomeViewModel, content: @Composable () -> Unit) {
+internal fun Page(title: Int, vm: HomeViewModel, name: String? = null, content: @Composable () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     // Back from the system installer, Shizuku or Settings: re-read what is available.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
@@ -160,7 +160,7 @@ internal fun Page(title: Int, vm: HomeViewModel, content: @Composable () -> Unit
         topBar = {
             TopAppBar(
                 expandedHeight = topBarHeight(),
-                title = { Text(stringResource(title)) },
+                title = { Text(name ?: stringResource(title), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 actions = {
                     if (state.loading) CircularProgressIndicator(Modifier.size(24.dp).padding(end = 4.dp), strokeWidth = 2.dp)
                     IconButton(onClick = { vm.refresh(force = true) }, modifier = Modifier.focusRing(inset = true)) {

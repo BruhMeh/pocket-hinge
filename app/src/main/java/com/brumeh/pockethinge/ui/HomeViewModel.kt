@@ -252,6 +252,26 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun removeFile(key: String, f: com.brumeh.pockethinge.companion.FileRef) = deps.companion.removeFile(key, f)
     fun openFileOnTop(f: com.brumeh.pockethinge.companion.FileRef) = deps.companion.openOnTop(f)
     fun refreshGame() { viewModelScope.launch { deps.companion.refresh() } }
+    /** The app that was on top when Hinge opened: pinned first in Apps, its game first in Guides. */
+    fun frontApp() = deps.companion.frontPkg
+    val savedEdits = deps.savedGuides.edits
+    fun savedGuides(key: String) = deps.savedGuides.list(key)
+    fun removeSaved(key: String, id: String) = deps.savedGuides.remove(key, id)
+
+    /** A link between Apps and Guides: the section to show, with the page to open there. */
+    val goTo = kotlinx.coroutines.flow.MutableStateFlow<Pair<com.brumeh.pockethinge.Screen, String>?>(null)
+    /** Where Back on that page returns (the page the link was on); null after a plain visit. */
+    var backTo: Pair<com.brumeh.pockethinge.Screen, String>? = null
+    private val pending = mutableMapOf<com.brumeh.pockethinge.Screen, String>()
+
+    fun link(to: com.brumeh.pockethinge.Screen, page: String, from: Pair<com.brumeh.pockethinge.Screen, String>?) {
+        pending[to] = page
+        backTo = from
+        goTo.value = to to page
+    }
+
+    /** The page a link asked [s] to open, once. */
+    fun takePage(s: com.brumeh.pockethinge.Screen): String? = pending.remove(s)
     fun canFindGames() = deps.shell.status.value.hasShell
     val gameGrants = deps.companion.grants
     fun grantSource(src: com.brumeh.pockethinge.companion.Source, tree: android.net.Uri) = deps.companion.grant(src, tree)

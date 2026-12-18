@@ -231,7 +231,35 @@
     <string name="ghost_none">No touches in %1$d s: no ghost touches.</string>
     <string name="ghost_some">%1$d touches in %2$d s that nobody made: ghost touches. Note when they happen (charging, a game) and lock bottom touch while playing.</string>
     <!-- Games and the Hinge helper -->
-    <string name="nav_games">Games</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_guides">Guides</string>
+    <string name="cat_playing">Playing now</string>
+    <string name="cat_android">Android games</string>
+    <string name="cat_app">App</string>
+    <string name="cat_now">%1$s · playing now</string>
+    <string name="cat_on_top">On top now</string>
+    <string name="cat_other_apps">Other apps</string>
+    <string name="cat_playing_game">Playing %1$s</string>
+    <string name="cat_screen_settings">Screen settings · %1$s ›</string>
+    <string name="cat_played_in">Games played in it</string>
+    <string name="cat_saved_where">Saved guides are read on the bottom screen, in the panel\'s Guide tab, while you play.</string>
+    <string name="cat_nothing_yet">Nothing yet</string>
+    <string name="cat_note">1 note</string>
+    <string name="cat_nothing_set">Nothing set</string>
+    <string name="cat_opens_top">opens on top</string>
+    <string name="cat_opens_bottom">opens on bottom</string>
+    <string name="cat_ctl_top">controller on top</string>
+    <string name="cat_ctl_follow">controller follows touch</string>
+    <string name="cat_top_pct">top %1$d %%</string>
+    <string name="cat_bottom_off">bottom off</string>
+    <plurals name="cat_guides">
+        <item quantity="one">%d guide</item>
+        <item quantity="other">%d guides</item>
+    </plurals>
+    <plurals name="cat_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
     <string name="games_empty">Games and apps you open on the top screen show up here once the Hinge helper is on.</string>
     <string name="games_opens_on">Opens on</string>
     <string name="opens_top">Top</string>
