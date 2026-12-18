@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,12 +74,18 @@ internal fun GuideAdd(s: PanelState, a: PanelActions) {
             SheetButton(stringResource(R.string.cancel), Modifier.width(160.dp)) { a.guideEditor(GuideEditor.NONE) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AddTile(Icons.Rounded.Link, stringResource(R.string.guide_add_guide), stringResource(R.string.guide_add_guide_line), Modifier.weight(1f)) {
+                a.guideEditor(GuideEditor.LINK)
+            }
             AddTile(Icons.Rounded.Edit, stringResource(R.string.guide_add_note), stringResource(R.string.guide_add_note_line), Modifier.weight(1f)) {
                 a.guideEditor(GuideEditor.NOTE)
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AddTile(Icons.Rounded.Checklist, stringResource(R.string.guide_add_item), stringResource(R.string.guide_add_item_line), Modifier.weight(1f)) {
                 a.guideEditor(GuideEditor.ITEM)
             }
+            Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -107,16 +114,33 @@ private fun AddTile(icon: ImageVector, title: String, line: String, modifier: Mo
 internal fun GuideEditorView(s: PanelState, a: PanelActions) {
     val g = s.guide
     val note = g.editor == GuideEditor.NOTE
+    val link = g.editor == GuideEditor.LINK
     Column(Modifier.fillMaxSize().padding(start = Side, end = Side, top = 52.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                stringResource(if (note) R.string.guide_note_title else R.string.guide_item_title, g.name),
+                stringResource(
+                    when {
+                        note -> R.string.guide_note_title
+                        link -> R.string.guide_link_title
+                        else -> R.string.guide_item_title
+                    },
+                    g.name,
+                ),
                 color = TouchHi, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            SheetButton(stringResource(R.string.panel_done), Modifier.width(160.dp)) { a.guideEditor(GuideEditor.NONE) }
+            SheetButton(stringResource(if (link) R.string.cancel else R.string.panel_done), Modifier.width(160.dp)) { a.guideEditor(GuideEditor.NONE) }
         }
-        if (note) {
+        val address = link && PanelEdit.isAddress(g.draft)
+        if (link) {
+            Text(stringResource(R.string.guide_link_label), color = TouchLo, fontSize = 14.sp)
+            Field(g.draft, Modifier.fillMaxWidth().height(56.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetButton(stringResource(R.string.guide_search), Modifier.weight(1f), fill = true, onClick = a::guideSearch)
+                // Off (grey, no action) until the text is a web address: no error after the tap.
+                SheetButton(stringResource(R.string.guide_add_address), Modifier.weight(1f), if (address) TouchHi else Edge) { if (address) a.guideAddAddress() }
+            }
+        } else if (note) {
             Text(stringResource(R.string.guide_note_saved), color = TouchLo, fontSize = 14.sp)
             Field(g.draft, Modifier.fillMaxWidth().height(100.dp))
         } else {
@@ -137,7 +161,7 @@ internal fun GuideEditorView(s: PanelState, a: PanelActions) {
             }
         }
         Spacer(Modifier.weight(1f))
-        PanelKeys(g.draft, onText = a::guideDraft, onEnter = a::guideEnter, onDone = { a.guideEditor(GuideEditor.NONE) })
+        PanelKeys(g.draft, address = address, onText = a::guideDraft, onEnter = a::guideEnter, onDone = { a.guideEditor(GuideEditor.NONE) })
     }
 }
 
@@ -165,7 +189,7 @@ private fun Field(text: String, modifier: Modifier) {
  * Each tap goes through [PanelEdit.press]; ⏎ is the editor's action, ⌄ is Done.
  */
 @Composable
-internal fun PanelKeys(text: String, onText: (String) -> Unit, onEnter: () -> Unit, onDone: () -> Unit) {
+internal fun PanelKeys(text: String, address: Boolean = false, onText: (String) -> Unit, onEnter: () -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     val lang = remember { HingeIme.lang(context) }
     var keys by remember { mutableStateOf(PanelEdit.KeyState()) }
@@ -177,7 +201,8 @@ internal fun PanelKeys(text: String, onText: (String) -> Unit, onEnter: () -> Un
                 // A short row of letters keeps the letters' width, centred.
                 val gap = if (row.all { it is Key.Text }) (widest - row.size) / 2f else 0f
                 if (gap > 0) Spacer(Modifier.weight(gap))
-                row.forEach { key ->
+                row.forEach { k ->
+                    val key = PanelEdit.slash(k, address)
                     val wide = when (key) {
                         Key.Space -> 4f
                         is Key.Text -> 1f

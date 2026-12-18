@@ -540,6 +540,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             val draft = when (e) {
                 GuideEditor.NOTE -> app.companion.notes(key).text
                 GuideEditor.ITEM -> itemDrafts[key].orEmpty()
+                // Prefilled with the game's name: fixable by hand when detection got it wrong.
+                GuideEditor.LINK -> _state.value.guide.name
                 else -> ""
             }
             _state.update { it.copy(guide = it.guide.copy(editor = e, draft = draft, justAdded = null)) }
@@ -572,8 +574,33 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     _state.update { it.copy(guide = it.guide.copy(draft = "", justAdded = item)) }
                     refreshGuide()
                 }
+                GuideEditor.LINK -> if (PanelEdit.isAddress(g.draft)) guideAddAddress() else guideSearch()
                 else -> Unit
             }
+        }
+
+        /** GameFAQs' search for the field's text, in the panel's web view (Keep there adds a page). */
+        override fun guideSearch() {
+            val text = _state.value.guide.draft.trim().ifEmpty { return }
+            val url = com.brumeh.pockethinge.companion.Companion.gameFaqsSearch(text).url
+            _state.update { it.copy(guide = it.guide.copy(editor = GuideEditor.NONE, draft = "", web = url)) }
+        }
+
+        override fun guideAddAddress() {
+            val key = _state.value.guide.key ?: return
+            val link = PanelEdit.typedLink(_state.value.guide.draft) ?: return
+            val n = app.companion.notes(key)
+            if (n.links.none { it.url == link.url }) app.companion.save(key, n.copy(links = n.links + link))
+            _state.update { it.copy(guide = it.guide.copy(editor = GuideEditor.NONE, draft = "")) }
+            refreshGuide()
+        }
+
+        /** The web view's page added to Guides with its title; nothing when that URL is already there. */
+        override fun guideKeep(url: String, title: String?) {
+            val key = _state.value.guide.key ?: return
+            val n = app.companion.notes(key)
+            PanelEdit.keep(n.links, url, title)?.let { app.companion.save(key, n.copy(links = it)) }
+            refreshGuide()
         }
 
         override fun guideWeb(url: String?) = _state.update { it.copy(guide = it.guide.copy(web = url)) }
@@ -737,6 +764,9 @@ interface PanelActions {
     fun guideEditor(e: GuideEditor)
     fun guideDraft(text: String)
     fun guideEnter()
+    fun guideSearch()
+    fun guideAddAddress()
+    fun guideKeep(url: String, title: String?)
     /** Opens [url] in the panel, or closes the page when null. */
     fun guideWeb(url: String?)
     /** Shows [f] in the panel (PDF, image, text), or closes it when null. */

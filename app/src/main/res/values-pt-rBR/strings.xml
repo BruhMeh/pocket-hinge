@@ -475,6 +475,14 @@
     <string name="guide_item_new">Novo item · ⏎ adiciona e começa o próximo</string>
     <string name="guide_just_added">acabou de entrar</string>
     <string name="guide_note_edit">Editar a nota</string>
+    <string name="guide_add_guide">Guia</string>
+    <string name="guide_add_guide_line">Busca no GameFAQs ou um endereço web</string>
+    <string name="guide_link_title">Adicionar guia · %s</string>
+    <string name="guide_link_label">Busque no GameFAQs ou digite um endereço web</string>
+    <string name="guide_search">Buscar no GameFAQs</string>
+    <string name="guide_add_address">Adicionar endereço</string>
+    <string name="guide_keep">Guardar esta página</string>
+    <string name="guide_kept">Guardada ✓</string>
     <string name="guide_back">Voltar</string>
     <string name="comp_files">Arquivos</string>
     <string name="comp_files_hint">Seus próprios arquivos PDF, de imagem ou de texto. O Hinge guarda um link para cada um, não uma cópia.</string>

@@ -492,6 +492,14 @@
     <string name="guide_item_new">New item · ⏎ adds it and starts the next one</string>
     <string name="guide_just_added">just added</string>
     <string name="guide_note_edit">Edit the note</string>
+    <string name="guide_add_guide">Guide</string>
+    <string name="guide_add_guide_line">GameFAQs search or a web address</string>
+    <string name="guide_link_title">Add a guide · %s</string>
+    <string name="guide_link_label">Search GameFAQs, or type a web address</string>
+    <string name="guide_search">Search GameFAQs</string>
+    <string name="guide_add_address">Add address</string>
+    <string name="guide_keep">Keep this page</string>
+    <string name="guide_kept">Kept ✓</string>
     <string name="guide_back">Back</string>
     <string name="comp_files">Files</string>
     <string name="comp_files_hint">Your own PDF, image or text files. Hinge keeps a link to each, not a copy.</string>

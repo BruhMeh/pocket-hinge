@@ -140,10 +140,10 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
         val guide = s.touch && s.tab == PanelTab.GUIDE && s.sheet == Sheet.NONE
         val web = s.guide.web
         if (guide && web != null) {
-            WebPage(web, actions)
+            WebPage(web, s.guide.notes.links, actions)
             return@Box
         }
-        if (guide && (s.guide.editor == GuideEditor.NOTE || s.guide.editor == GuideEditor.ITEM)) {
+        if (guide && s.guide.editor in listOf(GuideEditor.NOTE, GuideEditor.ITEM, GuideEditor.LINK)) {
             GuideEditorView(s, actions)
             return@Box
         }
@@ -643,8 +643,10 @@ internal fun GuideRow(text: String, icon: ImageVector?, done: Boolean = false, c
  * Close sit at the bottom near the thumbs; the page stays clear of the pill and the edge-Back zones.
  */
 @Composable
-private fun WebPage(url: String, a: PanelActions) {
+private fun WebPage(url: String, links: List<com.brumeh.pockethinge.companion.Link>, a: PanelActions) {
     var view by remember { androidx.compose.runtime.mutableStateOf<android.webkit.WebView?>(null) }
+    // The page on screen now, for Keep this page.
+    var page by remember { androidx.compose.runtime.mutableStateOf(url) }
     Column(Modifier.fillMaxSize().padding(start = Side, end = Side, top = 48.dp, bottom = 16.dp)) {
         androidx.compose.ui.viewinterop.AndroidView(
             factory = { ctx ->
@@ -658,6 +660,7 @@ private fun WebPage(url: String, a: PanelActions) {
                     var forget = false
                     webViewClient = object : android.webkit.WebViewClient() {
                         override fun onPageFinished(v: android.webkit.WebView, got: String) {
+                            page = got
                             if (again) { again = false; forget = true; v.loadUrl(url) } else if (forget) { forget = false; v.clearHistory() }
                         }
                     }
@@ -672,6 +675,10 @@ private fun WebPage(url: String, a: PanelActions) {
             SheetButton(stringResource(R.string.guide_back), Modifier.weight(1f)) {
                 val v = view
                 if (v != null && v.canGoBack()) v.goBack() else a.guideWeb(null)
+            }
+            val kept = links.any { it.url == page }
+            SheetButton(stringResource(if (kept) R.string.guide_kept else R.string.guide_keep), Modifier.weight(1f), if (kept) Edge else TouchHi, fill = !kept) {
+                if (!kept) a.guideKeep(page, view?.title)
             }
             SheetButton(stringResource(R.string.comp_close), Modifier.weight(1f)) { a.guideWeb(null) }
         }

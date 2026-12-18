@@ -5,7 +5,7 @@ import com.brumeh.pockethinge.keyboard.Key
 import com.brumeh.pockethinge.keyboard.Keys
 
 /** What the Guide tab is editing; NONE is the reading view. */
-enum class GuideEditor { NONE, ADD, NOTE, ITEM }
+enum class GuideEditor { NONE, ADD, NOTE, ITEM, LINK }
 
 /**
  * Typing with the panel's own keys into the panel's own field: the panel window never takes focus,
@@ -27,6 +27,21 @@ object PanelEdit {
         Key.Enter -> Result(text, keys, Action.ENTER)
         Key.Hide -> Result(text, keys, Action.DONE)
     }
+
+    /** The guide field: a web address is added as it is; anything else is searched on GameFAQs. */
+    fun isAddress(text: String) = com.brumeh.pockethinge.companion.Companion.linkUrl(text) != null
+
+    /** A typed address as the top screen adds it: the URL, titled without its scheme. */
+    fun typedLink(text: String): com.brumeh.pockethinge.companion.Link? =
+        com.brumeh.pockethinge.companion.Companion.linkUrl(text)?.let { com.brumeh.pockethinge.companion.Link(it.substringAfter("://").trimEnd('/'), it) }
+
+    /** The links with the page kept at the end; null when its URL is already there. */
+    fun keep(links: List<com.brumeh.pockethinge.companion.Link>, url: String, title: String?): List<com.brumeh.pockethinge.companion.Link>? =
+        if (links.any { it.url == url }) null
+        else links + com.brumeh.pockethinge.companion.Link(title?.takeIf { it.isNotBlank() } ?: url.substringAfter("://").trimEnd('/'), url)
+
+    /** While the field holds an address, the letters' "," types "/" (addresses need it, not commas). */
+    fun slash(key: Key, address: Boolean): Key = if (address && key == Key.Text(",")) Key.Text("/") else key
 
     /** "1 of 3 done" counts. */
     fun done(checks: List<com.brumeh.pockethinge.companion.Check>) = checks.count { it.done } to checks.size
