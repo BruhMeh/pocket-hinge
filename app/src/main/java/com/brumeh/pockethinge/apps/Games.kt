@@ -199,6 +199,13 @@ class HelperAccess(private val context: Context, private val shell: ShellManager
  * [Games]. It reads no window content and sends nothing anywhere.
  */
 class HingeHelper : AccessibilityService() {
+    private var pad: com.brumeh.pockethinge.input.PadSession? = null
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
@@ -206,4 +213,32 @@ class HingeHelper : AccessibilityService() {
     }
 
     override fun onInterrupt() = Unit
+
+    /** The touchpad: only while the user asked for it (Start, the panel's tile); false when it can't show. */
+    fun startPad(touchpad: com.brumeh.pockethinge.input.Touchpad): Boolean {
+        if (pad != null) return true
+        val s = com.brumeh.pockethinge.input.PadSession(this, touchpad) { touchpad.stop() }
+        if (!s.start()) return false
+        pad = s
+        touchpad.active.value = true
+        return true
+    }
+
+    fun stopPad() {
+        pad?.stop()
+        pad = null
+    }
+
+    override fun onDestroy() {
+        stopPad()
+        (application as PocketHingeApp).touchpad.active.value = false
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    companion object {
+        /** The running helper, if the user turned it on. */
+        @Volatile var instance: HingeHelper? = null
+            private set
+    }
 }

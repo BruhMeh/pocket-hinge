@@ -135,6 +135,19 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val autoLog = deps.automation.log
 
     fun setAutomation(on: Boolean) = deps.automation.set(on)
+    val touchpadActive = deps.touchpad.active
+    val touchpadSpeed = deps.touchpad.speed
+
+    fun setTouchpadSpeed(s: com.brumeh.pockethinge.input.PadSpeed) = deps.touchpad.setSpeed(s)
+
+    fun startTouchpad() {
+        deps.touchpad.start()
+    }
+
+    fun stopTouchpad() = deps.touchpad.stop()
+
+    /** The Hinge helper is running now (the touchpad lives in it). */
+    fun helperRunning() = com.brumeh.pockethinge.apps.HingeHelper.instance != null
 
     val panelOn = deps.panel.on
 

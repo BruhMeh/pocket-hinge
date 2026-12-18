@@ -469,5 +469,7 @@ fun PanelSwitchCard(vm: HomeViewModel) {
             Text(stringResource(R.string.panel_switch), style = MaterialTheme.typography.bodyLarge)
             Muted(stringResource(R.string.panel_switch_desc))
         }
+        // AYANEO's launcher pages draw over app overlays when they come to the front; the helper's overlay stays on top.
+        if (on && shell && !vm.helperRunning()) Muted(stringResource(R.string.panel_needs_helper))
     }
 }

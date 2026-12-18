@@ -13,6 +13,7 @@ import com.brumeh.pockethinge.screens.BottomTint
 import com.brumeh.pockethinge.keyboard.KeyboardAccess
 import com.brumeh.pockethinge.panel.Panel
 import com.brumeh.pockethinge.automation.Automation
+import com.brumeh.pockethinge.input.Touchpad
 import com.brumeh.pockethinge.screens.ScreenOff
 import com.brumeh.pockethinge.screens.Screenshots
 import com.brumeh.pockethinge.screens.TopBrightness
@@ -67,6 +68,7 @@ class PocketHingeApp : Application() {
     lateinit var keyboard: KeyboardAccess
     lateinit var panel: Panel
     lateinit var automation: Automation
+    lateinit var touchpad: Touchpad
         private set
 
     override fun onCreate() {
@@ -92,6 +94,7 @@ class PocketHingeApp : Application() {
         keyboard = KeyboardAccess(this, shell, safety).also(safety::register)
         panel = Panel(this, shell)
         automation = Automation(this)
+        touchpad = Touchpad(this)
         guard()
     }
 
@@ -126,6 +129,15 @@ class PocketHingeApp : Application() {
                 }
             },
             IntentFilter(Intent.ACTION_SCREEN_ON),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        // The touchpad never outlasts the screen: it would take the bottom's touches after wake.
+        ContextCompat.registerReceiver(
+            this,
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) = touchpad.stop()
+            },
+            IntentFilter(Intent.ACTION_SCREEN_OFF),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
     }

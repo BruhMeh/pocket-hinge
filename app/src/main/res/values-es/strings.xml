@@ -228,10 +228,10 @@
     <string name="helper_on_line">El ayudante de Hinge está activo.</string>
     <string name="helper_turn_on">Activar…</string>
     <string name="helper_disclosure_title">Qué lee el ayudante de Hinge</string>
-    <string name="helper_disclosure">Ve qué app pasa al frente en cada pantalla, y nada más: ningún texto, ningún toque, ningún contenido de la pantalla. Nada sale del dispositivo. Es un servicio de accesibilidad: puedes apagarlo cuando quieras en los ajustes de Accesibilidad de Android, o con Restaurar todo en Ajustes.</string>
+    <string name="helper_disclosure">Ve qué app pasa al frente en cada pantalla; con el touchpad activado, toca y desplaza en la pantalla de arriba donde apuntas. Nada más: ningún texto, ningún contenido de la pantalla. Nada sale del dispositivo. Es un servicio de accesibilidad: puedes apagarlo cuando quieras en los ajustes de Accesibilidad de Android, o con Restaurar todo en Ajustes.</string>
     <string name="helper_agree">Aceptar y activar</string>
     <string name="helper_not_now">Ahora no</string>
-    <string name="helper_service_desc">Indica a Pocket Hinge qué app pasa al frente en cada pantalla, para que cada app se abra en la pantalla que elegiste. No lee texto ni contenido de la pantalla, y nada sale del dispositivo.</string>
+    <string name="helper_service_desc">Indica a Pocket Hinge qué app pasa al frente en cada pantalla, para que cada app abra en la pantalla elegida; con el touchpad activado, toca y desplaza en la pantalla de arriba donde apuntas. No lee texto ni contenido de la pantalla, y nada sale del dispositivo.</string>
     <string name="overlay_title">Mostrar sobre otras apps</string>
     <string name="overlay_unlocks">Pruebas táctiles en la pantalla de abajo, y el bloqueo táctil sin root.</string>
     <string name="overlay_on_line">Permitido.</string>
@@ -407,4 +407,17 @@
     <string name="auto_err_asleep">ignorado: pantalla apagada o bloqueada</string>
     <string name="auto_err_empty">ignorado: sin claves</string>
     <string name="auto_err_swap">no hecho: cambiar cerraría %1$s</string>
+    <string name="tile_touchpad">Touchpad</string>
+    <string name="pad_hint">Un dedo mueve el puntero en la pantalla de arriba · toca para hacer clic · dos dedos desplazan</string>
+    <string name="tp_title">Touchpad</string>
+    <string name="tp_desc">La pantalla de abajo mueve un puntero en la de arriba: un dedo lo mueve, un toque hace clic, dos dedos desplazan. El juego conserva el mando. Listo, en la pantalla de abajo, lo termina.</string>
+    <string name="tp_start">Iniciar touchpad</string>
+    <string name="tp_stop">Detener touchpad</string>
+    <string name="tp_on">Activado: la pantalla de abajo es el touchpad</string>
+    <string name="tp_speed">Velocidad</string>
+    <string name="tp_slow">Lenta</string>
+    <string name="tp_normal">Normal</string>
+    <string name="tp_fast">Rápida</string>
+    <string name="tp_needs_helper">Necesita el ayudante de Hinge (Accesibilidad): actívalo en Ajustes › Extras.</string>
+    <string name="panel_needs_helper">Las páginas del launcher de AYANEO pueden tapar el panel cuando pasan al frente. Con el ayudante de Hinge activado (Ajustes › Extras), el panel queda encima.</string>
 </resources>
