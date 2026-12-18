@@ -416,4 +416,5 @@
     <string name="tp_normal">Normal</string>
     <string name="tp_fast">Fast</string>
     <string name="tp_needs_helper">Needs the Hinge helper (Accessibility): turn it on in Settings › Extras.</string>
+    <string name="panel_needs_helper">AYANEO\'s launcher pages can cover the panel when they come to the front. With the Hinge helper on (Settings › Extras) the panel stays on top.</string>
 </resources>

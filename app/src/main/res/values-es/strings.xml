@@ -399,4 +399,5 @@
     <string name="tp_normal">Normal</string>
     <string name="tp_fast">Rápida</string>
     <string name="tp_needs_helper">Necesita el ayudante de Hinge (Accesibilidad): actívalo en Ajustes › Extras.</string>
+    <string name="panel_needs_helper">Las páginas del launcher de AYANEO pueden tapar el panel cuando pasan al frente. Con el ayudante de Hinge activado (Ajustes › Extras), el panel queda encima.</string>
 </resources>
