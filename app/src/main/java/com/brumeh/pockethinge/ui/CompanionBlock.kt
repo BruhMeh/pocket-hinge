@@ -153,7 +153,7 @@ private fun Removable(what: String, onRemove: () -> Unit, detail: Int = R.string
 @Composable
 private fun AddField(hint: String, action: String, add: (String) -> Boolean) {
     var text by remember { mutableStateOf("") }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FocusGap)) {
         Column(Modifier.weight(1f)) { PadField(text, hint, singleLine = true) { text = it } }
         OutlinedButton({ if (add(text)) text = "" }, Modifier.control(), enabled = text.isNotBlank()) { Text(action) }
     }

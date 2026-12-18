@@ -79,6 +79,13 @@ private val DpadRipple = RippleConfiguration(
     rippleAlpha = RippleAlpha(draggedAlpha = 0.24f, focusedAlpha = 0.12f, hoveredAlpha = 0.08f, pressedAlpha = 0.24f),
 )
 
+/** Chips and anything else with a chosen state: a focus tint would make an unchosen one look chosen. */
+@OptIn(ExperimentalMaterial3Api::class)
+val ChipRipple = RippleConfiguration(
+    color = Accent,
+    rippleAlpha = RippleAlpha(draggedAlpha = 0.24f, focusedAlpha = 0f, hoveredAlpha = 0.08f, pressedAlpha = 0.24f),
+)
+
 /** Titles: Chakra Petch reads like a console's system menu; the brand's sibling apps share it. */
 val DisplayFont = FontFamily(Font(R.font.chakra_petch_bold, FontWeight.Bold))
 
