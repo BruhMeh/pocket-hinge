@@ -51,9 +51,12 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String) {
         }
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Head(stringResource(R.string.comp_guides))
-        Hint(stringResource(R.string.comp_links_where))
+    // Rows with Remove, fields and buttons stack here: 16 dp between rings; a heading keeps its hint at 8.
+    Column(verticalArrangement = Arrangement.spacedBy(FocusGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Head(stringResource(R.string.comp_guides))
+            Hint(stringResource(R.string.comp_links_where))
+        }
         n.links.forEachIndexed { i, l ->
             Removable(l.title, onRemove = { vm.saveNotes(key, n.copy(links = n.links.filterIndexed { j, _ -> j != i })) }) {
                 Column {
@@ -104,8 +107,10 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String) {
         AddField(stringResource(R.string.comp_check_hint), stringResource(R.string.comp_check_add)) { t ->
             t.isNotBlank().also { if (it) vm.saveNotes(key, n.copy(checks = n.checks + Check(t.trim(), false))) }
         }
-        Head(stringResource(R.string.comp_files))
-        Hint(stringResource(R.string.comp_files_hint))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Head(stringResource(R.string.comp_files))
+            Hint(stringResource(R.string.comp_files_hint))
+        }
         var cantOpen by remember { mutableStateOf(false) }
         n.files.forEach { f ->
             Removable(f.name, onRemove = { vm.removeFile(key, f) }, detail = R.string.comp_file_remove_detail) {
@@ -142,7 +147,8 @@ private fun Removable(what: String, onRemove: () -> Unit, detail: Int = R.string
         )
         return
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // A checklist row or a file's Open sits beside Remove: 16 dp between the rings.
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FocusGap)) {
         Column(Modifier.weight(1f)) { content() }
         OutlinedButton(confirm::ask, Modifier.control().focusRequester(confirm.origin)) { Text(stringResource(R.string.comp_remove)) }
     }

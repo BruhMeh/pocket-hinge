@@ -2,6 +2,7 @@
 
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -101,7 +102,7 @@ fun SafetyCard(vm: HomeViewModel) {
         } else {
             ConfirmTrigger(confirm, stringResource(R.string.safe_put_back), enabled = s.changed.isNotEmpty())
         }
-        SwitchRow(s.wake, vm::setWake) {
+        SwitchRow(s.wake, vm::setWake, Modifier.padding(top = StackPad)) {
             Text(stringResource(R.string.safe_wake), style = MaterialTheme.typography.bodyLarge)
             Desc(s.lastWake?.let { stringResource(R.string.safe_last_wake, it) } ?: stringResource(R.string.safe_wake_desc))
         }
@@ -113,9 +114,9 @@ fun SafetyCard(vm: HomeViewModel) {
  * with its label.
  */
 @Composable
-fun SwitchRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: @Composable ColumnScope.() -> Unit) {
+fun SwitchRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, label: @Composable ColumnScope.() -> Unit) {
     Row(
-        Modifier
+        modifier
             .rowFocus()
             .fillMaxWidth()
             .heightIn(min = ControlHeight)

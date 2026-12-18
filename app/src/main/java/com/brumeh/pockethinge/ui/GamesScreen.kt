@@ -2,6 +2,7 @@
 
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.foundation.layout.padding
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -82,7 +83,8 @@ fun GamesScreen(vm: HomeViewModel) {
                 } else {
                     OutlinedButton(
                         onClick = { vm.checkOpen(e.pkg) { ends -> if (ends) confirm.ask() else vm.openGame(e.pkg) } },
-                        modifier = Modifier.control().focusRequester(confirm.origin),
+                        // Under the chips: 16 dp between the rings.
+                        modifier = Modifier.padding(top = StackPad).control().focusRequester(confirm.origin),
                     ) { Text(stringResource(R.string.games_open)) }
                     androidx.compose.runtime.LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } } }
                 }
