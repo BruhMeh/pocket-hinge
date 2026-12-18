@@ -1,0 +1,97 @@
+package com.brumeh.pockethinge.ui
+
+import android.app.Application
+import android.os.Build
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.brumeh.pockethinge.PocketHingeApp
+import com.brumeh.pockethinge.shell.BackendsStatus
+import com.brumeh.pockethinge.shell.RootStarter
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class HomeState(
+    /** This app is made for one device; anywhere else it says so. */
+    val isPocketDs: Boolean,
+    val model: String,
+    val backends: BackendsStatus = BackendsStatus(),
+    val loading: Boolean = true,
+    /** Where the "start Shizuku as root" script was saved, shown after the user taps save. */
+    val rootStarterPath: String? = null,
+)
+
+/** The AYANEO Pocket DS, by what its firmware reports (`ro.product.manufacturer` / `ro.product.model`). */
+fun isPocketDs(manufacturer: String, model: String): Boolean =
+    manufacturer.equals("AYANEO", ignoreCase = true) && model.trim().equals("Pocket DS", ignoreCase = true)
+
+class HomeViewModel(app: Application) : AndroidViewModel(app) {
+    private val deps = app as PocketHingeApp
+
+    private val _state = MutableStateFlow(HomeState(isPocketDs(Build.MANUFACTURER, Build.MODEL), Build.MODEL))
+    val state: StateFlow<HomeState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            // The screen refreshes on resume; this only follows later Shizuku changes (service
+            // started, permission granted), which arrive asynchronously.
+            deps.shell.shizuku.state.drop(1).collect { refreshAccess() }
+        }
+    }
+
+    /** [force]: the refresh button, which also asks GitHub for a new version right away and asks su again after a deny. */
+    fun refresh(force: Boolean = false) {
+        viewModelScope.launch { deps.updater.check(force) }
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true) }
+            val backends = deps.shell.refresh(askRoot = force)
+            _state.update { it.copy(backends = backends, loading = false) }
+        }
+    }
+
+    /** Access only, cheap enough to poll while the user flips switches in Settings or Shizuku. */
+    fun refreshAccess() {
+        viewModelScope.launch {
+            val backends = deps.shell.refresh()
+            _state.update { it.copy(backends = backends) }
+        }
+    }
+
+    val update = deps.updater.state
+
+    fun installUpdate() {
+        viewModelScope.launch { deps.updater.install() }
+    }
+
+    fun requestShizukuPermission() = deps.shell.shizuku.requestPermission()
+
+    val shizukuSetup = deps.shizukuInstaller.state
+
+    val shizukuAdbCommand: String? get() = deps.shizukuInstaller.adbCommand()
+
+    fun installShizuku() {
+        viewModelScope.launch {
+            deps.shizukuInstaller.installLatest()
+            refresh()
+        }
+    }
+
+    fun startShizukuWithRoot() {
+        viewModelScope.launch {
+            deps.shizukuInstaller.startWithRoot()
+            refresh()
+        }
+    }
+
+    /** Writes the "start Shizuku as root" script to Downloads for AYANEO's Root Script. */
+    fun saveRootStarter() {
+        val cmd = deps.shizukuInstaller.starterCommand() ?: return
+        val path = RootStarter.saveToDownloads(getApplication(), cmd)
+        _state.update { it.copy(rootStarterPath = path) }
+    }
+
+    fun openShizuku() = deps.shizukuInstaller.openShizuku()
+}
