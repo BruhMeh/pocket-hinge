@@ -96,8 +96,11 @@ class Games(private val context: Context, private val shell: ShellManager, priva
     }
 
     /** From the helper: [pkg] came to the front on [display]. */
+    /** An app the Games list keeps: listed and has a launcher entry. */
+    fun counts(pkg: String) = GameRules.listed(pkg, context.packageName) && context.packageManager.getLaunchIntentForPackage(pkg) != null
+
     fun onFront(pkg: String, display: Int) {
-        if (!GameRules.listed(pkg, context.packageName) || context.packageManager.getLaunchIntentForPackage(pkg) == null) return
+        if (!counts(pkg)) return
         val seen = runCatching { JSONObject(prefs.getString(SEEN, "{}")!!) }.getOrDefault(JSONObject())
         seen.put(pkg, System.currentTimeMillis())
         prefs.edit { putString(SEEN, seen.toString()) }
@@ -209,7 +212,9 @@ class HingeHelper : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        (application as PocketHingeApp).games.onFront(pkg, event.displayId)
+        val app = application as PocketHingeApp
+        app.games.onFront(pkg, event.displayId)
+        if (event.displayId == Placement.TOP && app.games.counts(pkg)) app.companion.onFront(pkg)
     }
 
     override fun onInterrupt() = Unit

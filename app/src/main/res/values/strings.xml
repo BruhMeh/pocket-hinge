@@ -437,4 +437,27 @@
     <string name="tp_fast">Fast</string>
     <string name="tp_needs_helper">Needs the Hinge helper (Accessibility): turn it on in Settings › Extras.</string>
     <string name="panel_needs_helper">AYANEO\'s launcher pages can cover the panel when they come to the front. With the Hinge helper on (Settings › Extras) the panel stays on top.</string>
+    <string name="comp_open">Guides and notes</string>
+    <string name="comp_open_n">Guides and notes (%1$d)</string>
+    <string name="comp_guides">Guides</string>
+    <string name="comp_links_where">Links to guides you choose. They open on the bottom screen, in the panel\'s Guide tab.</string>
+    <string name="comp_link_hint">Web address</string>
+    <string name="comp_link_add">Add link</string>
+    <string name="comp_link_bad">That isn\'t a web address.</string>
+    <string name="comp_add_gamefaqs">Add a GameFAQs search</string>
+    <string name="comp_notes">Notes</string>
+    <string name="comp_notes_hint">Anything you want to remember</string>
+    <string name="comp_checklist">Checklist</string>
+    <string name="comp_check_hint">New item</string>
+    <string name="comp_check_add">Add item</string>
+    <string name="comp_remove">Remove</string>
+    <string name="comp_remove_ask">Remove “%1$s”?</string>
+    <string name="comp_remove_detail">It is gone for good.</string>
+    <string name="comp_kept_here">Kept on this device only.</string>
+    <string name="comp_close">Close</string>
+    <string name="comp_emu_title">Games in emulators</string>
+    <string name="comp_apps_title">Apps</string>
+    <string name="comp_in">In %1$s</string>
+    <string name="comp_in_now">In %1$s · playing now</string>
+    <string name="comp_needs_shell">Games inside emulators show up here with Shizuku or root: Hinge reads ES-DE\'s and Cocoon\'s launch logs and RetroArch\'s history.</string>
 </resources>

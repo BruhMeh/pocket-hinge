@@ -37,10 +37,22 @@ fun GamesScreen(vm: HomeViewModel) {
     val frozen = remember { all.map { it.pkg } }
     val list = GameRules.keepOrder(frozen, all) { it.pkg }
     var tick by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++; vm.refreshGame() }
+    val emu by vm.emuGames.collectAsStateWithLifecycle()
+    val now by vm.currentGame.collectAsStateWithLifecycle()
     Page(R.string.nav_games, vm) {
         val helperOn = remember(tick) { vm.helperOn() }
         if (!helperOn) SectionCard(stringResource(R.string.helper_title)) { HelperRow(vm, onChanged = { tick++ }) }
+        if (emu.isNotEmpty()) Label(stringResource(R.string.comp_emu_title))
+        else if (remember(tick) { !vm.canFindGames() }) Desc(stringResource(R.string.comp_needs_shell))
+        emu.forEach { g ->
+            SectionCard(g.name) {
+                val emulator = remember(g.pkg) { vm.gameLabel(g.pkg) }
+                Desc(stringResource(if (now?.key == g.key) R.string.comp_in_now else R.string.comp_in, emulator))
+                CompanionBlock(vm, g.key, g.name)
+            }
+        }
+        if (emu.isNotEmpty()) Label(stringResource(R.string.comp_apps_title))
         if (list.isEmpty()) Desc(stringResource(R.string.games_empty))
         list.forEach { e ->
             val name = remember(e.pkg) { vm.gameLabel(e.pkg) }
@@ -73,6 +85,7 @@ fun GamesScreen(vm: HomeViewModel) {
                     ) { Text(stringResource(R.string.games_open)) }
                     androidx.compose.runtime.LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } } }
                 }
+                CompanionBlock(vm, com.brumeh.pockethinge.companion.Companion.APP + e.pkg, name)
             }
         }
     }

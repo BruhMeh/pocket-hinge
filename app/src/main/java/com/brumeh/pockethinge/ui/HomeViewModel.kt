@@ -243,6 +243,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun gameLabel(pkg: String) = deps.placement.label(pkg)
 
+    val emuGames = deps.companion.games
+    val currentGame = deps.companion.current
+    val companionEdits = deps.companion.edits
+    fun gameNotes(key: String) = deps.companion.notes(key)
+    fun saveNotes(key: String, n: com.brumeh.pockethinge.companion.GameNotes) = deps.companion.save(key, n)
+    fun refreshGame() { viewModelScope.launch { deps.companion.refresh() } }
+    fun canFindGames() = deps.shell.status.value.hasShell
+
     fun setOpensOn(pkg: String, rule: OpensOn?) = deps.games.setRule(pkg, rule)
 
     fun openGame(pkg: String) = fix { deps.games.open(pkg) }

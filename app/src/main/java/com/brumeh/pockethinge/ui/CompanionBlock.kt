@@ -1,0 +1,177 @@
+package com.brumeh.pockethinge.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.companion.Check
+import com.brumeh.pockethinge.companion.Companion
+import com.brumeh.pockethinge.companion.Link
+
+/** One game's guide links, notes and checklist, behind a button so the Games list stays short. */
+@Composable
+fun CompanionBlock(vm: HomeViewModel, key: String, name: String) {
+    val edits by vm.companionEdits.collectAsStateWithLifecycle()
+    val n = remember(key, edits) { vm.gameNotes(key) }
+    var open by rememberSaveable(key) { mutableStateOf(false) }
+    if (!open) {
+        OutlinedButton({ open = true }, Modifier.control()) {
+            Text(if (n.count == 0) stringResource(R.string.comp_open) else stringResource(R.string.comp_open_n, n.count))
+        }
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Head(stringResource(R.string.comp_guides))
+        Hint(stringResource(R.string.comp_links_where))
+        n.links.forEachIndexed { i, l ->
+            Removable(l.title, onRemove = { vm.saveNotes(key, n.copy(links = n.links.filterIndexed { j, _ -> j != i })) }) {
+                Column {
+                    Text(l.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Hint(l.url, oneLine = true)
+                }
+            }
+        }
+        var bad by remember { mutableStateOf(false) }
+        AddField(stringResource(R.string.comp_link_hint), stringResource(R.string.comp_link_add)) { typed ->
+            val url = Companion.linkUrl(typed)
+            bad = url == null
+            if (url != null) vm.saveNotes(key, n.copy(links = n.links + Link(url.substringAfter("://").trimEnd('/'), url)))
+            url != null
+        }
+        if (bad) WarnLine(stringResource(R.string.comp_link_bad))
+        val faqs = Companion.gameFaqsSearch(name)
+        if (n.links.none { it.url == faqs.url }) {
+            OutlinedButton({ vm.saveNotes(key, n.copy(links = n.links + faqs)) }, Modifier.control()) { Text(stringResource(R.string.comp_add_gamefaqs)) }
+        }
+
+        Head(stringResource(R.string.comp_notes))
+        var text by remember(key) { mutableStateOf(n.text) }
+        PadField(text, stringResource(R.string.comp_notes_hint), singleLine = false) {
+            text = it
+            vm.saveNotes(key, vm.gameNotes(key).copy(text = it))
+        }
+
+        Head(stringResource(R.string.comp_checklist))
+        n.checks.forEachIndexed { i, c ->
+            Removable(c.text, onRemove = { vm.saveNotes(key, n.copy(checks = n.checks.filterIndexed { j, _ -> j != i })) }) {
+                Row(
+                    Modifier.fillMaxWidth().rowFocus().toggleable(c.done, role = Role.Checkbox) { done ->
+                        vm.saveNotes(key, n.copy(checks = n.checks.mapIndexed { j, x -> if (j == i) x.copy(done = done) else x }))
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(c.done, onCheckedChange = null)
+                    Text(
+                        c.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textDecoration = if (c.done) TextDecoration.LineThrough else null,
+                        color = if (c.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+        AddField(stringResource(R.string.comp_check_hint), stringResource(R.string.comp_check_add)) { t ->
+            t.isNotBlank().also { if (it) vm.saveNotes(key, n.copy(checks = n.checks + Check(t.trim(), false))) }
+        }
+        Hint(stringResource(R.string.comp_kept_here))
+        OutlinedButton({ open = false }, Modifier.control()) { Text(stringResource(R.string.comp_close)) }
+    }
+}
+
+/** A row with Remove, which asks in place first: what the user wrote is gone for good. */
+@Composable
+private fun Removable(what: String, onRemove: () -> Unit, content: @Composable () -> Unit) {
+    val confirm = rememberConfirm()
+    if (confirm.open) {
+        ConfirmBlock(
+            confirm,
+            ask = stringResource(R.string.comp_remove_ask, what),
+            detail = stringResource(R.string.comp_remove_detail),
+            action = stringResource(R.string.comp_remove),
+            onConfirm = onRemove,
+            keep = stringResource(R.string.keep),
+        )
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) { content() }
+        OutlinedButton(confirm::ask, Modifier.control().focusRequester(confirm.origin)) { Text(stringResource(R.string.comp_remove)) }
+    }
+    LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } } }
+}
+
+/** A field and its Add button; [add] returns whether it took the text (then the field empties). */
+@Composable
+private fun AddField(hint: String, action: String, add: (String) -> Boolean) {
+    var text by remember { mutableStateOf("") }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) { PadField(text, hint, singleLine = true) { text = it } }
+        OutlinedButton({ if (add(text)) text = "" }, Modifier.control(), enabled = text.isNotBlank()) { Text(action) }
+    }
+}
+
+/** A text field the pad can leave: Up and Down move focus out, A asks for the keys again. */
+@Composable
+private fun PadField(value: String, hint: String, singleLine: Boolean, onChange: (String) -> Unit) {
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
+        placeholder = { Text(hint) },
+        modifier = Modifier.fillMaxWidth().focusRing(8).onPreviewKeyEvent { e ->
+            if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (e.key) {
+                Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
+                Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
+                Key.DirectionCenter -> { keyboard?.show(); true }
+                else -> false
+            }
+        },
+    )
+}
+
+@Composable
+private fun Head(text: String) = Text(text, style = MaterialTheme.typography.titleSmall)
+
+@Composable
+private fun Hint(text: String, oneLine: Boolean = false) = Text(
+    text,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    style = MaterialTheme.typography.bodySmall,
+    maxLines = if (oneLine) 1 else Int.MAX_VALUE,
+    overflow = TextOverflow.Ellipsis,
+)

@@ -420,4 +420,27 @@
     <string name="tp_fast">Rápida</string>
     <string name="tp_needs_helper">Precisa do ajudante do Hinge (Acessibilidade): ligue em Configurações › Extras.</string>
     <string name="panel_needs_helper">As páginas do launcher da AYANEO podem cobrir o painel quando vêm para a frente. Com o ajudante do Hinge ligado (Configurações › Extras), o painel fica por cima.</string>
+    <string name="comp_open">Guias e notas</string>
+    <string name="comp_open_n">Guias e notas (%1$d)</string>
+    <string name="comp_guides">Guias</string>
+    <string name="comp_links_where">Links para guias que você escolher. Abrem na tela de baixo, na aba Guia do painel.</string>
+    <string name="comp_link_hint">Endereço da web</string>
+    <string name="comp_link_add">Adicionar link</string>
+    <string name="comp_link_bad">Isso não é um endereço da web.</string>
+    <string name="comp_add_gamefaqs">Adicionar uma busca no GameFAQs</string>
+    <string name="comp_notes">Notas</string>
+    <string name="comp_notes_hint">O que você quiser lembrar</string>
+    <string name="comp_checklist">Lista de tarefas</string>
+    <string name="comp_check_hint">Novo item</string>
+    <string name="comp_check_add">Adicionar item</string>
+    <string name="comp_remove">Remover</string>
+    <string name="comp_remove_ask">Remover “%1$s”?</string>
+    <string name="comp_remove_detail">Não dá para recuperar.</string>
+    <string name="comp_kept_here">Fica só neste aparelho.</string>
+    <string name="comp_close">Fechar</string>
+    <string name="comp_emu_title">Jogos em emuladores</string>
+    <string name="comp_apps_title">Apps</string>
+    <string name="comp_in">No %1$s</string>
+    <string name="comp_in_now">No %1$s · jogando agora</string>
+    <string name="comp_needs_shell">Jogos dentro de emuladores aparecem aqui com Shizuku ou root: o Hinge lê os registros de abertura do ES-DE e do Cocoon e o histórico do RetroArch.</string>
 </resources>
