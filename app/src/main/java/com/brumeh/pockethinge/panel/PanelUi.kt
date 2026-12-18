@@ -143,7 +143,7 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
             WebPage(web, s.guide.notes.links, actions)
             return@Box
         }
-        if (guide && s.guide.editor in listOf(GuideEditor.NOTE, GuideEditor.ITEM, GuideEditor.LINK)) {
+        if (guide && s.guide.editor in listOf(GuideEditor.NOTE, GuideEditor.ITEM, GuideEditor.LINK, GuideEditor.RENAME)) {
             GuideEditorView(s, actions)
             return@Box
         }
@@ -160,7 +160,12 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
                 Sheet.NONE -> {
                     when {
                         perf -> Performance(s, actions)
-                        guide -> if (s.guide.editor == GuideEditor.ADD) GuideAdd(s, actions) else Guide(s, actions)
+                        guide -> when (s.guide.editor) {
+                            GuideEditor.ADD -> GuideAdd(s, actions)
+                            GuideEditor.FILE -> GuideFiles(s, actions)
+                            GuideEditor.EDIT -> GuideEdit(s, actions)
+                            else -> Guide(s, actions)
+                        }
                         else -> Tiles(s, actions)
                     }
                     Tabs(s, actions)
@@ -566,6 +571,7 @@ private fun Guide(s: PanelState, a: PanelActions) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(g.name, color = TouchHi, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             SheetButton(stringResource(R.string.guide_add), Modifier.width(120.dp), fill = true) { a.guideEditor(GuideEditor.ADD) }
+            if (g.notes.count > 0) SheetButton(stringResource(R.string.guide_edit), Modifier.width(104.dp)) { a.guideEditor(GuideEditor.EDIT) }
             SheetButton(stringResource(R.string.guide_other), Modifier.width(176.dp)) { a.guidePicking(true) }
         }
         val n = g.notes

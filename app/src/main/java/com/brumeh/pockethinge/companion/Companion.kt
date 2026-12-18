@@ -178,6 +178,49 @@ class Companion(private val context: Context, private val shell: ShellManager) {
         if (n.files.none { it.uri == uri.toString() }) save(key, n.copy(files = n.files + FileRef(name, uri.toString(), r.getType(uri) ?: "")))
     }
 
+    private val _guidesFolder = MutableStateFlow(prefs.getString(GUIDES, null))
+
+    /** The folder the panel's Add › File lists (a read grant on the tree), chosen once on the top screen. */
+    val guidesFolder: StateFlow<String?> = _guidesFolder.asStateFlow()
+
+    // shortcut: a folder picked before keeps its grant, so files games list from it stay readable; grants
+    // pile up one per folder change, release them when no game lists a file under that tree if it matters.
+    fun setGuidesFolder(tree: Uri) {
+        runCatching { context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        prefs.edit { putString(GUIDES, tree.toString()) }
+        _guidesFolder.value = tree.toString()
+    }
+
+    /** The guides folder's PDF, image and text files (top level only), by name, with their sizes. */
+    fun guideFiles(): List<Pair<FileRef, Long>> {
+        val tree = _guidesFolder.value?.let(Uri::parse) ?: return emptyList()
+        val children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
+        val cols = arrayOf(
+            android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
+            android.provider.DocumentsContract.Document.COLUMN_SIZE,
+        )
+        return runCatching {
+            context.contentResolver.query(children, cols, null, null, null)?.use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        val mime = c.getString(2).orEmpty()
+                        if (!listable(mime)) continue
+                        val uri = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0))
+                        add(FileRef(c.getString(1).orEmpty(), uri.toString(), mime) to c.getLong(3))
+                    }
+                }.sortedBy { it.first.name.lowercase() }
+            }
+        }.getOrNull().orEmpty()
+    }
+
+    /** A file from the guides folder added to [key] (readable through the folder's grant). */
+    fun addFolderFile(key: String, f: FileRef) {
+        val n = notes(key)
+        if (n.files.none { it.uri == f.uri }) save(key, n.copy(files = n.files + f))
+    }
+
     /** Takes [f] off [key]; the read permission goes too when no other game lists the file. */
     fun removeFile(key: String, f: FileRef) {
         val n = notes(key)
@@ -242,6 +285,13 @@ class Companion(private val context: Context, private val shell: ShellManager) {
         private const val GAMES = "games"
         private const val NOTES = "n."
         private const val GRANT = "grant."
+        private const val GUIDES = "guides_folder"
+
+        /** The guides folder lists what the panel can draw: PDF, image and text. */
+        fun listable(mime: String) = FileKind.of(mime) != FileKind.OTHER
+
+        /** "primary:Download/Guides" → "Download/Guides": the folder as the user picked it. */
+        fun folderLabel(treeDocId: String) = treeDocId.substringAfter(':').ifEmpty { treeDocId }
 
         /** A search on GameFAQs for [name]: a link the user keeps, nothing fetched or stored by us. */
         fun gameFaqsSearch(name: String) = Link(

@@ -59,4 +59,32 @@ class PanelEditTest {
         assertEquals(Key.Text(","), PanelEdit.slash(Key.Text(","), address = false))
         assertEquals(Key.Text("."), PanelEdit.slash(Key.Text("."), address = true))
     }
+
+    private val notes = com.brumeh.pockethinge.companion.GameNotes(
+        links = listOf(com.brumeh.pockethinge.companion.Link("GameFAQs", "https://g")),
+        checks = listOf(Check("a", false), Check("b", true), Check("a", false)),
+    )
+
+    @Test fun removeAndRenameFindTheRowEvenIfTheListMoved() {
+        val t = com.brumeh.pockethinge.panel.GuideTarget(com.brumeh.pockethinge.panel.GuideTarget.Part.CHECK, 2, "a")
+        assertEquals(listOf("a", "b"), PanelEdit.remove(notes, t).checks.map { it.text })
+        // The top screen took the first row away meanwhile: the shown text is found where it is now.
+        val moved = notes.copy(checks = notes.checks.drop(1))
+        assertEquals(listOf("b"), PanelEdit.remove(moved, t).checks.map { it.text })
+        val gone = com.brumeh.pockethinge.panel.GuideTarget(com.brumeh.pockethinge.panel.GuideTarget.Part.CHECK, 0, "zzz")
+        assertEquals(notes, PanelEdit.remove(notes, gone))
+        val link = com.brumeh.pockethinge.panel.GuideTarget(com.brumeh.pockethinge.panel.GuideTarget.Part.LINK, 0, "GameFAQs")
+        assertEquals("Walkthrough", PanelEdit.rename(notes, link, " Walkthrough ").links[0].title)
+        assertEquals("https://g", PanelEdit.rename(notes, link, "Walkthrough").links[0].url)
+        assertEquals(notes, PanelEdit.rename(notes, link, "  "))
+    }
+
+    @Test fun guidesFolderListsWhatThePanelDraws() {
+        assertEquals(true, com.brumeh.pockethinge.companion.Companion.listable("application/pdf"))
+        assertEquals(true, com.brumeh.pockethinge.companion.Companion.listable("image/png"))
+        assertEquals(true, com.brumeh.pockethinge.companion.Companion.listable("text/plain"))
+        assertEquals(false, com.brumeh.pockethinge.companion.Companion.listable("application/zip"))
+        assertEquals(false, com.brumeh.pockethinge.companion.Companion.listable("vnd.android.document/directory"))
+        assertEquals("Download/Guides", com.brumeh.pockethinge.companion.Companion.folderLabel("primary:Download/Guides"))
+    }
 }

@@ -23,6 +23,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -85,7 +93,9 @@ internal fun GuideAdd(s: PanelState, a: PanelActions) {
             AddTile(Icons.Rounded.Checklist, stringResource(R.string.guide_add_item), stringResource(R.string.guide_add_item_line), Modifier.weight(1f)) {
                 a.guideEditor(GuideEditor.ITEM)
             }
-            Spacer(Modifier.weight(1f))
+            AddTile(Icons.Rounded.Folder, stringResource(R.string.guide_add_file), stringResource(R.string.guide_add_file_line), Modifier.weight(1f)) {
+                a.guideEditor(GuideEditor.FILE)
+            }
         }
     }
 }
@@ -115,6 +125,9 @@ internal fun GuideEditorView(s: PanelState, a: PanelActions) {
     val g = s.guide
     val note = g.editor == GuideEditor.NOTE
     val link = g.editor == GuideEditor.LINK
+    val rename = g.editor == GuideEditor.RENAME
+    // Done in the rename editor saves and goes back to Edit; elsewhere it closes the editor.
+    val done = if (rename) a::guideRenameDone else ({ a.guideEditor(GuideEditor.NONE) })
     Column(Modifier.fillMaxSize().padding(start = Side, end = Side, top = 52.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -122,6 +135,7 @@ internal fun GuideEditorView(s: PanelState, a: PanelActions) {
                     when {
                         note -> R.string.guide_note_title
                         link -> R.string.guide_link_title
+                        rename -> R.string.guide_rename_title
                         else -> R.string.guide_item_title
                     },
                     g.name,
@@ -129,7 +143,7 @@ internal fun GuideEditorView(s: PanelState, a: PanelActions) {
                 color = TouchHi, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            SheetButton(stringResource(if (link) R.string.cancel else R.string.panel_done), Modifier.width(160.dp)) { a.guideEditor(GuideEditor.NONE) }
+            SheetButton(stringResource(if (link) R.string.cancel else R.string.panel_done), Modifier.width(160.dp)) { if (link) a.guideEditor(GuideEditor.NONE) else done() }
         }
         val address = link && PanelEdit.isAddress(g.draft)
         if (link) {
@@ -140,6 +154,8 @@ internal fun GuideEditorView(s: PanelState, a: PanelActions) {
                 // Off (grey, no action) until the text is a web address: no error after the tap.
                 SheetButton(stringResource(R.string.guide_add_address), Modifier.weight(1f), if (address) TouchHi else Edge) { if (address) a.guideAddAddress() }
             }
+        } else if (rename) {
+            Field(g.draft, Modifier.fillMaxWidth().height(56.dp))
         } else if (note) {
             Text(stringResource(R.string.guide_note_saved), color = TouchLo, fontSize = 14.sp)
             Field(g.draft, Modifier.fillMaxWidth().height(100.dp))
@@ -161,7 +177,7 @@ internal fun GuideEditorView(s: PanelState, a: PanelActions) {
             }
         }
         Spacer(Modifier.weight(1f))
-        PanelKeys(g.draft, address = address, onText = a::guideDraft, onEnter = a::guideEnter, onDone = { a.guideEditor(GuideEditor.NONE) })
+        PanelKeys(g.draft, address = address, onText = a::guideDraft, onEnter = a::guideEnter, onDone = done)
     }
 }
 
@@ -254,4 +270,108 @@ private fun KeyButton(key: Key, keys: PanelEdit.KeyState, modifier: Modifier, on
             .clickable(interactionSource = source, indication = null, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { Text(label, color = colorResource(R.color.kbd_text), fontSize = if (key is Key.Text) 22.sp else 16.sp) }
+}
+
+/** Add › File: the guides folder's PDF, image and text files; a tap adds one. Choosing the folder opens the picker on top. */
+@Composable
+internal fun GuideFiles(s: PanelState, a: PanelActions) {
+    val g = s.guide
+    Column(
+        Modifier.fillMaxSize().padding(start = Side, end = Side, top = 52.dp, bottom = 96.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.guide_file_title, g.name), color = TouchHi, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            SheetButton(stringResource(R.string.panel_done), Modifier.width(160.dp)) { a.guideEditor(GuideEditor.NONE) }
+        }
+        if (g.folder == null) {
+            Text(stringResource(R.string.guide_folder_none), color = TouchHi, fontSize = 16.sp)
+            Row { SheetButton(stringResource(R.string.guide_folder_choose), Modifier.width(260.dp), fill = true, onClick = a::guideFolderPick) }
+            return@Column
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.guide_folder_in, g.folder), color = TouchLo, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            SheetButton(stringResource(R.string.guide_folder_change), Modifier.width(220.dp), onClick = a::guideFolderPick)
+        }
+        if (g.folderFiles.isEmpty()) Text(stringResource(R.string.guide_folder_empty), color = TouchLo, fontSize = 16.sp)
+        val context = LocalContext.current
+        g.folderFiles.forEach { (f, size) ->
+            val added = g.notes.files.any { it.uri == f.uri }
+            val kind = when (f.kind) {
+                com.brumeh.pockethinge.companion.FileKind.PDF -> R.string.guide_kind_pdf
+                com.brumeh.pockethinge.companion.FileKind.IMAGE -> R.string.guide_kind_image
+                else -> R.string.guide_kind_text
+            }
+            Row(
+                Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(16.dp)).background(Tile).border(1.dp, Edge, RoundedCornerShape(16.dp))
+                    .clickable(enabled = !added) { a.guideAddFile(f) }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    when (f.kind) {
+                        com.brumeh.pockethinge.companion.FileKind.PDF -> Icons.Rounded.PictureAsPdf
+                        com.brumeh.pockethinge.companion.FileKind.IMAGE -> Icons.Rounded.Image
+                        else -> Icons.Rounded.Description
+                    },
+                    null, tint = TouchHi, modifier = Modifier.size(24.dp),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(f.name, color = TouchHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${stringResource(kind)} · ${android.text.format.Formatter.formatShortFileSize(context, size)}", color = TouchLo, fontSize = 14.sp)
+                }
+                Icon(if (added) Icons.Rounded.Check else Icons.Rounded.Add, null, tint = if (added) Mark else TouchLo, modifier = Modifier.size(20.dp))
+                Text(stringResource(if (added) R.string.guide_file_added else R.string.guide_file_add), color = if (added) Mark else TouchLo, fontSize = 16.sp)
+            }
+        }
+    }
+}
+
+/**
+ * Edit: every guide, file and checklist item with Remove; a tap on its text changes it with the
+ * panel's keys. Remove asks in place, the question naming the item, Keep first.
+ */
+@Composable
+internal fun GuideEdit(s: PanelState, a: PanelActions) {
+    val g = s.guide
+    val n = g.notes
+    Column(
+        Modifier.fillMaxSize().padding(start = Side, end = Side, top = 52.dp, bottom = 96.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.guide_editing, g.name), color = TouchHi, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            SheetButton(stringResource(R.string.panel_done), Modifier.width(160.dp), fill = true) { a.guideEditor(GuideEditor.NONE) }
+        }
+        Text(stringResource(R.string.guide_edit_line), color = TouchLo, fontSize = 14.sp)
+        val rows = n.links.mapIndexed { i, l -> GuideTarget(GuideTarget.Part.LINK, i, l.title) to Icons.AutoMirrored.Rounded.OpenInNew } +
+            n.files.mapIndexed { i, f -> GuideTarget(GuideTarget.Part.FILE, i, f.name) to Icons.Rounded.Description } +
+            n.checks.mapIndexed { i, c -> GuideTarget(GuideTarget.Part.CHECK, i, c.text) to (if (c.done) Icons.Rounded.CheckBox else Icons.Rounded.CheckBoxOutlineBlank) }
+        rows.forEach { (t, icon) ->
+            if (g.confirm == t) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tile).border(1.dp, Edge, RoundedCornerShape(16.dp)).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.guide_remove_ask, t.text), color = TouchHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.guide_remove_gone), color = TouchLo, fontSize = 14.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SheetButton(stringResource(R.string.keep), Modifier.weight(1f)) { a.guideAsk(null) }
+                        SheetButton(stringResource(R.string.guide_remove), Modifier.weight(1f), Red) { a.guideRemove(t) }
+                    }
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f)) { GuideRow(t.text, icon) { a.guideRename(t) } }
+                    SheetButton(stringResource(R.string.guide_remove), Modifier.width(120.dp).height(56.dp)) { a.guideAsk(t) }
+                }
+            }
+        }
+    }
 }
