@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DesktopAccessDisabled
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.Speed
@@ -296,7 +297,8 @@ private fun Tiles(s: PanelState, a: PanelActions) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TileView(Icons.Rounded.Monitor, stringResource(R.string.tile_screens), null) { a.sheet(Sheet.SCREENS) }
-            TileView(Icons.Rounded.DesktopAccessDisabled, stringResource(R.string.tile_bottom_off), null) { a.sheet(Sheet.CONFIRM_OFF) }
+            // Needs the Hinge helper: dimmed and inert without it (Input › Touchpad says why).
+            TileView(Icons.Rounded.Mouse, stringResource(R.string.tile_touchpad), null, enabled = a.padAvailable(), onClick = a::touchpad)
             TileView(Icons.Rounded.MoreHoriz, stringResource(R.string.tile_more), null) { a.sheet(Sheet.MORE) }
         }
     }
@@ -423,7 +425,8 @@ private fun PerfRow(label: String, values: List<String>, selected: String?, name
 private fun SheetView(s: PanelState, a: PanelActions) {
     Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(285.dp).background(Bg)
+            // Screens holds two sliders and Bottom off: taller than the others.
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(if (s.sheet == Sheet.SCREENS) 380.dp else 285.dp).background(Bg)
                 .padding(start = Side, end = Side, bottom = 16.dp, top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -432,6 +435,8 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                     SheetSlider(stringResource(R.string.scr_top), s.topPct, true) { a.bright(true, it) }
                     SheetSlider(stringResource(R.string.scr_bottom), s.bottomPct, s.root) { a.bright(false, it) }
                     if (!s.root) Text(stringResource(R.string.need_root), color = Amber, fontSize = 14.sp)
+                    // Bottom off lives here since the touchpad took its tile.
+                    Row { TileView(Icons.Rounded.DesktopAccessDisabled, stringResource(R.string.tile_bottom_off), null) { a.sheet(Sheet.CONFIRM_OFF) } }
                 }
                 Sheet.MORE -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

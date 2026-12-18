@@ -170,6 +170,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         registry.currentState = Lifecycle.State.CREATED
         lifecycleScope.launch { loop() }
         lifecycleScope.launch { HingeIme.showing.collect { evaluateSoon() } }
+        lifecycleScope.launch { app.touchpad.active.collect { evaluateSoon() } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -225,7 +226,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 snap = snap,
                 hiddenFor = hiddenFor,
                 screenOff = app.screenOff.state.value.mode != ScreenOffMode.NONE,
-                keysShowing = HingeIme.showing.value,
+                // The keys or the touchpad take the panel's place while they are on.
+                keysShowing = HingeIme.showing.value || app.touchpad.active.value,
             )
             if (show) {
                 if (window == null) addWindow()
@@ -425,6 +427,13 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             screenshotWith(s)
         }
 
+        override fun touchpad() {
+            _state.update { it.copy(sheet = Sheet.NONE) }
+            app.touchpad.start()
+        }
+
+        override fun padAvailable() = com.brumeh.pockethinge.apps.HingeHelper.instance != null
+
         override fun hide() {
             hiddenFor = topApp
             removeWindow()
@@ -512,6 +521,9 @@ interface PanelActions {
     fun installed(pkg: String): Boolean
     fun hide()
     fun tab(t: PanelTab)
+    fun touchpad()
+    /** The Hinge helper runs, so the touchpad can start. */
+    fun padAvailable(): Boolean
     fun nuts(key: String, value: String)
     fun openUrl(url: String)
     fun shotOnce(s: com.brumeh.pockethinge.screens.ShotSettings)

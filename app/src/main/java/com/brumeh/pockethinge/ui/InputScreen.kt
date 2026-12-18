@@ -27,6 +27,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import com.brumeh.pockethinge.keyboard.KbLang
+import com.brumeh.pockethinge.input.PadSpeed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +42,7 @@ fun InputScreen(vm: HomeViewModel) {
     Page(R.string.nav_input, vm) {
         ControllerCard(vm, note = true)
         KeyboardCard(vm)
+        TouchpadCard(vm)
     }
 }
 
@@ -170,3 +172,34 @@ fun ControllerCard(vm: HomeViewModel, note: Boolean) {
 @Composable
 private fun Desc(text: String) =
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+
+/**
+ * The touchpad: what it does, Start (the bottom screen becomes the pad until Done there), and its
+ * speed. It runs in the Hinge helper: without it, the reason and where to turn it on.
+ */
+@Composable
+private fun TouchpadCard(vm: HomeViewModel) {
+    val active by vm.touchpadActive.collectAsStateWithLifecycle()
+    val speed by vm.touchpadSpeed.collectAsStateWithLifecycle()
+    val helper = vm.helperRunning()
+    SectionCard(stringResource(R.string.tp_title)) {
+        Desc(stringResource(R.string.tp_desc))
+        if (!helper) WarnLine(stringResource(R.string.tp_needs_helper))
+        if (active) {
+            StatusLine(true, stringResource(R.string.tp_on))
+            OutlinedButton(onClick = vm::stopTouchpad, modifier = Modifier.control()) { Text(stringResource(R.string.tp_stop)) }
+        } else {
+            Button(onClick = vm::startTouchpad, enabled = helper, modifier = Modifier.control()) { Text(stringResource(R.string.tp_start)) }
+        }
+        Label(stringResource(R.string.tp_speed))
+        ChoiceChips(
+            listOf(
+                PadSpeed.SLOW to stringResource(R.string.tp_slow),
+                PadSpeed.NORMAL to stringResource(R.string.tp_normal),
+                PadSpeed.FAST to stringResource(R.string.tp_fast),
+            ),
+            selected = speed,
+            onSelect = vm::setTouchpadSpeed,
+        )
+    }
+}

@@ -228,10 +228,10 @@
     <string name="helper_on_line">O ajudante do Hinge está ligado.</string>
     <string name="helper_turn_on">Ligar…</string>
     <string name="helper_disclosure_title">O que o ajudante do Hinge lê</string>
-    <string name="helper_disclosure">Ele vê qual app vem para a frente em cada tela, e nada mais: nenhum texto, nenhum toque, nenhum conteúdo da tela. Nada sai do aparelho. É um serviço de acessibilidade: você pode desligá-lo quando quiser nas configurações de Acessibilidade do Android, ou com Voltar tudo em Configurações.</string>
+    <string name="helper_disclosure">Ele vê qual app vem para a frente em cada tela; com o touchpad ligado, toca e rola na tela de cima onde você aponta. Nada mais: nenhum texto, nenhum conteúdo da tela. Nada sai do aparelho. É um serviço de acessibilidade: você pode desligá-lo quando quiser nas configurações de Acessibilidade do Android, ou com Voltar tudo em Configurações.</string>
     <string name="helper_agree">Concordar e ligar</string>
     <string name="helper_not_now">Agora não</string>
-    <string name="helper_service_desc">Informa ao Pocket Hinge qual app vem para a frente em cada tela, para cada app abrir na tela que você escolheu. Não lê texto nem conteúdo da tela, e nada sai do aparelho.</string>
+    <string name="helper_service_desc">Diz ao Pocket Hinge qual app vem para a frente em cada tela, para cada app abrir na tela escolhida; com o touchpad ligado, toca e rola na tela de cima onde você aponta. Não lê texto nem conteúdo da tela, e nada sai do aparelho.</string>
     <string name="overlay_title">Mostrar sobre outros apps</string>
     <string name="overlay_unlocks">Testes de toque na tela de baixo, e o bloqueio do toque sem root.</string>
     <string name="overlay_on_line">Permitido.</string>
@@ -387,4 +387,16 @@
     <string name="panel_dim">Escurecer a tela de baixo enquanto quieto</string>
     <string name="panel_dim_desc">Metade do seu brilho de baixo enquanto o painel está quieto; volta ao normal no primeiro toque.</string>
     <string name="need_root_backlight">Precisa de root: a luz de fundo de baixo só muda com root.</string>
+    <string name="tile_touchpad">Touchpad</string>
+    <string name="pad_hint">Um dedo move o ponteiro na tela de cima · toque para clicar · dois dedos rolam</string>
+    <string name="tp_title">Touchpad</string>
+    <string name="tp_desc">A tela de baixo move um ponteiro na de cima: um dedo move, um toque clica, dois dedos rolam. O jogo continua com o controle. Pronto, na tela de baixo, encerra.</string>
+    <string name="tp_start">Iniciar touchpad</string>
+    <string name="tp_stop">Parar touchpad</string>
+    <string name="tp_on">Ligado: a tela de baixo é o touchpad</string>
+    <string name="tp_speed">Velocidade</string>
+    <string name="tp_slow">Lenta</string>
+    <string name="tp_normal">Normal</string>
+    <string name="tp_fast">Rápida</string>
+    <string name="tp_needs_helper">Precisa do ajudante do Hinge (Acessibilidade): ligue em Configurações › Extras.</string>
 </resources>
