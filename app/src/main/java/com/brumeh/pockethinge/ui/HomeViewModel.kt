@@ -5,6 +5,8 @@ import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.brumeh.pockethinge.PocketHingeApp
+import com.brumeh.pockethinge.apps.Placement
+import com.brumeh.pockethinge.apps.Screens
 import com.brumeh.pockethinge.input.PadScreen
 import com.brumeh.pockethinge.nuts.NutsState
 import android.os.SystemClock
@@ -29,6 +31,13 @@ data class HomeState(
     val controllerWritable: Boolean = false,
     /** The last controller change did not take. */
     val controllerFailed: Boolean = false,
+    /** What each screen shows; null until read or without shell. */
+    val screens: Screens? = null,
+    /** App names for [screens], by package. */
+    val labels: Map<String, String> = emptyMap(),
+    val placing: Boolean = false,
+    /** The last swap or close did not take. */
+    val placeFailed: Boolean = false,
 )
 
 /** The AYANEO Pocket DS, by what its firmware reports (`ro.product.manufacturer` / `ro.product.model`). */
@@ -58,6 +67,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(backends = backends, loading = false, controllerWritable = deps.controller.canWrite) }
             deps.controller.refresh()
             deps.safety.refresh()
+            readScreens()
         }
     }
 
@@ -74,6 +84,30 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val controller = deps.controller.state
 
     val safety = deps.safety.state
+
+    private suspend fun readScreens() {
+        val s = deps.placement.screens()
+        val labels = listOfNotNull(s?.top, s?.bottom).associate { it.pkg to deps.placement.label(it.pkg) }
+        _state.update { it.copy(screens = s, labels = labels) }
+    }
+
+    /** Swap screens as [Placement.swap] plans it (the UI confirms first when an app has to reopen). */
+    fun swap() = place { s -> deps.placement.swap(Placement.swap(s)) }
+
+    fun closeBottom() = place { s -> s.bottom?.let { deps.placement.close(it) } ?: true }
+
+    private fun place(action: suspend (Screens) -> Boolean) {
+        val s = _state.value.screens ?: return
+        if (_state.value.placing) return
+        viewModelScope.launch {
+            _state.update { it.copy(placing = true, placeFailed = false) }
+            val ok = action(s)
+            // The window manager settles the tasks a moment after the commands return.
+            kotlinx.coroutines.delay(800)
+            readScreens()
+            _state.update { it.copy(placing = false, placeFailed = !ok) }
+        }
+    }
 
     fun putEverythingBack() {
         viewModelScope.launch { deps.safety.putEverythingBack() }

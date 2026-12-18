@@ -1,0 +1,81 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
+package com.brumeh.pockethinge.ui
+
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.apps.Placement
+import com.brumeh.pockethinge.apps.ScreenTask
+
+/**
+ * Home's first card: what each screen shows, Swap screens and Close bottom app. An app that breaks
+ * when moved is closed and opened again on the other screen, after a confirm in place.
+ */
+@Composable
+fun BothScreensCard(vm: HomeViewModel) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val screens = s.screens
+    val shell = s.backends.hasShell
+    val confirm = rememberConfirm()
+    val closeFocused = remember { booleanArrayOf(false) }
+    val plan = screens?.let { Placement.swap(it) }
+    val canSwap = shell && plan?.empty == false
+    // Swap is the page's first control, so the page starts on it while it can take focus.
+    val pageStart = LocalPageStart.current
+    DisposableEffect(canSwap) {
+        if (canSwap) pageStart.value = confirm.origin
+        onDispose { if (pageStart.value === confirm.origin) pageStart.value = null }
+    }
+    fun name(t: ScreenTask?) = t?.let { s.labels[it.pkg] ?: it.pkg }
+    SectionCard(stringResource(R.string.home_both)) {
+        if (s.backends.checked && !shell) WarnLine(stringResource(R.string.need_shell))
+        val home = stringResource(R.string.home_screen)
+        Text(stringResource(R.string.home_top, name(screens?.top) ?: home), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.home_bottom, name(screens?.bottom) ?: home), style = MaterialTheme.typography.bodyLarge)
+        if (shell && screens != null && plan?.empty == true) Desc(stringResource(R.string.swap_nothing))
+        if (s.placeFailed) WarnLine(stringResource(R.string.place_failed))
+        if (confirm.open && plan != null) {
+            ConfirmBlock(
+                confirm,
+                ask = stringResource(R.string.swap_reopen_ask, plan.reopens.joinToString(", ") { name(it.first).orEmpty() }),
+                detail = stringResource(R.string.swap_reopen_detail),
+                action = stringResource(R.string.swap_reopen_do),
+                onConfirm = vm::swap,
+            )
+            return@SectionCard
+        }
+        ButtonGroup {
+            Button(
+                onClick = { if (plan?.reopens?.isNotEmpty() == true) confirm.ask() else vm.swap() },
+                enabled = canSwap,
+                modifier = Modifier.control().weight(1f).focusRequester(confirm.origin),
+            ) { Text(stringResource(R.string.act_swap)) }
+            val canClose = shell && screens?.bottom != null
+            OutlinedButton(
+                onClick = vm::closeBottom,
+                enabled = canClose,
+                modifier = Modifier.control().weight(1f).onFocusChanged { closeFocused[0] = it.isFocused },
+            ) { Text(stringResource(R.string.act_close_bottom)) }
+            // Closed: the button goes disabled under the focus, which Compose would drop to the top bar.
+            LaunchedEffect(canClose) { if (!canClose && closeFocused[0]) runCatching { confirm.origin.requestFocus() } }
+        }
+        LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } } }
+    }
+}
+
+@Composable
+private fun Desc(text: String) =
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)

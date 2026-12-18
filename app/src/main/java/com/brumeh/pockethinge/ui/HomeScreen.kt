@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Home: the device and its access first; each feature adds its card here as it lands. */
@@ -82,6 +84,7 @@ fun HomeScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     val update by vm.update.collectAsStateWithLifecycle()
     Page(R.string.nav_home, vm) {
         CrashCard(vm)
+        BothScreensCard(vm)
         DeviceHero(state)
         ControllerCard(vm, note = false)
         NutsCard(vm)
@@ -126,16 +129,26 @@ internal fun Page(title: Int, vm: HomeViewModel, content: @Composable () -> Unit
     val scope = rememberCoroutineScope()
     val entered = remember { booleanArrayOf(false) }
     val margin = with(LocalDensity.current) { FOCUS_MARGIN.toPx() }
+    suspend fun startAtTop() {
+        withFrameNanos { }
+        val pane = scroll.pane?.takeIf { p -> p.isAttached } ?: return
+        val r = scroll.focused?.takeIf { f -> f.isAttached }?.let { f -> pane.localBoundingBoxOf(f, clipBounds = false) }
+        if (r == null || fitsAtTop(r.bottom + scroll.state.value, pane.size.height.toFloat(), margin)) scroll.state.animateScrollTo(0)
+    }
+    // A card that reads its data late (Home's screens) names a new page start, and the activity moves
+    // focus there: start at the top again once it has.
+    val pageStart = LocalPageStart.current.value
+    LaunchedEffect(pageStart) {
+        if (pageStart != null && entered[0]) {
+            delay(300)
+            startAtTop()
+        }
+    }
     Scaffold(
         modifier = Modifier.dpadScrollKeys(scroll).onFocusChanged {
             if (it.hasFocus && !entered[0]) {
                 entered[0] = true
-                scope.launch {
-                    withFrameNanos { }
-                    val pane = scroll.pane?.takeIf { p -> p.isAttached } ?: return@launch
-                    val r = scroll.focused?.takeIf { f -> f.isAttached }?.let { f -> pane.localBoundingBoxOf(f, clipBounds = false) }
-                    if (r == null || fitsAtTop(r.bottom + scroll.state.value, pane.size.height.toFloat(), margin)) scroll.state.animateScrollTo(0)
-                }
+                scope.launch { startAtTop() }
             }
         },
         topBar = {

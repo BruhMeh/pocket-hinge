@@ -158,4 +158,16 @@
     <string name="crash_body">To keep your screens usable, it put back what it had changed: %1$s.</string>
     <string name="crash_apply">Apply my settings again</string>
     <string name="crash_keep">Keep as it is</string>
+    <!-- Both screens -->
+    <string name="home_both">Both screens</string>
+    <string name="home_top">Top: %1$s</string>
+    <string name="home_bottom">Bottom: %1$s</string>
+    <string name="home_screen">home screen</string>
+    <string name="act_swap">Swap screens</string>
+    <string name="act_close_bottom">Close bottom app</string>
+    <string name="swap_nothing">Nothing to swap: both screens show the home screen.</string>
+    <string name="swap_reopen_ask">Reopen %1$s on the other screen?</string>
+    <string name="swap_reopen_detail">It can\'t move while it runs: it would keep this screen\'s size or lose its second screen. It closes and opens again on the other screen, so save your game first.</string>
+    <string name="swap_reopen_do">Close and reopen</string>
+    <string name="place_failed">That didn\'t work. Check System access and try again.</string>
 </resources>

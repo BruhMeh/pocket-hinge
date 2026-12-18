@@ -146,4 +146,15 @@
     <string name="crash_body">Para que tus pantallas sigan usables, restauró lo que había cambiado: %1$s.</string>
     <string name="crash_apply">Aplicar mis ajustes de nuevo</string>
     <string name="crash_keep">Dejarlo así</string>
+    <string name="home_both">Las dos pantallas</string>
+    <string name="home_top">Arriba: %1$s</string>
+    <string name="home_bottom">Abajo: %1$s</string>
+    <string name="home_screen">pantalla de inicio</string>
+    <string name="act_swap">Cambiar las pantallas</string>
+    <string name="act_close_bottom">Cerrar la app de abajo</string>
+    <string name="swap_nothing">Nada que cambiar: las dos pantallas muestran la pantalla de inicio.</string>
+    <string name="swap_reopen_ask">¿Reabrir %1$s en la otra pantalla?</string>
+    <string name="swap_reopen_detail">No puede moverse mientras está abierta: se quedaría con el tamaño de esta pantalla o perdería su segunda pantalla. Se cierra y se abre de nuevo en la otra pantalla, así que guarda la partida antes.</string>
+    <string name="swap_reopen_do">Cerrar y reabrir</string>
+    <string name="place_failed">No funcionó. Revisa el Acceso al sistema y vuelve a intentarlo.</string>
 </resources>

@@ -51,6 +51,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.withFrameNanos
 
 /** Every control is at least this tall: buttons, chips, rows, rail items. */
 val ControlHeight = 48.dp
@@ -195,7 +198,8 @@ class Confirm {
     val origin = FocusRequester()
     fun ask() { open = true }
     fun cancel() { open = false; refocus = true }
-    fun confirm(action: () -> Unit) { open = false; action() }
+    /** Focus goes back to the button that asked too: the block's own buttons are gone. */
+    fun confirm(action: () -> Unit) { open = false; refocus = true; action() }
 }
 
 @Composable
@@ -209,13 +213,15 @@ fun ConfirmTrigger(c: Confirm, text: String, enabled: Boolean, modifier: Modifie
 }
 
 /** The question (amber), what is lost (at most 3 lines), then Cancel, focused, and the action in the error colour. B cancels. */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConfirm: () -> Unit) {
     BackHandler { c.cancel() }
     val cancel = remember { FocusRequester() }
+    // The whole block in view, question included: focusing Cancel only brought the buttons in.
+    val block = remember { BringIntoViewRequester() }
     val error = MaterialTheme.colorScheme.error
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(block), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(ask, style = MaterialTheme.typography.titleSmall, color = WarnColor)
         // In full: a narrow column (Debloat's 260 dp side on the DS) cut it after three lines.
         Text(detail, style = MaterialTheme.typography.bodyMedium)
@@ -229,5 +235,9 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
             ) { Text(action) }
         }
     }
-    LaunchedEffect(Unit) { runCatching { cancel.requestFocus() } }
+    LaunchedEffect(Unit) {
+        runCatching { cancel.requestFocus() }
+        withFrameNanos { }
+        block.bringIntoView()
+    }
 }

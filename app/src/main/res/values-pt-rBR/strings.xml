@@ -146,4 +146,15 @@
     <string name="crash_body">Para manter as telas usáveis, ele voltou o que tinha mudado: %1$s.</string>
     <string name="crash_apply">Aplicar meus ajustes de novo</string>
     <string name="crash_keep">Deixar assim</string>
+    <string name="home_both">As duas telas</string>
+    <string name="home_top">Em cima: %1$s</string>
+    <string name="home_bottom">Embaixo: %1$s</string>
+    <string name="home_screen">tela inicial</string>
+    <string name="act_swap">Trocar as telas</string>
+    <string name="act_close_bottom">Fechar o app de baixo</string>
+    <string name="swap_nothing">Nada para trocar: as duas telas mostram a tela inicial.</string>
+    <string name="swap_reopen_ask">Reabrir %1$s na outra tela?</string>
+    <string name="swap_reopen_detail">Ele não pode mudar de tela aberto: ficaria com o tamanho desta tela ou perderia a segunda tela. Ele fecha e abre de novo na outra tela, então salve o jogo antes.</string>
+    <string name="swap_reopen_do">Fechar e reabrir</string>
+    <string name="place_failed">Não deu certo. Confira o Acesso ao sistema e tente de novo.</string>
 </resources>

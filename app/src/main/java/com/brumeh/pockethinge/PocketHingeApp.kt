@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import com.brumeh.pockethinge.safety.Safety
+import com.brumeh.pockethinge.apps.AppPlacement
 import com.brumeh.pockethinge.input.ControllerLock
 import com.brumeh.pockethinge.nuts.NutsClient
 import com.brumeh.pockethinge.nuts.NutsProvider
@@ -32,6 +33,8 @@ class PocketHingeApp : Application() {
         private set
     lateinit var nuts: NutsClient
         private set
+    lateinit var placement: AppPlacement
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -41,6 +44,7 @@ class PocketHingeApp : Application() {
         safety = Safety(this, shell)
         controller = ControllerLock(this, shell, safety).also(safety::register)
         nuts = NutsClient(NutsProvider(this)) { NutsProvider.installed(this) }
+        placement = AppPlacement(this, shell)
         guard()
     }
 
