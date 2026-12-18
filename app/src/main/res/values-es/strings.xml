@@ -231,6 +231,12 @@
     <string name="cat_nothing_yet">Nada todavía</string>
     <string name="cat_note">1 nota</string>
     <string name="cat_nothing_set">Nada ajustado</string>
+    <string name="cat_today">hoy</string>
+    <string name="cat_yesterday">ayer</string>
+    <plurals name="cat_days_ago">
+        <item quantity="one">hace %d día</item>
+        <item quantity="other">hace %d días</item>
+    </plurals>
     <string name="cat_opens_top">abre arriba</string>
     <string name="cat_opens_bottom">abre abajo</string>
     <string name="cat_ctl_top">mando arriba</string>

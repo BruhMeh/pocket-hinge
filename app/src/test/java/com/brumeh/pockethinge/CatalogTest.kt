@@ -55,4 +55,12 @@ class CatalogTest {
             Catalog.set(OpensOn.TOP, Profile(PadScreen.TOP, 60, true)),
         )
     }
+
+    @Test fun daysCountCalendarDays() {
+        val z = java.time.ZoneId.of("UTC")
+        val noon = java.time.Instant.parse("2026-12-18T12:00:00Z").toEpochMilli()
+        assertEquals(0L, Catalog.daysAgo(java.time.Instant.parse("2026-12-18T00:05:00Z").toEpochMilli(), noon, z))
+        assertEquals(1L, Catalog.daysAgo(java.time.Instant.parse("2026-12-17T23:55:00Z").toEpochMilli(), noon, z))
+        assertEquals(3L, Catalog.daysAgo(java.time.Instant.parse("2026-12-15T08:00:00Z").toEpochMilli(), noon, z))
+    }
 }

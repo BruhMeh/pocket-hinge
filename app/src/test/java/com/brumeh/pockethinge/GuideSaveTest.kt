@@ -51,6 +51,9 @@ class GuideSaveTest {
         val twice = GuidePage.Image("map/18752?raw=1", 661, 1478)
         val chart = GuidePage.kind(GuidePage.Measure("AW – Guides and FAQs", "rickdgray", 0, 0, listOf(twice, twice), "AW - Campaign Unlock Flowchart"))
         assertEquals(GuidePage.Kind.IMAGE to "AW - Campaign Unlock Flowchart", chart?.kind to chart?.title)
+        // A written guide: its h2 names it, without the author GameFAQs appends.
+        val html = GuidePage.kind(GuidePage.Measure("Introduction & Review", "vasomi", 0, 6_243, emptyList(), "Walkthrough (NS) by vasomi"))
+        assertEquals(GuidePage.Kind.HTML to "Walkthrough (NS)", html?.kind to html?.title)
         // A search or list page: some text, small pictures, or several big ones.
         assertNull(GuidePage.kind(m(main = 900)))
         assertNull(GuidePage.kind(m(main = 1_000, imgs = arrayOf(GuidePage.Image("a", 1000, 800), GuidePage.Image("b", 1000, 800)))))

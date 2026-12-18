@@ -13,25 +13,37 @@ each part unlocks. Everything else keeps working without it.
 | Shell (AYANEO's root daemon, or Shizuku) | Controller lock, screen modes, top brightness, screenshots, moving apps between screens, touch fixes, the bottom panel |
 | Root (AYANEO's root daemon or Magisk) | Bottom brightness, the full bottom touch lock, dimming the bottom screen while the panel is quiet |
 | Hinge helper (Accessibility) | Opening each game on the screen you chose, the touchpad, keeping the bottom panel above AYANEO's launcher pages |
+| Shell for the touchpad's Mouse mode | A virtual mouse that games with their own cursor can use (Shizuku or root) |
 | Display over other apps | The bottom panel (when the helper is off), keyboard keys, bottom tint, touch lock without root |
 | Hinge keyboard | Typing on the bottom screen into the app on top |
 
 A control that needs access you haven't given is greyed out, with the reason next to it.
 
+If you take Hinge's permission away in Shizuku's app list, Shizuku stops Hinge, and Android then turns the Hinge
+helper off and switches the keyboard back to your previous one. Turn them on again in Hinge when you give the
+permission back.
+
 ## Sections
 
-- **Home:** what each screen shows; Screenshot both, Swap screens, Bottom off… and Close bottom app; the
-  controller lock; Pocket Nuts' state; the bottom panel switch.
+- **Home:** what each screen shows; Screenshot, Swap screens, Bottom off… and Close bottom app; the controller lock;
+  Pocket Nuts' state; the bottom panel switch.
 - **Input:** which screen the controller drives (Top, Bottom or Follow touch); the bottom keyboard; the touchpad.
 - **Screens:** brightness for each screen or the same on both; a light tint over the bottom screen; one screen off;
   what a screenshot captures and how it is saved.
-- **Games:** the apps you played, and which screen each one opens on.
+- **Apps:** the apps you played, the one on top first. Each app's page: Open app, the screen it opens on, and what
+  Hinge sets while it is in front (controller, top brightness, bottom screen off). An emulator's page lists the games
+  played in it.
+- **Guides:** one row per game, the game playing now first, then games in emulators and Android games. Each game's
+  page holds its saved guides, guide links, a note, a checklist and your own files, and links to its app's screen
+  settings.
 - **Touch:** tests for the bottom touch screen (latency, accuracy, ghost touches), the bottom touch lock, and two
   lasting fixes (top refresh rate, the edge-Back strip).
 - **Panel:** the bottom panel's settings.
 - **Settings:** access, Safety, extras, automation, updates.
 
 Hinge's pages always open on the top screen, so the game keeps playing when another app opens Hinge from the bottom.
+Hinge follows the language you pick for it in Android's app languages (English, Portuguese or Spanish), on both
+screens.
 
 ## Volume keys
 
@@ -72,12 +84,34 @@ sits over the launcher:
   never takes the controller from the game.
 - **Touch** once to wake it; that first touch does nothing else. Tiles: Screenshot (hold for a one-time choice of
   screens), Swap, Controller, Screens (brightness, Bottom off), Touchpad, More (keyboard, Pocket Nuts, Pocket Bolts).
+- **Guide** shows the game on top's guides, note, checklist and files, and adds to them with the panel's own keys.
+  Guide links open in the panel. See Guides below.
 - **Performance** sets Pocket Nuts' FPS target, mode, fan and overlay for the game on top (needs Pocket Nuts).
 - **Hide** hides the panel until the app on top changes. Hinge's notification can show it again.
 
 The panel steps aside when a dual-screen game uses the bottom screen, and while the keyboard or the touchpad is on.
 It is never in a screenshot of the bottom screen. With the Hinge helper on, AYANEO's launcher pages can't cover it;
 without the helper they can, when one of them comes to the front.
+
+## Guides
+
+Open a guide link in the panel's Guide tab and, on a guide, map or chart page, tap **Save guide**:
+
+- A text guide is saved exactly as written, header and notices included. A written (HTML) guide keeps its text, with
+  a first line naming the guide, its author and its address. A guide split into pages is saved page by page: on the
+  next page the button says "Save page 2 too".
+- A map or chart is saved as the picture the page shows.
+- Nothing is saved without your tap, and Hinge never fetches a guide's other pages by itself.
+
+Saved guides are read on the bottom screen while you play:
+
+- **Text:** A− and A+ change the size (kept per guide), **Find** searches with the panel's keys, **Sections** jumps to
+  the guide's own headings, and the guide reopens where you stopped.
+- **Maps:** drag to move, pinch or − and + to zoom, Fit to see it all; it reopens where you left it.
+
+Saved guides stay on the device, in Hinge's private storage, for your own reading: they are left out of backups and
+device transfers and never shared. Guides on the top screen lists them and removes them; uninstalling Hinge removes
+them too.
 
 ## Bottom keyboard
 
@@ -89,13 +123,17 @@ controller. Turn off gives you your previous keyboard back.
 
 ## Touchpad
 
-Start it in Input › Touchpad or from the panel. The bottom screen moves a pointer on the top one:
+Start it in Input › Touchpad or from the panel. The bottom screen moves a pointer on the top one, in one of two modes:
 
-- One finger moves the pointer.
-- A tap clicks.
-- Two fingers scroll.
+- **Mouse** (needs Shizuku or root): a real virtual mouse. Games with their own cursor (DOS games, for example) get
+  mouse movement and clicks; elsewhere Android draws its pointer. One finger moves, a tap clicks, a two-finger tap is
+  a right click, two fingers scroll. In RetroArch's DOSBox Pure, set "Use mouse input" on in the core options.
+- **Touch**: Hinge's ring pointer. One finger moves it, a tap is a touch on the top screen where it points, two
+  fingers scroll.
 
-Done, on the bottom screen, ends it, and so does turning the screen off. Speed: Slow, Normal or Fast.
+Pick the mode in Input › Touchpad, or switch while the touchpad runs with Mouse | Touch at the bottom left of the
+pad. Mouse is the default when Hinge has Shizuku or root. Done, on the bottom screen, ends it, and so does turning
+the screen off. Speed: Slow, Normal or Fast.
 
 ## Automation
 

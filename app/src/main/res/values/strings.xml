@@ -248,6 +248,12 @@
     <string name="cat_nothing_yet">Nothing yet</string>
     <string name="cat_note">1 note</string>
     <string name="cat_nothing_set">Nothing set</string>
+    <string name="cat_today">today</string>
+    <string name="cat_yesterday">yesterday</string>
+    <plurals name="cat_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
     <string name="cat_opens_top">opens on top</string>
     <string name="cat_opens_bottom">opens on bottom</string>
     <string name="cat_ctl_top">controller on top</string>

@@ -40,10 +40,15 @@ object GuidePage {
         return when {
             m.pre >= PLAIN_MIN -> Found(Kind.PLAIN, m.title, m.author)
             big.size == 1 && m.main < IMAGE_TEXT_MAX -> Found(Kind.IMAGE, m.sub.ifEmpty { m.title }, m.author, big[0].src)
-            m.main >= HTML_MIN -> Found(Kind.HTML, m.title, m.author)
+            // A written guide's h1 is the page's section; its h2 names the guide: "Walkthrough (NS) by vasomi".
+            m.main >= HTML_MIN -> Found(Kind.HTML, guideName(m.sub, m.author).ifEmpty { m.title }, m.author)
             else -> null
         }
     }
+
+    /** A guide's name from its heading, without the " by <author>" GameFAQs puts after it. */
+    fun guideName(heading: String, author: String): String =
+        if (author.isNotEmpty() && heading.endsWith(" by $author")) heading.removeSuffix(" by $author").trim() else heading.trim()
 
     fun parse(json: String): Measure? = runCatching {
         val o = Json.parseToJsonElement(json).jsonObject
@@ -58,13 +63,13 @@ object GuidePage {
     /** evaluateJavascript hands back a JSON value: a string comes quoted. */
     fun unquote(json: String?): String? = runCatching { Json.parseToJsonElement(json ?: return null).jsonPrimitive.contentOrNull }.getOrNull()
 
-    // GameFAQs keeps a guide in #faqtext: a text FAQ as several <pre> blocks (joined exactly, as one
-    // text), a written guide as HTML. Elsewhere: the longest <pre>, or the page's article or main.
+    // GameFAQs keeps a text FAQ in #faqtext as several <pre> blocks (joined exactly, as one text), and a
+    // written (HTML) guide in #faqwrap. Elsewhere: the longest <pre>, or the page's article or main.
     private const val FIND = """
 var ft=document.querySelector('#faqtext');
 var pres=[].slice.call((ft||document).querySelectorAll('pre'));
 var plain=ft?pres.map(function(p){return p.textContent}).join(''):pres.map(function(p){return p.textContent}).sort(function(a,b){return b.length-a.length})[0]||'';
-var main=ft||[].slice.call(document.querySelectorAll('article,main,[role=main]')).sort(function(a,b){return b.innerText.length-a.innerText.length})[0]||null;
+var main=ft||document.querySelector('#faqwrap')||[].slice.call(document.querySelectorAll('article,main,[role=main]')).sort(function(a,b){return b.innerText.length-a.innerText.length})[0]||null;
 """
 
     const val MEASURE = """(function(){$FIND

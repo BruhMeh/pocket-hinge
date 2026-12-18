@@ -257,9 +257,13 @@ private fun Modifier.pageStart(): Modifier {
     return focusRequester(r)
 }
 
+/** "today", "yesterday", "3 days ago", in Hinge's language (Android's relative dates follow the system's). */
 @Composable
-private fun ago(at: Long): String =
-    android.text.format.DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS).toString().lowercase()
+private fun ago(at: Long): String = when (val d = Catalog.daysAgo(at, System.currentTimeMillis(), java.time.ZoneId.systemDefault())) {
+    0L -> stringResource(R.string.cat_today)
+    1L -> stringResource(R.string.cat_yesterday)
+    else -> pluralStringResource(R.plurals.cat_days_ago, d.toInt(), d.toInt())
+}
 
 @Composable
 private fun thingsText(t: Catalog.Things): String {

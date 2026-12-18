@@ -42,6 +42,12 @@ object Catalog {
         return sorted.filter { it.pkg == front } + sorted.filter { it.pkg != front }
     }
 
+    /** Whole calendar days from [at] to [now] in [zone]: 0 today, 1 yesterday. */
+    fun daysAgo(at: Long, now: Long, zone: java.time.ZoneId): Long {
+        fun day(t: Long) = java.time.Instant.ofEpochMilli(t).atZone(zone).toLocalDate()
+        return java.time.temporal.ChronoUnit.DAYS.between(day(at), day(now)).coerceAtLeast(0)
+    }
+
     /** A game's own things, as its row counts them. */
     data class Things(val guides: Int, val note: Boolean, val done: Int, val checks: Int, val files: Int) {
         val none get() = guides == 0 && !note && checks == 0 && files == 0
