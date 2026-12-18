@@ -3,6 +3,9 @@
 Pocket Hinge makes the **AYANEO Pocket DS**'s two screens and its controls work as one device, then adds tools for
 the bottom screen while you play. It runs only on the Pocket DS.
 
+<p align="center"><img src="docs/media/both-screens-panel.png" width="480" alt="Pocket DS with Raposa do Sol on the top screen and Hinge's bottom panel on the bottom one: 62 FPS with a target of 60, Pocket Nuts' AutoTDP holding, charging, 39 °C, battery 19 %, and tiles for Screenshot, Swap, Controller (Top), Screens, Touchpad and More"></p>
+<p align="center"><sub>Game in the screenshots: Raposa do Sol by tibonev (MIT licence).</sub></p>
+
 - **Controller on the right screen:** keep the pad on the top game when you touch the bottom, or let it follow your
   touch.
 - **Apps on the right screen:** pick the screen each app opens on, swap the two screens, close the bottom app, turn one
@@ -18,6 +21,24 @@ the bottom screen while you play. It runs only on the Pocket DS.
 - **Safety:** Hinge remembers every system setting it changes and can put them all back, also after a crash or an
   uninstall (with root).
 
+<p align="center"><img src="docs/screenshots/home.png" width="100%" alt="Hinge's Home on the top screen: what each screen shows, Screenshot, Swap screens, Bottom off and Close bottom app, and the device card, AYANEO Pocket DS, Root, all features"></p>
+
+Bottom off, with the way back always shown:
+
+<p align="center"><img src="docs/media/bottom-off.gif" width="640" alt="Bottom off from the bottom panel: Hinge first lists the ways back, the bottom screen turns off, the top screen counts down "back on in 15 s unless you keep it" with Keep and Undo, and Undo brings the bottom screen back"></p>
+
+Type into the top app with keys on the bottom screen:
+
+<p align="center"><img src="docs/media/keyboard.gif" width="640" alt="Android Settings search on the top screen and Hinge's keys on the bottom one: typing "font size" on the bottom screen fills the top search field, and the result appears"></p>
+
+The bottom screen as a mouse for the top one:
+
+<p align="center"><img src="docs/media/touchpad.gif" width="640" alt="The bottom screen as a touchpad in Mouse mode: a finger on the bottom moves the pointer on the top screen over Hinge's Guides list, a tap clicks Raposa do Sol, then its "Screen settings · RetroArch" link opens RetroArch's page"></p>
+
+A saved guide on the bottom screen, with Find:
+
+<p align="center"><img src="docs/media/guide-find.gif" width="640" alt="The panel's Guide tab for Raposa do Sol: a saved text guide, a note and a checklist. The guide opens where reading stopped, Find searches "boost" with the panel's keys, and Next steps through 5 matches"></p>
+
 The full guide: [docs/GUIDE.md](docs/GUIDE.md).
 
 ## Requirements
@@ -25,8 +46,10 @@ The full guide: [docs/GUIDE.md](docs/GUIDE.md).
 - AYANEO Pocket DS. On any other device Hinge says that most features will not work there.
 - Optional: [Shizuku](https://shizuku.rikka.app/) or root (AYANEO's own root daemon, or Magisk) for the features that
   change system settings.
-- Optional: [Pocket Nuts](https://github.com/BruhMeh/pocket-nuts) for FPS, AutoTDP and fan controls in the bottom
-  panel.
+- Optional: [Pocket Nuts](https://github.com/BruhMeh/pocket-nuts) Pocket Nuts 0.9.8 or later for FPS, AutoTDP and fan controls in the
+  bottom panel.
+
+<p align="center"><img src="docs/media/both-screens-performance.png" width="480" alt="Pocket DS with Pocket Nuts' full overlay over Raposa do Sol on top, and the panel's Performance tab on the bottom: FPS target 60, Balanced mode, AYANEO fan, Nuts overlay Full"></p>
 
 ## Access
 

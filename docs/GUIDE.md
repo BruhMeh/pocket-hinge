@@ -41,6 +41,11 @@ permission back.
 - **Panel:** the bottom panel's settings.
 - **Settings:** access, Safety, extras, automation, updates.
 
+<p align="center">
+  <img src="screenshots/apps.png" width="49%" alt="Apps: RetroArch on top now, playing Raposa do Sol, then Pocket Bolts and Pocket Nuts">
+  <img src="screenshots/guides.png" width="49%" alt="Guides: Raposa do Sol playing now, with 1 guide, 1 note and 1 of 3 done">
+</p>
+
 Hinge's pages always open on the top screen, so the game keeps playing when another app opens Hinge from the bottom.
 Hinge follows the language you pick for it in Android's app languages (English, Portuguese or Spanish), on both
 screens.
@@ -56,6 +61,8 @@ game on top. Bringing the game to the front again brings them back to the top.
 
 You can turn one screen off from Screens, Home or the bottom panel. Before anything turns off, Hinge tells you every
 way back:
+
+<p align="center"><img src="media/bottom-off.gif" width="640" alt="Bottom off from the bottom panel: Hinge first lists the ways back, the bottom screen turns off, the top screen counts down "back on in 15 s unless you keep it" with Keep and Undo, and Undo brings the bottom screen back"></p>
 
 - **Undo** for 15 seconds. Unless you choose Keep, both screens come back on by themselves. When you turn the bottom
   off from the bottom panel, Keep and Undo appear at the foot of the top screen.
@@ -80,14 +87,23 @@ Hinge remembers the value of every system setting it finds before changing it.
 Turn it on in Home or Panel. While a game runs on top and the bottom screen shows only AYANEO's launcher, the panel
 sits over the launcher:
 
+<p align="center"><img src="media/both-screens-panel.png" width="480" alt="Pocket DS with Raposa do Sol on the top screen and Hinge's bottom panel on the bottom one: 62 FPS with a target of 60, Pocket Nuts' AutoTDP holding, charging, 39 °C, battery 19 %, and tiles for Screenshot, Swap, Controller (Top), Screens, Touchpad and More"></p>
+<p align="center"><sub>Game in the screenshots: Raposa do Sol by tibonev (MIT licence).</sub></p>
+
 - **Quiet:** dim numbers only, with FPS, Pocket Nuts' AutoTDP state, power, temperature and battery time left. It
   never takes the controller from the game.
 - **Touch** once to wake it; that first touch does nothing else. Tiles: Screenshot (hold for a one-time choice of
   screens), Swap, Controller, Screens (brightness, Bottom off), Touchpad, More (keyboard, Pocket Nuts, Pocket Bolts).
 - **Guide** shows the game on top's guides, note, checklist and files, and adds to them with the panel's own keys.
   Guide links open in the panel. See Guides below.
-- **Performance** sets Pocket Nuts' FPS target, mode, fan and overlay for the game on top (needs Pocket Nuts).
+- **Performance** sets Pocket Nuts' FPS target, mode, fan and overlay for the game on top.
 - **Hide** hides the panel until the app on top changes. Hinge's notification can show it again.
+
+The Pocket Nuts parts (AutoTDP state, Performance) need Pocket Nuts 0.9.8 or later.
+
+<p align="center"><img src="media/controller-panel.gif" width="640" alt="The bottom panel's Controller tile switches between Top, where the pad stays on the game on top, and Follow, where it follows your touch"></p>
+
+<p align="center"><img src="media/both-screens-performance.png" width="480" alt="Pocket DS with Pocket Nuts' full overlay over Raposa do Sol on top, and the panel's Performance tab on the bottom: FPS target 60, Balanced mode, AYANEO fan, Nuts overlay Full"></p>
 
 The panel steps aside when a dual-screen game uses the bottom screen, and while the keyboard or the touchpad is on.
 It is never in a screenshot of the bottom screen. With the Hinge helper on, AYANEO's launcher pages can't cover it;
@@ -109,6 +125,8 @@ Saved guides are read on the bottom screen while you play:
   the guide's own headings, and the guide reopens where you stopped.
 - **Maps:** drag to move, pinch or − and + to zoom, Fit to see it all; it reopens where you left it.
 
+<p align="center"><img src="media/guide-find.gif" width="640" alt="The panel's Guide tab for Raposa do Sol: a saved text guide, a note and a checklist. The guide opens where reading stopped, Find searches "boost" with the panel's keys, and Next steps through 5 matches"></p>
+
 Saved guides stay on the device, in Hinge's private storage, for your own reading: they are left out of backups and
 device transfers and never shared. Guides on the top screen lists them and removes them; uninstalling Hinge removes
 them too.
@@ -119,11 +137,15 @@ Turn it on in Input › Bottom keyboard. When a text field on the top screen has
 screen. They type into the top app, with accents for English, Portuguese and Spanish. The top app keeps the
 controller. Turn off gives you your previous keyboard back.
 
+<p align="center"><img src="media/keyboard.gif" width="640" alt="Android Settings search on the top screen and Hinge's keys on the bottom one: typing "font size" on the bottom screen fills the top search field, and the result appears"></p>
+
 **Hinge keyboard keeps nothing you type, passwords included: no history, no suggestions, nothing sent anywhere.**
 
 ## Touchpad
 
 Start it in Input › Touchpad or from the panel. The bottom screen moves a pointer on the top one, in one of two modes:
+
+<p align="center"><img src="media/touchpad.gif" width="640" alt="The bottom screen as a touchpad in Mouse mode: a finger on the bottom moves the pointer on the top screen over Hinge's Guides list, a tap clicks Raposa do Sol, then its "Screen settings · RetroArch" link opens RetroArch's page"></p>
 
 - **Mouse** (needs Shizuku or root): a real virtual mouse. Games with their own cursor (DOS games, for example) get
   mouse movement and clicks; elsewhere Android draws its pointer. One finger moves, a tap clicks, a two-finger tap is

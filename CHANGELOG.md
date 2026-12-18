@@ -19,6 +19,7 @@ The first public version, for the AYANEO Pocket DS.
 - Quiet numbers while you play (FPS, Pocket Nuts' AutoTDP, power, temperature, battery), woken by a touch.
 - Tiles for screenshot, swap, controller, screens, touchpad and keyboard; More opens Pocket Nuts or Pocket Bolts.
 - Performance: Pocket Nuts' FPS target, mode, fan and overlay for the game on top.
+- The Pocket Nuts parts (AutoTDP state, Performance) need Pocket Nuts 0.9.8 or later.
 - Guide: the game's guides, note, checklist and files, edited with the panel's own keys.
 
 ### Guides
