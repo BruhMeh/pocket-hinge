@@ -163,6 +163,13 @@ object PanelLogic {
     fun profileFor(profiles: List<NutsProfile>, top: String?): NutsProfile? =
         profiles.firstOrNull { top != null && it.key == top } ?: profiles.firstOrNull { it.key == "" }
 
+    /** The panel left because the top went home and nothing else holds the bottom: AYANEO's page must come back. */
+    fun freesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean = snap != null && snap.topApp == null && !snap.bottomTaken && !keysShowing
+
+    /** AYANEO's bottom launcher, its home intent delivered again (no chooser: limited to its package). */
+    const val FREE_BOTTOM_COMMAND =
+        "am start --display 2 -a android.intent.action.MAIN -c android.intent.category.SECONDARY_HOME -p com.ayaneo.home"
+
     /** Turning the panel on with the helper off asks for the helper too; turning it off never touches the helper. */
     fun askHelper(turningOn: Boolean, helperOn: Boolean): Boolean = turningOn && !helperOn
 }
