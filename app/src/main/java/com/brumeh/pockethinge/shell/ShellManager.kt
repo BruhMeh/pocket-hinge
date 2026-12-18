@@ -65,6 +65,14 @@ class ShellManager(context: Context) {
         return null
     }
 
+    /** A long-lived SHELL-level [command] with its stdin piped to us; null without a backend. */
+    suspend fun spawn(command: String): Process? = when (shellFor(Privilege.SHELL)) {
+        xsu -> runCatching { ProcessBuilder(XsuShell.XSU_PATH, command).start() }.getOrNull()
+        root -> runCatching { ProcessBuilder("su", "-c", command).start() }.getOrNull()
+        shizuku -> shizuku.spawn(arrayOf("sh", "-c", command))
+        else -> null
+    }
+
     suspend fun exec(
         privilege: Privilege,
         command: String,

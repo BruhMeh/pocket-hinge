@@ -223,7 +223,11 @@ class HingeHelper : AccessibilityService() {
     /** The touchpad: only while the user asked for it (Start, the panel's tile); false when it can't show. */
     fun startPad(touchpad: com.brumeh.pockethinge.input.Touchpad): Boolean {
         if (pad != null) return true
-        val s = com.brumeh.pockethinge.input.PadSession(this, touchpad) { touchpad.stop() }
+        val shell = (application as PocketHingeApp).shell
+        // Any shell runs a virtual mouse (uid shell may create uinput devices); without one, gestures.
+        val spawn: (suspend () -> Process?)? =
+            if (shell.status.value.hasShell) suspend { shell.spawn(com.brumeh.pockethinge.input.VirtualMouse.COMMAND) } else null
+        val s = com.brumeh.pockethinge.input.PadSession(this, touchpad, spawn) { touchpad.stop() }
         if (!s.start()) return false
         pad = s
         touchpad.active.value = true

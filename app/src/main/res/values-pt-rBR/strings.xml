@@ -419,8 +419,10 @@
     <string name="auto_err_swap">não feito: trocar fecharia %1$s</string>
     <string name="tile_touchpad">Touchpad</string>
     <string name="pad_hint">Um dedo move o ponteiro na tela de cima · toque para clicar · dois dedos rolam</string>
+    <string name="pad_hint_mouse">Um dedo move o ponteiro na tela de cima · toque para clicar · toque com dois dedos para o botão direito · dois dedos rolam</string>
     <string name="tp_title">Touchpad</string>
     <string name="tp_desc">A tela de baixo move um ponteiro na de cima: um dedo move, um toque clica, dois dedos rolam. O jogo continua com o controle. Pronto, na tela de baixo, encerra.</string>
+    <string name="tp_mouse_needs_shell">Jogos que usam mouse (jogos de DOS, por exemplo) precisam de Shizuku ou root: aí o touchpad funciona como um mouse de verdade.</string>
     <string name="tp_start">Iniciar touchpad</string>
     <string name="tp_stop">Parar touchpad</string>
     <string name="tp_on">Ligado: a tela de baixo é o touchpad</string>

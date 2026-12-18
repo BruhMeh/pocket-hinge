@@ -20,19 +20,38 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.brumeh.pockethinge.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * One touchpad session: the pad over the whole bottom screen and the cursor on the top one, both
  * accessibility overlays that never take focus (the game keeps the pad). One finger moves the
  * cursor, a short tap clicks where it is, two fingers scroll; Done ends the session.
+ *
+ * With a shell ([spawn] not null) the pad drives a virtual mouse instead: real relative motion, so a
+ * game that grabs the pointer moves its own cursor, and Android draws its pointer for the rest; a
+ * two-finger tap right-clicks. If the mouse can't start, the ring and gestures take over.
  */
-class PadSession(private val service: AccessibilityService, private val pad: Touchpad, private val onEnd: () -> Unit) {
+class PadSession(
+    private val service: AccessibilityService,
+    private val pad: Touchpad,
+    private val spawn: (suspend () -> Process?)?,
+    private val onEnd: () -> Unit,
+) {
     private var bottom: Pair<WindowManager, View>? = null
     private var top: Pair<WindowManager, CursorView>? = null
     private var w = 1920
     private var h = 1080
     private var x = 0f
     private var y = 0f
+    @Volatile private var mouse: VirtualMouse? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var stopped = false
+    private val wheel = Steps(WHEEL_PX)
 
     fun start(): Boolean {
         val dm = service.getSystemService(DisplayManager::class.java)
@@ -41,18 +60,14 @@ class PadSession(private val service: AccessibilityService, private val pad: Tou
         DisplayMetrics().also { topDisplay.getRealMetrics(it); w = it.widthPixels; h = it.heightPixels }
         x = w / 2f
         y = h / 2f
-        val tc = service.createDisplayContext(topDisplay).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null)
-        val cursor = CursorView(tc)
-        val tlp = WindowManager.LayoutParams(
-            cursor.size, cursor.size,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.TOP or Gravity.START }
-        val twm = tc.getSystemService(WindowManager::class.java)
-        if (runCatching { twm.addView(cursor, tlp) }.isFailure) return false
-        top = twm to cursor
-        place()
+        if (spawn == null) {
+            if (!addCursor(topDisplay)) return false
+        } else {
+            scope.launch {
+                val p = withContext(Dispatchers.IO) { spawn.invoke() }
+                if (stopped) p?.destroy() else if (p != null) mouse = VirtualMouse(p) else addCursor(topDisplay)
+            }
+        }
 
         val bc = service.createDisplayContext(bottomDisplay).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null)
         val surface = padView(bc)
@@ -71,7 +86,28 @@ class PadSession(private val service: AccessibilityService, private val pad: Tou
         return true
     }
 
+    /** The ring on the top screen, for the gesture pointer. */
+    private fun addCursor(topDisplay: Display): Boolean {
+        val tc = service.createDisplayContext(topDisplay).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null)
+        val cursor = CursorView(tc)
+        val tlp = WindowManager.LayoutParams(
+            cursor.size, cursor.size,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT,
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        val twm = tc.getSystemService(WindowManager::class.java)
+        if (runCatching { twm.addView(cursor, tlp) }.isFailure) return false
+        top = twm to cursor
+        place()
+        return true
+    }
+
     fun stop() {
+        stopped = true
+        scope.cancel()
+        mouse?.close()
+        mouse = null
         bottom?.let { (wm, v) -> runCatching { wm.removeView(v) } }
         top?.let { (wm, v) -> runCatching { wm.removeView(v) } }
         bottom = null
@@ -92,7 +128,7 @@ class PadSession(private val service: AccessibilityService, private val pad: Tou
         val root = FrameLayout(c).apply { setBackgroundColor(0xFF0B0C0E.toInt()) }
         root.addView(
             TextView(c).apply {
-                text = c.getString(R.string.pad_hint)
+                text = c.getString(if (spawn != null) R.string.pad_hint_mouse else R.string.pad_hint)
                 setTextColor(0xFF7F8082.toInt())
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 gravity = Gravity.CENTER
@@ -128,6 +164,7 @@ class PadSession(private val service: AccessibilityService, private val pad: Tou
         private var multi = false
         private var scrollX = 0f
         private var scrollY = 0f
+        private var multiAt = 0L
 
         private fun avg(e: MotionEvent): Pair<Float, Float> {
             var sx = 0f
@@ -151,6 +188,7 @@ class PadSession(private val service: AccessibilityService, private val pad: Tou
                 }
                 MotionEvent.ACTION_POINTER_DOWN -> {
                     multi = true
+                    multiAt = SystemClock.uptimeMillis()
                     avg(e).let { (ax, ay) -> lastX = ax; lastY = ay }
                     scrollX = 0f
                     scrollY = 0f
@@ -161,9 +199,15 @@ class PadSession(private val service: AccessibilityService, private val pad: Tou
                     val dy = ay - lastY
                     lastX = ax
                     lastY = ay
+                    val m = mouse
                     if (multi) {
                         scrollX += dx
                         scrollY += dy
+                        // Fingers down pull the page down, as on a phone: the wheel turns up.
+                        m?.wheel(wheel.take(dy))
+                    } else if (m != null) {
+                        travel += kotlin.math.hypot(dx, dy)
+                        m.move(dx * gain, dy * gain)
                     } else {
                         travel += kotlin.math.hypot(dx, dy)
                         PadMath.move(x, y, dx, dy, gain, w, h).let { (nx, ny) -> x = nx; y = ny }
@@ -171,11 +215,17 @@ class PadSession(private val service: AccessibilityService, private val pad: Tou
                     }
                 }
                 MotionEvent.ACTION_POINTER_UP -> if (multi) {
-                    PadMath.scroll(x, y, scrollX, scrollY, gain, w, h)?.let { (ex, ey) -> stroke(x, y, ex, ey, SCROLL_MS) }
+                    val m = mouse
+                    if (m != null) {
+                        if (PadMath.isTap(SystemClock.uptimeMillis() - multiAt, kotlin.math.hypot(scrollX, scrollY))) m.click(UinputJson.BTN_RIGHT)
+                        multiAt = 0L
+                    } else PadMath.scroll(x, y, scrollX, scrollY, gain, w, h)?.let { (ex, ey) -> stroke(x, y, ex, ey, SCROLL_MS) }
                     scrollX = 0f
                     scrollY = 0f
                 }
-                MotionEvent.ACTION_UP -> if (!multi && PadMath.isTap(SystemClock.uptimeMillis() - downAt, travel)) stroke(x, y, x, y, TAP_MS)
+                MotionEvent.ACTION_UP -> if (!multi && PadMath.isTap(SystemClock.uptimeMillis() - downAt, travel)) {
+                    mouse?.click(UinputJson.BTN_LEFT) ?: stroke(x, y, x, y, TAP_MS)
+                }
             }
             return true
         }
@@ -213,5 +263,7 @@ class PadSession(private val service: AccessibilityService, private val pad: Tou
         const val BOTTOM = 2
         const val TAP_MS = 40L
         const val SCROLL_MS = 200L
+        /** Finger travel on the pad for one wheel notch. */
+        const val WHEEL_PX = 40f
     }
 }

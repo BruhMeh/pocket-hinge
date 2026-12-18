@@ -436,8 +436,10 @@
     <string name="auto_err_swap">not done: swap would close %1$s</string>
     <string name="tile_touchpad">Touchpad</string>
     <string name="pad_hint">One finger moves the pointer on the top screen · tap to click · two fingers scroll</string>
+    <string name="pad_hint_mouse">One finger moves the pointer on the top screen · tap to click · two-finger tap for right click · two fingers scroll</string>
     <string name="tp_title">Touchpad</string>
     <string name="tp_desc">The bottom screen moves a pointer on the top one: one finger moves it, a tap clicks, two fingers scroll. The game keeps the pad. Done, on the bottom screen, ends it.</string>
+    <string name="tp_mouse_needs_shell">Games that use a mouse (DOS games, for example) need Shizuku or root: then the pad works as a real mouse.</string>
     <string name="tp_start">Start touchpad</string>
     <string name="tp_stop">Stop touchpad</string>
     <string name="tp_on">On: the bottom screen is the touchpad</string>

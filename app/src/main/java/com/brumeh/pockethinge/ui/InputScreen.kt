@@ -205,8 +205,10 @@ private fun TouchpadCard(vm: HomeViewModel) {
     val active by vm.touchpadActive.collectAsStateWithLifecycle()
     val speed by vm.touchpadSpeed.collectAsStateWithLifecycle()
     val helper = vm.helperRunning()
+    val state by vm.state.collectAsStateWithLifecycle()
     SectionCard(stringResource(R.string.tp_title)) {
         Desc(stringResource(R.string.tp_desc))
+        if (state.backends.checked && !state.backends.hasShell) Desc(stringResource(R.string.tp_mouse_needs_shell))
         if (!helper) WarnLine(stringResource(R.string.tp_needs_helper))
         if (active) {
             StatusLine(true, stringResource(R.string.tp_on))
