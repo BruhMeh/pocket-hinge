@@ -15,6 +15,7 @@ import com.brumeh.pockethinge.shell.ShellManager
 import com.brumeh.pockethinge.shell.ShizukuInstaller
 import com.brumeh.pockethinge.touch.SettingsFix
 import com.brumeh.pockethinge.touch.TouchLock
+import com.brumeh.pockethinge.touch.TouchTests
 import com.brumeh.pockethinge.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,8 @@ class PocketHingeApp : Application() {
         private set
     lateinit var touchLock: TouchLock
         private set
+    lateinit var touchTests: TouchTests
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -56,6 +59,7 @@ class PocketHingeApp : Application() {
         topRefresh = SettingsFix.topRefresh(this, shell, safety).also(safety::register)
         edgeBack = SettingsFix.edgeBack(this, shell, safety).also(safety::register)
         touchLock = TouchLock(this, shell, safety)
+        touchTests = TouchTests(this)
         guard()
     }
 

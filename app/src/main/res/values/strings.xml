@@ -204,4 +204,29 @@
     <string name="lock_unlock">Unlock</string>
     <string name="lock_notification">Unlock here or on Hinge\'s Home.</string>
     <string name="lock_channel">Bottom touch lock</string>
+    <!-- Touch tests -->
+    <string name="test_start">Start</string>
+    <string name="test_stop">Stop</string>
+    <string name="test_running">Running on the bottom screen.</string>
+    <string name="test_none">Needs shell access, or permission to show Hinge over other apps.</string>
+    <string name="test_tap_bottom">Tap the target · %1$d of %2$d</string>
+    <string name="test_ghost_bottom">Don\'t touch this screen · touches seen: %1$d</string>
+    <string name="check_title">Check</string>
+    <string name="check_desc">About 30 s: tap the 20 targets on the bottom screen as they appear. Hinge measures how fast taps arrive and which ones the panel misses.</string>
+    <string name="check_good">Touch works well: taps arrive in %1$d ms, %2$d of %3$d registered.</string>
+    <string name="check_missed">%1$d of %2$d targets got no tap. If you tapped them, the panel missed them: press a little firmer, or try your finger.</string>
+    <string name="check_slow_top">Taps arrive in %1$d ms, but the top runs below 120 Hz, so each touch shows a frame later. Use Set the top to 120 Hz below.</string>
+    <string name="check_slow_delivery">Taps take %1$d ms to arrive, more than usual (about 2 ms). Close apps running in the background and check again.</string>
+    <string name="acc_title">Accuracy per tool</string>
+    <string name="acc_desc">Tap the 9 targets with one tool. Hinge measures how far off the taps land and which ones the panel doesn\'t see.</string>
+    <string name="tool_finger">Finger</string>
+    <string name="tool_stylus">Stylus</string>
+    <string name="acc_line">%1$s: %2$s mm off on average, %3$d of %4$d taps seen.</string>
+    <string name="acc_good">The panel reads it well.</string>
+    <string name="acc_misses">Some taps were not seen: soft tips sit at the panel\'s threshold. Press firmer or use a silicone tip.</string>
+    <string name="acc_imprecise">Taps land off target: aim at the centre, or try a finer tip.</string>
+    <string name="ghost_title">Ghost recorder</string>
+    <string name="ghost_desc">Records for 60 s while nobody touches the bottom screen. Any touch it sees is a ghost touch.</string>
+    <string name="ghost_none">No touches in %1$d s: no ghost touches.</string>
+    <string name="ghost_some">%1$d touches in %2$d s that nobody made: ghost touches. Note when they happen (charging, a game) and lock bottom touch while playing.</string>
 </resources>

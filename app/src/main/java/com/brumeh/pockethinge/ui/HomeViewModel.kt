@@ -8,7 +8,13 @@ import com.brumeh.pockethinge.PocketHingeApp
 import com.brumeh.pockethinge.apps.Placement
 import com.brumeh.pockethinge.apps.Screens
 import com.brumeh.pockethinge.input.PadScreen
+import com.brumeh.pockethinge.touch.AccuracyResult
+import com.brumeh.pockethinge.touch.CheckResult
 import com.brumeh.pockethinge.touch.EdgeBack
+import com.brumeh.pockethinge.touch.TestOutcome
+import com.brumeh.pockethinge.touch.TouchStats
+import com.brumeh.pockethinge.touch.TouchTest
+import com.brumeh.pockethinge.touch.ensureOverlay
 import com.brumeh.pockethinge.touch.TopRefresh
 import com.brumeh.pockethinge.nuts.NutsState
 import android.os.SystemClock
@@ -47,7 +53,17 @@ data class HomeState(
     val refreshChanged: Boolean = false,
     val edgeChanged: Boolean = false,
     val fixFailed: Boolean = false,
+    /** The touch test on the bottom screen now, if any, and the last results. */
+    val testing: TouchTest? = null,
+    val testFailed: Boolean = false,
+    val check: CheckResult? = null,
+    /** Accuracy per tool, by tool. */
+    val accuracy: Map<Tool, AccuracyResult> = emptyMap(),
+    val tool: Tool = Tool.FINGER,
+    val ghost: TestOutcome.Ghost? = null,
 )
+
+enum class Tool { FINGER, STYLUS }
 
 /** The AYANEO Pocket DS, by what its firmware reports (`ro.product.manufacturer` / `ro.product.model`). */
 fun isPocketDs(manufacturer: String, model: String): Boolean =
@@ -126,6 +142,35 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun lockTouch() = fix { deps.touchLock.lock() }
 
     fun unlockTouch() = fix { deps.touchLock.unlock() }
+
+    fun setTool(t: Tool) = _state.update { it.copy(tool = t) }
+
+    fun startTest(test: TouchTest) {
+        viewModelScope.launch {
+            val ok = ensureOverlay(getApplication(), deps.shell) && deps.touchTests.start(test) { o -> onOutcome(o) }
+            _state.update { it.copy(testing = if (ok) test else null, testFailed = !ok) }
+        }
+    }
+
+    fun stopTest() {
+        deps.touchTests.stop()
+        _state.update { it.copy(testing = null) }
+    }
+
+    private fun onOutcome(o: TestOutcome) {
+        val topFast = _state.value.topRefresh?.let { TopRefresh.of(it).fast } ?: true
+        _state.update {
+            when (o) {
+                is TestOutcome.Check -> it.copy(testing = null, check = TouchStats.check(o.latencies, o.missed, o.total, topFast))
+                is TestOutcome.Accuracy -> it.copy(testing = null, accuracy = it.accuracy + (it.tool to TouchStats.accuracy(o.errorsPx, o.missed, o.total)))
+                is TestOutcome.Ghost -> it.copy(testing = null, ghost = o)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        deps.touchTests.stop()
+    }
 
     private fun fix(action: suspend () -> Boolean) {
         viewModelScope.launch {

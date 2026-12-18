@@ -55,10 +55,7 @@ class TouchLock(private val context: Context, private val shell: ShellManager, p
                 exec(Privilege.ROOT, "cp '$apk' ${TouchLockCommands.APK} && chmod 644 ${TouchLockCommands.APK}") &&
                     exec(Privilege.ROOT, TouchLockCommands.cli("disable")).also { if (it) safety.setTemporary(ID, TouchLockCommands.end()) }
             }
-            LockRoute.OVERLAY -> {
-                if (!Settings.canDrawOverlays(context)) exec(Privilege.SHELL, "appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow")
-                Settings.canDrawOverlays(context)
-            }
+            LockRoute.OVERLAY -> ensureOverlay(context, shell)
             LockRoute.NONE -> false
         }.also { if (it) _locked.value = route() }
         if (ok) context.startForegroundService(Intent(context, TouchLockService::class.java))

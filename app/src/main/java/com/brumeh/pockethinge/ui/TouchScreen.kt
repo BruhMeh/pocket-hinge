@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package com.brumeh.pockethinge.ui
 
@@ -7,9 +7,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -18,14 +23,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.touch.CheckVerdict
 import com.brumeh.pockethinge.touch.EdgeBack
+import com.brumeh.pockethinge.touch.ToolVerdict
+import com.brumeh.pockethinge.touch.TouchTest
 import com.brumeh.pockethinge.touch.LockRoute
 import com.brumeh.pockethinge.touch.TopRefresh
 
-/** Touch: the fixes for the bottom screen's touch; the checks join them in their own cards. */
+/** Touch doctor: the tests (Check, Accuracy, Ghost recorder), the bottom touch lock, and the fixes. */
 @Composable
 fun TouchScreen(vm: HomeViewModel) {
+    // A test window must not stay on the bottom screen once Hinge's page is gone.
+    DisposableEffect(Unit) { onDispose { vm.stopTest() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.stopTest() }
     Page(R.string.nav_touch, vm) {
+        CheckCard(vm)
+        AccuracyCard(vm)
+        GhostCard(vm)
         LockCard(vm)
         FixesCard(vm)
     }
@@ -118,6 +132,113 @@ private fun LockCard(vm: HomeViewModel) {
         } else {
             ConfirmTrigger(confirm, stringResource(R.string.lock_do), enabled = route != LockRoute.NONE)
         }
+    }
+}
+
+/**
+ * A test card's controls: Start, or while this test runs on the bottom, the line saying so and Stop
+ * (focused: the pad stays on the top screen). Other tests' Start is disabled meanwhile.
+ */
+@Composable
+private fun TestControls(vm: HomeViewModel, test: TouchTest, card: BringIntoViewRequester) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    // Start and Stop take turns in one place; when this test ends, focus comes back to Start and the
+    // whole card, its result included, comes into view.
+    val slot = remember { FocusRequester() }
+    val ranHere = remember { booleanArrayOf(false) }
+    val running = s.testing == test
+    LaunchedEffect(running) {
+        withFrameNanos { }
+        if (running) {
+            ranHere[0] = true
+            runCatching { slot.requestFocus() }
+        } else if (ranHere[0]) {
+            ranHere[0] = false
+            runCatching { slot.requestFocus() }
+            withFrameNanos { }
+            card.bringIntoView()
+        }
+    }
+    if (running) {
+        Text(stringResource(R.string.test_running), style = MaterialTheme.typography.bodyLarge)
+        Button(onClick = vm::stopTest, modifier = Modifier.control().focusRequester(slot)) { Text(stringResource(R.string.test_stop)) }
+    } else {
+        OutlinedButton(onClick = { vm.startTest(test) }, enabled = s.testing == null, modifier = Modifier.control().focusRequester(slot)) {
+            Text(stringResource(R.string.test_start))
+        }
+    }
+}
+
+@Composable
+private fun TestNeeds(vm: HomeViewModel) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    if (s.testFailed) WarnLine(stringResource(R.string.test_none))
+}
+
+/** Check: about 30 s of targets; how fast taps arrive, which the panel misses, and the top's rate. */
+@Composable
+private fun CheckCard(vm: HomeViewModel) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val card = remember { BringIntoViewRequester() }
+    SectionCard(stringResource(R.string.check_title), Modifier.bringIntoViewRequester(card)) {
+        Desc(stringResource(R.string.check_desc))
+        s.check?.let { r ->
+            Text(
+                when (r.verdict) {
+                    CheckVerdict.GOOD -> stringResource(R.string.check_good, r.medianMs, r.total - r.missed, r.total)
+                    CheckVerdict.MISSED -> stringResource(R.string.check_missed, r.missed, r.total)
+                    CheckVerdict.SLOW_TOP -> stringResource(R.string.check_slow_top, r.medianMs)
+                    CheckVerdict.SLOW_DELIVERY -> stringResource(R.string.check_slow_delivery, r.medianMs)
+                },
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        TestNeeds(vm)
+        TestControls(vm, TouchTest.CHECK, card)
+    }
+}
+
+/** Accuracy per tool: 9 targets with one tool; how far off taps land and which the panel doesn't see. */
+@Composable
+private fun AccuracyCard(vm: HomeViewModel) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val names = mapOf(Tool.FINGER to stringResource(R.string.tool_finger), Tool.STYLUS to stringResource(R.string.tool_stylus))
+    val card = remember { BringIntoViewRequester() }
+    SectionCard(stringResource(R.string.acc_title), Modifier.bringIntoViewRequester(card)) {
+        Desc(stringResource(R.string.acc_desc))
+        ChoiceChips(names.toList(), selected = s.tool, onSelect = vm::setTool, enabled = s.testing == null)
+        s.accuracy.forEach { (tool, r) ->
+            Text(
+                stringResource(R.string.acc_line, names.getValue(tool), String.format(java.util.Locale.getDefault(), "%.1f", r.meanMm), r.total - r.missed, r.total) + " " +
+                    stringResource(
+                        when (r.verdict) {
+                            ToolVerdict.GOOD -> R.string.acc_good
+                            ToolVerdict.MISSES -> R.string.acc_misses
+                            ToolVerdict.IMPRECISE -> R.string.acc_imprecise
+                        },
+                    ),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        TestControls(vm, TouchTest.ACCURACY, card)
+    }
+}
+
+/** Ghost recorder: 60 s with nobody touching the bottom; anything it sees is a ghost touch. */
+@Composable
+private fun GhostCard(vm: HomeViewModel) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val card = remember { BringIntoViewRequester() }
+    SectionCard(stringResource(R.string.ghost_title), Modifier.bringIntoViewRequester(card)) {
+        Desc(stringResource(R.string.ghost_desc))
+        s.ghost?.let { g ->
+            Text(
+                if (g.touches == 0) stringResource(R.string.ghost_none, g.seconds)
+                else stringResource(R.string.ghost_some, g.touches, g.seconds),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        TestControls(vm, TouchTest.GHOST, card)
     }
 }
 
