@@ -186,4 +186,11 @@ class PanelLogicTest {
         assertFalse(PanelLogic.overlayBlocked(true, "overlay", ok))
         assertFalse(PanelLogic.overlayBlocked(false, "overlay", com.brumeh.pockethinge.nuts.NutsClient.Reply(false, "no answer")))
     }
+
+    @Test
+    fun panelWindowIsMadeAgainWhenTheHelperReconnects() {
+        assertFalse(PanelLogic.newWindow(2032, 2032, sameHelper = true))
+        assertTrue(PanelLogic.newWindow(2032, 2032, sameHelper = false))
+        assertTrue(PanelLogic.newWindow(2032, 2038, sameHelper = true))
+    }
 }

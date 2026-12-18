@@ -260,7 +260,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             )
             if (show) {
                 // The helper came or went since the window was made: made again with the right type.
-                if (window != null && windowType != wantedType()) removeWindow()
+                // Also when the helper connected again (an accessibility client such as UiAutomation unbinds
+                // every service): the system removed the overlay made with the old connection.
+                if (window != null && PanelLogic.newWindow(windowType, wantedType(), windowHelper === com.brumeh.pockethinge.apps.HingeHelper.instance)) removeWindow()
                 if (window == null) addWindow()
                 refreshLocal(top)
                 if (_state.value.perf.state !is NutsState.Connected) ownFps()
@@ -387,6 +389,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
      */
     private var windowType = 0
 
+    /** The helper connection the window was made with; null for an app overlay. */
+    private var windowHelper: Any? = null
+
     private fun wantedType() =
         if (com.brumeh.pockethinge.apps.HingeHelper.instance != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
         else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -413,6 +418,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         if (runCatching { wm.addView(view, lp) }.isFailure) return
         window = wm to view
         windowType = type
+        windowHelper = helper
         registry.currentState = Lifecycle.State.RESUMED
         _state.update { it.copy(touch = false, sheet = Sheet.NONE) }
         nutsJob = lifecycleScope.launch { app.nuts.follow(SystemClock::elapsedRealtime, ::onNuts) }

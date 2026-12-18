@@ -170,6 +170,9 @@ object PanelLogic {
     const val FREE_BOTTOM_COMMAND =
         "am start --display 2 -a android.intent.action.MAIN -c android.intent.category.SECONDARY_HOME -p com.ayaneo.home"
 
+    /** The panel's window is made again when the type it needs changed or the helper it was made with is gone. */
+    fun newWindow(type: Int, wanted: Int, sameHelper: Boolean): Boolean = type != wanted || !sameHelper
+
     /** Nuts' answer to an overlay it may not draw. */
     const val OVERLAY_NOT_ALLOWED = "overlay_not_allowed"
 
