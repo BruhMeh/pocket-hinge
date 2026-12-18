@@ -165,7 +165,10 @@ fun ControllerCard(vm: HomeViewModel, note: Boolean) {
         if (state.controllerFailed) {
             Text(stringResource(R.string.ctl_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-        if (note) Desc(stringResource(R.string.ctl_bxy_note))
+        if (note) {
+            Desc(stringResource(R.string.ctl_bxy_note))
+            Desc(stringResource(R.string.ctl_volume_note))
+        }
     }
 }
 

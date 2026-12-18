@@ -111,6 +111,7 @@
     <string name="ctl_bottom_desc">O controle fica na tela de baixo quando você toca em cima.</string>
     <string name="ctl_follow_desc">O controle segue a última tela que você tocou.</string>
     <string name="ctl_bxy_note">Com Em cima, um jogo na tela de cima continua recebendo B, X e Y mesmo depois de você tocar na tela de baixo. O Controller Focus Lock da própria AYANEO é o mesmo ajuste: uma mudança em um aparece no outro.</string>
+    <string name="ctl_volume_note">Com o volume de tela dupla da AYANEO ligado, as teclas de volume mudam a tela que você tocou por último; toques no painel de baixo as mantêm na de cima.</string>
     <string name="ctl_failed">O ajuste do controle não mudou. Confira o Acesso ao sistema em Configurações e tente de novo.</string>
     <string name="need_shell">Precisa de acesso shell: Shizuku ou o root daemon da AYANEO.</string>
     <string name="nuts_title">Pocket Nuts</string>

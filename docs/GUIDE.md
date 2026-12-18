@@ -33,6 +33,13 @@ A control that needs access you haven't given is greyed out, with the reason nex
 
 Hinge's pages always open on the top screen, so the game keeps playing when another app opens Hinge from the bottom.
 
+## Volume keys
+
+With AYANEO's dual-screen volume on (its Dual Screen settings), the volume keys change the volume of the screen
+you touched last, whatever the controller lock says. Touching AYANEO's bottom page or an app on the bottom sends
+them to the bottom; touches on Hinge's bottom panel do not, so while the panel covers the bottom they stay on the
+game on top. Bringing the game to the front again brings them back to the top.
+
 ## Screen off
 
 You can turn one screen off from Screens, Home or the bottom panel. Before anything turns off, Hinge tells you every
