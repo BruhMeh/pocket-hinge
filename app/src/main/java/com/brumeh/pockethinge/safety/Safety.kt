@@ -21,6 +21,9 @@ interface Guarded {
     /** Written again after the screen wakes (when the user keeps that switch on). */
     val reapplyOnWake: Boolean
 
+    /** A fix the user chose to keep: a crash does not put it back (Put everything back and the watchdog do). */
+    val lasting: Boolean get() = false
+
     suspend fun current(): String
 
     /** Without the shell and blocking: for the crash handler. False when it cannot. */
@@ -82,7 +85,7 @@ class Safety(private val context: Context, private val shell: ShellManager) {
 
     /** The uncaught-exception handler: puts everything back without the shell, blocking. */
     fun onCrash() {
-        val ids = ledger.ids()
+        val ids = ledger.ids().filterNot { byId(it)?.lasting == true }
         if (ids.isEmpty()) return
         ledger.pending = ids.filterNot { id -> ledger.before(id)?.let { b -> byId(id)?.writeDirect(b) } == true }
         ledger.crashed = ids
@@ -105,6 +108,17 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         refresh(failed = !ok)
         return ok
     }
+
+    /** One setting back to its before value (a fix's own Undo). */
+    suspend fun putBack(g: Guarded): Boolean {
+        val ok = putBack(g.id)
+        syncWatchdog()
+        refresh(failed = !ok)
+        return ok
+    }
+
+    /** Hinge changed [g] and its before value is kept. */
+    fun changed(g: Guarded) = ledger.before(g.id) != null
 
     /** The crash card's undo: Hinge's own values again. */
     suspend fun applyAgain(): Boolean {

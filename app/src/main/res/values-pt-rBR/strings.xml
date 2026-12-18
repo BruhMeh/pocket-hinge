@@ -161,4 +161,20 @@
     <string name="close_ask">Fechar %1$s?</string>
     <string name="close_detail">O progresso não salvo em %1$s é perdido.</string>
     <string name="close_do">Fechar</string>
+    <string name="nav_touch">Toque</string>
+    <string name="touch_fixes">Correções</string>
+    <string name="fix_failed">O ajuste não mudou. Confira o Acesso ao sistema e tente de novo.</string>
+    <string name="fix_undo">Desfazer</string>
+    <string name="fix_refresh_title">Taxa da tela de cima</string>
+    <string name="fix_refresh_fast">120 Hz ou mais</string>
+    <string name="fix_refresh_slow">abaixo de 120 Hz</string>
+    <string name="fix_refresh_fast_desc">A tela de cima roda a 120 Hz ou mais, então um toque embaixo aparece em cerca de 12 ms.</string>
+    <string name="fix_refresh_slow_desc">A tela de cima roda abaixo de 120 Hz. A tela de baixo segue o ritmo da de cima, então um toque embaixo aparece cerca de um quadro (17 ms) depois. 120 Hz gasta um pouco mais de bateria.</string>
+    <string name="fix_refresh_set">Pôr a tela de cima em 120 Hz</string>
+    <string name="fix_edge_title">Voltar pela borda embaixo</string>
+    <string name="fix_edge_desc">Um deslize que começa perto da borda esquerda ou direita da tela de baixo vira Voltar em vez de chegar ao jogo. Estreito reduz essa faixa à metade.</string>
+    <string name="fix_edge_normal">Normal</string>
+    <string name="fix_edge_narrow">Estreito</string>
+    <string name="fix_edge_off">Desligado</string>
+    <string name="fix_edge_off_desc">Desligado tira o Voltar pela borda na tela de cima também: use o botão Voltar ou a barra de gestos lá.</string>
 </resources>

@@ -174,4 +174,21 @@
     <string name="close_ask">Close %1$s?</string>
     <string name="close_detail">Unsaved progress in %1$s is lost.</string>
     <string name="close_do">Close</string>
+    <!-- Touch -->
+    <string name="nav_touch">Touch</string>
+    <string name="touch_fixes">Fixes</string>
+    <string name="fix_failed">The setting did not change. Check System access and try again.</string>
+    <string name="fix_undo">Undo</string>
+    <string name="fix_refresh_title">Top screen refresh</string>
+    <string name="fix_refresh_fast">120 Hz or more</string>
+    <string name="fix_refresh_slow">below 120 Hz</string>
+    <string name="fix_refresh_fast_desc">The top runs at 120 Hz or more, so a touch on the bottom shows in about 12 ms.</string>
+    <string name="fix_refresh_slow_desc">The top runs below 120 Hz. The bottom screen follows the top\'s rhythm, so a touch on the bottom shows about one frame (17 ms) later. 120 Hz uses a little more battery.</string>
+    <string name="fix_refresh_set">Set the top to 120 Hz</string>
+    <string name="fix_edge_title">Edge Back on the bottom</string>
+    <string name="fix_edge_desc">A swipe that starts near the left or right edge of the bottom screen goes Back instead of reaching the game. Narrow halves that strip.</string>
+    <string name="fix_edge_normal">Normal</string>
+    <string name="fix_edge_narrow">Narrow</string>
+    <string name="fix_edge_off">Off</string>
+    <string name="fix_edge_off_desc">Off turns edge Back off on the top screen too: use the Back button or the gesture bar there.</string>
 </resources>

@@ -13,6 +13,7 @@ import com.brumeh.pockethinge.nuts.NutsClient
 import com.brumeh.pockethinge.nuts.NutsProvider
 import com.brumeh.pockethinge.shell.ShellManager
 import com.brumeh.pockethinge.shell.ShizukuInstaller
+import com.brumeh.pockethinge.touch.SettingsFix
 import com.brumeh.pockethinge.update.AppUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,10 @@ class PocketHingeApp : Application() {
         private set
     lateinit var placement: AppPlacement
         private set
+    lateinit var topRefresh: SettingsFix
+        private set
+    lateinit var edgeBack: SettingsFix
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -45,6 +50,8 @@ class PocketHingeApp : Application() {
         controller = ControllerLock(this, shell, safety).also(safety::register)
         nuts = NutsClient(NutsProvider(this)) { NutsProvider.installed(this) }
         placement = AppPlacement(this, shell)
+        topRefresh = SettingsFix.topRefresh(this, shell, safety).also(safety::register)
+        edgeBack = SettingsFix.edgeBack(this, shell, safety).also(safety::register)
         guard()
     }
 

@@ -161,4 +161,20 @@
     <string name="close_ask">¿Cerrar %1$s?</string>
     <string name="close_detail">Se pierde el progreso sin guardar en %1$s.</string>
     <string name="close_do">Cerrar</string>
+    <string name="nav_touch">Táctil</string>
+    <string name="touch_fixes">Arreglos</string>
+    <string name="fix_failed">El ajuste no cambió. Revisa el Acceso al sistema y vuelve a intentarlo.</string>
+    <string name="fix_undo">Deshacer</string>
+    <string name="fix_refresh_title">Frecuencia de la pantalla de arriba</string>
+    <string name="fix_refresh_fast">120 Hz o más</string>
+    <string name="fix_refresh_slow">menos de 120 Hz</string>
+    <string name="fix_refresh_fast_desc">La pantalla de arriba va a 120 Hz o más, así que un toque abajo se ve en unos 12 ms.</string>
+    <string name="fix_refresh_slow_desc">La pantalla de arriba va a menos de 120 Hz. La de abajo sigue el ritmo de la de arriba, así que un toque abajo se ve un fotograma (17 ms) más tarde. 120 Hz gasta un poco más de batería.</string>
+    <string name="fix_refresh_set">Poner la pantalla de arriba a 120 Hz</string>
+    <string name="fix_edge_title">Atrás desde el borde abajo</string>
+    <string name="fix_edge_desc">Un deslizamiento que empieza cerca del borde izquierdo o derecho de la pantalla de abajo va Atrás en vez de llegar al juego. Estrecho reduce esa franja a la mitad.</string>
+    <string name="fix_edge_normal">Normal</string>
+    <string name="fix_edge_narrow">Estrecho</string>
+    <string name="fix_edge_off">Apagado</string>
+    <string name="fix_edge_off_desc">Apagado quita el Atrás desde el borde también en la pantalla de arriba: usa el botón Atrás o la barra de gestos allí.</string>
 </resources>

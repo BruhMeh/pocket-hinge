@@ -8,6 +8,8 @@ import com.brumeh.pockethinge.PocketHingeApp
 import com.brumeh.pockethinge.apps.Placement
 import com.brumeh.pockethinge.apps.Screens
 import com.brumeh.pockethinge.input.PadScreen
+import com.brumeh.pockethinge.touch.EdgeBack
+import com.brumeh.pockethinge.touch.TopRefresh
 import com.brumeh.pockethinge.nuts.NutsState
 import android.os.SystemClock
 import com.brumeh.pockethinge.shell.BackendsStatus
@@ -38,6 +40,13 @@ data class HomeState(
     val placing: Boolean = false,
     /** The last swap or close did not take. */
     val placeFailed: Boolean = false,
+    /** Touch fixes: the settings' values as the ledger keeps them ("min,peak", "left,right"); null until read. */
+    val topRefresh: String? = null,
+    val edgeBack: String? = null,
+    /** Hinge changed them (their before values are kept). */
+    val refreshChanged: Boolean = false,
+    val edgeChanged: Boolean = false,
+    val fixFailed: Boolean = false,
 )
 
 /** The AYANEO Pocket DS, by what its firmware reports (`ro.product.manufacturer` / `ro.product.model`). */
@@ -68,6 +77,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             deps.controller.refresh()
             deps.safety.refresh()
             readScreens()
+            readFixes()
         }
     }
 
@@ -89,6 +99,31 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val s = deps.placement.screens()
         val labels = listOfNotNull(s?.top, s?.bottom).associate { it.pkg to deps.placement.label(it.pkg) }
         _state.update { it.copy(screens = s, labels = labels) }
+    }
+
+    private suspend fun readFixes() {
+        _state.update {
+            it.copy(
+                topRefresh = deps.topRefresh.current(),
+                edgeBack = deps.edgeBack.current(),
+                refreshChanged = deps.safety.changed(deps.topRefresh),
+                edgeChanged = deps.safety.changed(deps.edgeBack),
+            )
+        }
+    }
+
+    fun setTopFast() = fix { deps.topRefresh.set(TopRefresh.FAST_VALUE) }
+
+    fun undoTopRefresh() = fix { deps.safety.putBack(deps.topRefresh) }
+
+    fun setEdgeBack(e: EdgeBack) = fix { deps.edgeBack.set("${e.scale},${e.scale}") }
+
+    private fun fix(action: suspend () -> Boolean) {
+        viewModelScope.launch {
+            val ok = action()
+            readFixes()
+            _state.update { it.copy(fixFailed = !ok) }
+        }
     }
 
     /** Swap screens as [Placement.swap] plans it (the UI confirms first when an app has to reopen). */
