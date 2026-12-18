@@ -247,7 +247,7 @@ private fun Modifier.pageStart(): Modifier {
 
 @Composable
 private fun ago(at: Long): String =
-    android.text.format.DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString().lowercase()
+    android.text.format.DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS).toString().lowercase()
 
 @Composable
 private fun thingsText(t: Catalog.Things): String {

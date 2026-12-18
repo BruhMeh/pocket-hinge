@@ -212,10 +212,18 @@ class HingeHelper : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        // Only an activity is the app in front: an overlay (another app's FPS counter) sends these too.
+        if (!isActivity(pkg, event.className?.toString())) return
         val app = application as PocketHingeApp
         app.games.onFront(pkg, event.displayId)
         if (event.displayId == Placement.TOP && app.games.counts(pkg)) app.companion.onFront(pkg)
         if (event.displayId == Placement.TOP) app.profiles.onFront(pkg)
+    }
+
+    private val activities = HashMap<String, Boolean>()
+
+    private fun isActivity(pkg: String, cls: String?): Boolean = cls != null && activities.getOrPut("$pkg/$cls") {
+        runCatching { packageManager.getActivityInfo(ComponentName(pkg, cls), 0) }.isSuccess
     }
 
     override fun onInterrupt() = Unit
