@@ -22,7 +22,6 @@ sealed interface ShizukuSetupState {
     data class Downloading(val progress: Float?) : ShizukuSetupState
     data object Installing : ShizukuSetupState
     data object WaitingForUser : ShizukuSetupState
-    data object Starting : ShizukuSetupState
     /** [offline]: the download could not reach GitHub (no internet), so the UI can say that plainly. */
     data class Failed(val reason: String, val offline: Boolean = false) : ShizukuSetupState
 }
@@ -89,15 +88,6 @@ class ShizukuInstaller(
 
     /** The command a PC can run: `adb shell <starter>`. */
     fun adbCommand(): String? = starterCommand()?.let { "adb shell $it" }
-
-    suspend fun startWithRoot(): Boolean {
-        val starter = starterCommand() ?: return false
-        if (!shell.status.value.hasRoot) return false
-        _state.value = ShizukuSetupState.Starting
-        val r = shell.exec(Privilege.ROOT, starter, 60_000)
-        _state.value = if (r.ok) ShizukuSetupState.Idle else ShizukuSetupState.Failed(r.output.takeLast(200))
-        return r.ok
-    }
 
     fun openShizuku() {
         context.packageManager.getLaunchIntentForPackage(ShizukuShell.SHIZUKU_PACKAGE)

@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.brumeh.pockethinge.PocketHingeApp
+import com.brumeh.pockethinge.input.PadScreen
 import com.brumeh.pockethinge.shell.BackendsStatus
 import com.brumeh.pockethinge.shell.RootStarter
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,10 @@ data class HomeState(
     val loading: Boolean = true,
     /** Where the "start Shizuku as root" script was saved, shown after the user taps save. */
     val rootStarterPath: String? = null,
+    /** The controller lock can be written: the app holds the grant, or a shell can give it. */
+    val controllerWritable: Boolean = false,
+    /** The last controller change did not take. */
+    val controllerFailed: Boolean = false,
 )
 
 /** The AYANEO Pocket DS, by what its firmware reports (`ro.product.manufacturer` / `ro.product.model`). */
@@ -48,7 +53,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.update { it.copy(loading = true) }
             val backends = deps.shell.refresh(askRoot = force)
-            _state.update { it.copy(backends = backends, loading = false) }
+            _state.update { it.copy(backends = backends, loading = false, controllerWritable = deps.controller.canWrite) }
+            deps.controller.refresh()
         }
     }
 
@@ -56,11 +62,20 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshAccess() {
         viewModelScope.launch {
             val backends = deps.shell.refresh()
-            _state.update { it.copy(backends = backends) }
+            _state.update { it.copy(backends = backends, controllerWritable = deps.controller.canWrite) }
         }
     }
 
     val update = deps.updater.state
+
+    val controller = deps.controller.state
+
+    fun setController(target: PadScreen) {
+        viewModelScope.launch {
+            val ok = deps.controller.set(target)
+            _state.update { it.copy(controllerFailed = !ok) }
+        }
+    }
 
     fun installUpdate() {
         viewModelScope.launch { deps.updater.install() }

@@ -34,7 +34,6 @@
     <string name="shizuku_downloading">Baixando o Shizuku… %1$d%%</string>
     <string name="shizuku_downloading_indeterminate">Baixando o Shizuku…</string>
     <string name="shizuku_installing">Instalando o Shizuku…</string>
-    <string name="shizuku_starting">Iniciando o Shizuku…</string>
     <string name="shizuku_waiting_user">Confirme a instalação na janela do sistema. Se o Android pedir, permita que este app instale apps.</string>
     <string name="shizuku_failed">Falha ao configurar o Shizuku: %1$s</string>
     <string name="shizuku_start_hint">Inicie o Shizuku no app dele com \"Iniciar via depuração sem fio\" (precisa de Wi-Fi), ou de um PC com:</string>
@@ -103,4 +102,15 @@
     <string name="ob_limited_sub">Sem acesso ao sistema a maioria das funções fica desligada. Configure o acesso depois em Configurações.</string>
     <string name="ob_later">Você pode mudar isso depois em Configurações.</string>
     <string name="ob_home">Ir para o início</string>
+    <string name="nav_input">Controles</string>
+    <string name="ctl_title">Controle</string>
+    <string name="ctl_top">Em cima</string>
+    <string name="ctl_bottom">Embaixo</string>
+    <string name="ctl_follow">Seguir o toque</string>
+    <string name="ctl_top_desc">O controle fica no jogo de cima quando você toca embaixo.</string>
+    <string name="ctl_bottom_desc">O controle fica na tela de baixo quando você toca em cima.</string>
+    <string name="ctl_follow_desc">O controle segue a última tela que você tocou.</string>
+    <string name="ctl_bxy_note">Com Em cima, um jogo na tela de cima continua recebendo B, X e Y mesmo depois de você tocar na tela de baixo. O Controller Focus Lock da própria AYANEO é o mesmo ajuste: uma mudança em um aparece no outro.</string>
+    <string name="ctl_failed">O ajuste do controle não mudou. Confira o Acesso ao sistema em Configurações e tente de novo.</string>
+    <string name="need_shell">Precisa de acesso shell: Shizuku ou o root daemon da AYANEO.</string>
 </resources>

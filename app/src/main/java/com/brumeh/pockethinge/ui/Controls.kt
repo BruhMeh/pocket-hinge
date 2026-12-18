@@ -87,7 +87,7 @@ fun AppChip(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, minWidth: Dp = 104.dp) {
+fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, minWidth: Dp = 104.dp, enabled: Boolean = true) {
     if (options.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val fit = ((maxWidth + Gap) / (minWidth + Gap)).toInt().coerceIn(1, options.size)
@@ -102,6 +102,7 @@ fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) 
                 FilterChip(
                     selected = selected == value,
                     onClick = { onSelect(value) },
+                    enabled = enabled,
                     // The fill alone is a colour cue: the check says "chosen" too.
                     leadingIcon = if (selected == value) ({ Icon(Icons.Default.Check, null, Modifier.size(18.dp)) }) else null,
                     label = {

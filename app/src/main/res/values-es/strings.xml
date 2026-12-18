@@ -34,7 +34,6 @@
     <string name="shizuku_downloading">Descargando Shizuku… %1$d%%</string>
     <string name="shizuku_downloading_indeterminate">Descargando Shizuku…</string>
     <string name="shizuku_installing">Instalando Shizuku…</string>
-    <string name="shizuku_starting">Iniciando Shizuku…</string>
     <string name="shizuku_waiting_user">Confirma la instalación en la ventana del sistema. Si Android lo pide, permite que esta app instale apps.</string>
     <string name="shizuku_failed">Falló la configuración de Shizuku: %1$s</string>
     <string name="shizuku_start_hint">Inicia Shizuku en su app con \"Iniciar mediante depuración inalámbrica\" (necesita Wi-Fi), o desde un PC con:</string>
@@ -103,4 +102,15 @@
     <string name="ob_limited_sub">Sin acceso al sistema la mayoría de las funciones quedan apagadas. Configura el acceso más tarde en Ajustes.</string>
     <string name="ob_later">Puedes cambiarlo más tarde en Ajustes.</string>
     <string name="ob_home">Ir al inicio</string>
+    <string name="nav_input">Controles</string>
+    <string name="ctl_title">Mando</string>
+    <string name="ctl_top">Arriba</string>
+    <string name="ctl_bottom">Abajo</string>
+    <string name="ctl_follow">Seguir el toque</string>
+    <string name="ctl_top_desc">El mando se queda en el juego de arriba cuando tocas abajo.</string>
+    <string name="ctl_bottom_desc">El mando se queda en la pantalla de abajo cuando tocas arriba.</string>
+    <string name="ctl_follow_desc">El mando sigue a la última pantalla que tocaste.</string>
+    <string name="ctl_bxy_note">Con Arriba, un juego en la pantalla de arriba sigue recibiendo B, X e Y aunque toques la pantalla de abajo. El Controller Focus Lock de la propia AYANEO es el mismo ajuste: un cambio en uno se ve en el otro.</string>
+    <string name="ctl_failed">El ajuste del mando no cambió. Revisa el Acceso al sistema en Ajustes y vuelve a intentarlo.</string>
+    <string name="need_shell">Necesita acceso shell: Shizuku o el root daemon de AYANEO.</string>
 </resources>

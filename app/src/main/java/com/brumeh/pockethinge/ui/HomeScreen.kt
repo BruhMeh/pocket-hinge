@@ -76,6 +76,7 @@ fun HomeScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     val update by vm.update.collectAsStateWithLifecycle()
     Page(R.string.nav_home, vm) {
         DeviceHero(state)
+        ControllerCard(vm, note = false)
         UpdateCard(update, onInstall = vm::installUpdate)
         if (state.backends.checked && !state.backends.hasShell) {
             SectionCard(stringResource(R.string.section_access)) {
@@ -106,7 +107,7 @@ fun SettingsScreen(vm: HomeViewModel, onSetup: () -> Unit) {
 /** A page: top bar with refresh, then its cards in one scrolling column. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Page(title: Int, vm: HomeViewModel, content: @Composable () -> Unit) {
+internal fun Page(title: Int, vm: HomeViewModel, content: @Composable () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     // Back from the system installer, Shizuku or Settings: re-read what is available.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
@@ -303,8 +304,7 @@ private fun ShizukuSetup(state: HomeState, setup: ShizukuSetupState, vm: HomeVie
     val b = state.backends
     if (!b.checked) return
     val clipboard = LocalClipboardManager.current
-    val busy = setup is ShizukuSetupState.Downloading || setup is ShizukuSetupState.Installing ||
-        setup is ShizukuSetupState.Starting
+    val busy = setup is ShizukuSetupState.Downloading || setup is ShizukuSetupState.Installing
     when (setup) {
         is ShizukuSetupState.Downloading -> {
             val p = setup.progress
@@ -317,7 +317,6 @@ private fun ShizukuSetup(state: HomeState, setup: ShizukuSetupState, vm: HomeVie
             }
         }
         ShizukuSetupState.Installing -> Muted(stringResource(R.string.shizuku_installing))
-        ShizukuSetupState.Starting -> Muted(stringResource(R.string.shizuku_starting))
         ShizukuSetupState.WaitingForUser ->
             if (b.shizuku == ShizukuState.NOT_INSTALLED) Muted(stringResource(R.string.shizuku_waiting_user))
         is ShizukuSetupState.Failed -> Text(

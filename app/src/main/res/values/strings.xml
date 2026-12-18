@@ -40,7 +40,6 @@
     <string name="shizuku_downloading">Downloading Shizuku… %1$d%%</string>
     <string name="shizuku_downloading_indeterminate">Downloading Shizuku…</string>
     <string name="shizuku_installing">Installing Shizuku…</string>
-    <string name="shizuku_starting">Starting Shizuku…</string>
     <string name="shizuku_waiting_user">Confirm the installation in the system dialog. If Android asks, allow this app to install apps.</string>
     <string name="shizuku_failed">Shizuku setup failed: %1$s</string>
     <string name="shizuku_start_hint">Start Shizuku in its app with \"Start via Wireless debugging\" (Wi-Fi needed), or from a PC with:</string>
@@ -111,4 +110,16 @@
     <string name="ob_limited_sub">Without system access most features stay off. Set up access later in Settings.</string>
     <string name="ob_later">You can change this later in Settings.</string>
     <string name="ob_home">Go to home</string>
+    <!-- Input: controller -->
+    <string name="nav_input">Input</string>
+    <string name="ctl_title">Controller</string>
+    <string name="ctl_top">Top</string>
+    <string name="ctl_bottom">Bottom</string>
+    <string name="ctl_follow">Follow touch</string>
+    <string name="ctl_top_desc">The pad stays on the top game when you touch below.</string>
+    <string name="ctl_bottom_desc">The pad stays on the bottom screen when you touch the top.</string>
+    <string name="ctl_follow_desc">The pad follows the screen you touched last.</string>
+    <string name="ctl_bxy_note">With Top, a game on the top screen keeps B, X and Y even after you touch the bottom screen. AYANEO\'s own Controller Focus Lock is the same setting: a change in either shows in both.</string>
+    <string name="ctl_failed">The controller setting did not change. Check System access in Settings and try again.</string>
+    <string name="need_shell">Needs shell access: Shizuku or AYANEO\'s root daemon.</string>
 </resources>

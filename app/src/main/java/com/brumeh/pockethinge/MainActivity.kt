@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -91,9 +92,10 @@ import com.brumeh.pockethinge.ui.LocalRailShown
 import com.brumeh.pockethinge.ui.HomeViewModel
 import com.brumeh.pockethinge.ui.OnboardingScreen
 import com.brumeh.pockethinge.ui.SettingsScreen
+import com.brumeh.pockethinge.ui.InputScreen
 import com.brumeh.pockethinge.ui.theme.PocketHingeTheme
 
-enum class Screen { HOME, SETTINGS, SETUP }
+enum class Screen { HOME, INPUT, SETTINGS, SETUP }
 
 class MainActivity : ComponentActivity() {
     /** Moves to the previous (-1) or next (1) open section; set while the sections are shown. */
@@ -132,6 +134,7 @@ class MainActivity : ComponentActivity() {
                             },
                         )
                         Screen.HOME -> HomeScreen(home, onSetup = toAccess)
+                        Screen.INPUT -> InputScreen(home)
                         Screen.SETTINGS -> SettingsScreen(home, onSetup = toAccess)
                     }
                 }
@@ -296,6 +299,7 @@ private val RAIL_WIDTH = 64.dp
 /** The rail's sections, their names and icons. */
 private val SECTIONS = listOf(
     Triple(Screen.HOME, R.string.nav_home, Icons.Rounded.Home),
+    Triple(Screen.INPUT, R.string.nav_input, Icons.Rounded.SportsEsports),
     Triple(Screen.SETTINGS, R.string.nav_settings, Icons.Rounded.Settings),
 )
 
