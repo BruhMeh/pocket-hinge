@@ -363,7 +363,7 @@
     <string name="kbd_name_accents">Letras com acento</string>
     <string name="kbd_keeps_nothing">O teclado do Hinge não guarda nada do que você digita, nem senhas: sem histórico, sem sugestões, nada enviado a lugar nenhum.</string>
     <string name="panel_switch">Painel embaixo enquanto joga</string>
-    <string name="panel_switch_desc">Sobre o launcher da AYANEO, nunca tira o controle do jogo</string>
+    <string name="panel_switch_desc">Na tela que o jogo deixa livre, nunca tira o controle do jogo</string>
     <string name="panel_show">Mostrar o painel de baixo</string>
     <string name="panel_done">Pronto</string>
     <string name="panel_not_installed">Não instalado</string>

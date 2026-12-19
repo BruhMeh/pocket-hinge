@@ -380,7 +380,7 @@
     <string name="kbd_name_accents">Accented letters</string>
     <string name="kbd_keeps_nothing">Hinge keyboard keeps nothing you type, passwords included: no history, no suggestions, nothing sent anywhere.</string>
     <string name="panel_switch">Bottom panel while playing</string>
-    <string name="panel_switch_desc">Over AYANEO\'s launcher, never takes the pad from the game</string>
+    <string name="panel_switch_desc">On the screen the game leaves free, never takes the pad from the game</string>
     <string name="panel_show">Show the bottom panel</string>
     <string name="panel_done">Done</string>
     <string name="panel_not_installed">Not installed</string>
