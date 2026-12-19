@@ -74,6 +74,8 @@ TILE_SCREENS="210 565"; SHEET_BOTTOM_OFF="510 562"; CONFIRM_OFF="738 700"; TOP_U
 TOP_TILE_SCREENS="1102 770"; TOP_SHEET_OFF="960 756"; TOP_CONFIRM_OFF="1392 971"; BOT_UNDO="902 643"
 panel_on() { S dumpsys window windows > "$TMP/win.txt"; [ "$("$PY" "$UIPY" window "$(NATIVE "$TMP/win.txt")" "$PKG" "$1" | tr -d '\r')" = 1 ]; }
 panel_up() { panel_on 2; }
+# A Hinge window (the panel, or Keep/Undo) on display $1 within 8 s: screen off takes a second or two with root.
+wait_on() { local i; for i in $(seq 1 8); do panel_on "$1" && return 0; sleep 1; done; return 1; }
 wait_panel() { local i; for i in $(seq 1 "${2:-8}"); do if panel_up; then [ "$1" = up ] && return 0; else [ "$1" = down ] && return 0; fi; sleep 1; done; return 1; }
 launch() { local c; c=$(S cmd package resolve-activity --brief "$1" | tail -1); S am start -W --display 0 -n "$c" >/dev/null; sleep 4; }
 installed() { S pm path "$1" | grep -q package:; }
@@ -220,7 +222,7 @@ if installed "$RA"; then
   S input -d 0 tap $TOP_WAKE; sleep 1.5; S input -d 0 tap $TOP_TILE_SCREENS; sleep 1.5
   S input -d 0 tap $TOP_SHEET_OFF; sleep 1.5; S input -d 0 tap $TOP_CONFIRM_OFF; sleep 2
   check "$(scr)" "1/Off/On" "panel on top: Top off powers the top panel off"
-  panel_on 2 && { ok "panel on top: Keep and Undo on the bottom screen"; shot countdown-panel-top; } || no "panel on top: Keep and Undo on the bottom screen"
+  wait_on 2 && { ok "panel on top: Keep and Undo on the bottom screen"; shot countdown-panel-top; } || no "panel on top: Keep and Undo on the bottom screen"
   btap $BOT_UNDO 2; check "$(scr)" "$B_WAS" "Undo on the bottom screen: both screens on"
   check "$(S logcat -d | grep -ciE 'reopening input devices' | tr -d '\r')" 0 "panel on top, top off and on: no input devices reopened"
   up=0; for i in $(seq 1 8); do panel_on 0 && { up=1; break; }; sleep 1; done
@@ -255,14 +257,16 @@ check "$(scr)" "$B_WAS" "both screens on again after the countdown"
 # The top off from Screens: Hinge's page goes dark with it, so Keep and Undo show on the bottom screen.
 hinge; section Screens; tap "Screen off"; tap "Top off…" && tap "Turn off top screen" 2
 check "$(scr)" "1/Off/On" "Top off: top panel off, dual_display_mode unchanged"
-panel_on 2 && { ok "top off: Keep and Undo on the bottom screen"; shot countdown-bottom; } || no "top off: Keep and Undo on the bottom screen"
+wait_on 2 && { ok "top off: Keep and Undo on the bottom screen"; shot countdown-bottom; } || no "top off: Keep and Undo on the bottom screen"
 btap $BOT_UNDO 2; check "$(scr)" "$B_WAS" "Undo on the bottom screen: both screens on"
 check "$(S logcat -d | grep -ciE 'reopening input devices' | tr -d '\r')" 0 "no input devices reopened"
 # From the panel over a game: Keep and Undo on the top screen (their window; uiautomator does not dump it).
 if installed "$RA"; then
-  launch "$RA"; wait_panel up
+  # The panel's overlay is made again after uiautomator reconnects the helper: give it time.
+  launch "$RA"; wait_panel up 15 && ok "panel up over RetroArch" || no "panel up over RetroArch"
+  sleep 4   # uiautomator above makes the helper reconnect, and the panel is made again: that closes an open sheet
   btap $WAKE; btap $TILE_SCREENS; btap $SHEET_BOTTOM_OFF; btap $CONFIRM_OFF 2
-  panel_on 0 && { ok "bottom off from the panel over a game: Keep and Undo on the top screen"; shot countdown-top; } ||
+  wait_on 0 && { ok "bottom off from the panel over a game: Keep and Undo on the top screen"; shot countdown-top; } ||
     no "bottom off from the panel over a game: Keep and Undo on the top screen"
   S input -d 0 tap $TOP_UNDO; sleep 2
   check "$(scr)" "$B_WAS" "Undo on the top screen: both screens on"
