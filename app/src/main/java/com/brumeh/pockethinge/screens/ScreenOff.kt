@@ -86,7 +86,15 @@ object ScreenModes {
         "echo 0 > $EVENT_REPORT; i=0; while [ \$i -lt 20 ]; do [ \"\$(cat ${BottomBrightness.NODE})\" = 0 ] || echo 0 > ${BottomBrightness.NODE}; " +
             "sleep 0.2; i=\$((i+1)); done"
 
-    fun undark(raw: Int) = "echo $raw > ${BottomBrightness.NODE}; echo 1 > $EVENT_REPORT"
+    /** Also both on through the mode if something else (AYANEO's panel) has turned the bottom off since. */
+    fun undark(raw: Int) =
+        "echo $raw > ${BottomBrightness.NODE}; echo 1 > $EVENT_REPORT; [ \"\$(settings get global $KEY)\" = 1 ] || { ${bothOn()}; }"
+
+    /**
+     * Hinge's dark bottom is still on: AYANEO's [mode] is both-on and the backlight [node] reads 0. A node
+     * that can't be read (null) counts as dark: lighting a lit screen is harmless, leaving a dark one is not.
+     */
+    inline fun stillDark(mode: String, node: () -> Int?) = ScreenOffMode.of(mode) == ScreenOffMode.NONE && (node() ?: 0) == 0
 
     /** The screen a ledger value turns off: AYANEO's mode, or [DARK]. */
     fun modeOf(value: String?) = if (value?.trim() == DARK) ScreenOffMode.BOTTOM else ScreenOffMode.of(value)
@@ -111,8 +119,9 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     override suspend fun current(): String = withContext(Dispatchers.IO) {
         val mode = Settings.Global.getString(context.contentResolver, ScreenModes.KEY).orEmpty()
-        val dark = bottomRaw != null && ScreenOffMode.of(mode) == ScreenOffMode.NONE && shell.status.value.hasRoot &&
-            runCatching { shell.exec(Privilege.ROOT, "cat ${BottomBrightness.NODE}") }.getOrNull()?.output?.trim() == "0"
+        val dark = bottomRaw != null && shell.status.value.hasRoot && ScreenModes.stillDark(mode) {
+            runCatching { shell.exec(Privilege.ROOT, "cat ${BottomBrightness.NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()
+        }
         if (dark) ScreenModes.DARK else mode
     }
 
@@ -160,9 +169,13 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         ScreenOffMode.TOP -> R.string.scr_off_top_state
     }
 
-    /** Reads the mode now (AYANEO's panel may have changed it). */
-    suspend fun refresh() {
+    /**
+     * Reads the mode now (AYANEO's panel may have changed it). At [start], after Safety ended what a
+     * process that is gone left: a bottom found lit makes the raw kept for it stale.
+     */
+    suspend fun refresh(start: Boolean = false) {
         val m = ScreenModes.modeOf(current())
+        if (start && m == ScreenOffMode.NONE) bottomRaw = null
         _state.update { if (m == ScreenOffMode.NONE) ScreenOffState() else it.copy(mode = m) }
     }
 
@@ -172,7 +185,8 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         if (shell.status.value.hasRoot) {
             topRaw = runCatching { shell.exec(Privilege.ROOT, "cat ${Bright.TOP_NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()
             if (mode == ScreenOffMode.BOTTOM) {
-                bottomRaw = runCatching { shell.exec(Privilege.ROOT, "cat ${BottomBrightness.NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+                // Already dark (0) keeps the raw saved before: never 0 as the level to go back to.
+                bottomRaw = runCatching { shell.exec(Privilege.ROOT, "cat ${BottomBrightness.NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: bottomRaw
             }
         }
         val value = if (mode == ScreenOffMode.BOTTOM && bottomRaw != null) ScreenModes.DARK else mode.value

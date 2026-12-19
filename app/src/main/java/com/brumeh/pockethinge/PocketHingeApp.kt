@@ -120,7 +120,7 @@ class PocketHingeApp : Application() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope.launch {
             safety.onStart()
-            screenOff.refresh()
+            screenOff.refresh(start = true)
             // Needs the shell checked first: without it the panel can't tell what the screens hold.
             panel.sync()
         }

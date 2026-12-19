@@ -11,6 +11,10 @@ import com.brumeh.pockethinge.screens.ScreenOffMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +70,9 @@ class Profiles(private val context: Context) {
     private var beforeTop: String? = null
     private var turnedOff = false
 
+    /** The app on top by the last front change that counts (an app, home or Hinge): the last change wins. */
+    @Volatile private var front: String? = null
+
     fun get(pkg: String): Profile {
         val o = runCatching { JSONObject(prefs.getString(pkg, null) ?: return Profile()) }.getOrNull() ?: return Profile()
         return Profile(
@@ -83,9 +90,14 @@ class Profiles(private val context: Context) {
     /** From the helper: [pkg] came to the front of the top screen. */
     fun onFront(pkg: String) {
         val self = context.packageName
-        if (pkg == active) return
+        if (pkg == active) {
+            front = pkg
+            return
+        }
         val counts = app.games.counts(pkg)
-        if (ProfileRules.leaves(pkg, active, counts, isHome(pkg), self)) {
+        val home = isHome(pkg)
+        if (counts || home || pkg == self) front = pkg
+        if (ProfileRules.leaves(pkg, active, counts, home, self)) {
             job?.cancel()
             scope.launch { lock.withLock { putBack() } }
         }
@@ -115,10 +127,18 @@ class Profiles(private val context: Context) {
                 val out = shell.exec(shell.readPrivilege, PanelLogic.SNAP_COMMAND).output
                 PanelLogic.snap(out.substringBefore(PanelLogic.SPLIT), out.substringAfter(PanelLogic.SPLIT), context.packageName, app.games::keepsBottom, app.games::isFrontend, app.games::keepsOther)
             }.getOrNull()
-            if (active == pkg && snap != null && snap.topApp == pkg && !snap.bottomTaken && app.screenOff.turnOff(ScreenOffMode.BOTTOM)) {
-                // The user chose this for the game: no countdown; the notification and leaving the game bring it back.
-                app.screenOff.keep()
-                turnedOff = true
+            if (active == pkg && front == pkg && snap != null && snap.topApp == pkg && !snap.bottomTaken && currentCoroutineContext().isActive) {
+                // Not cancellable once started: a leave cancels this job, and a cancel inside turnOff (after the
+                // screen went off) left turnedOff false, so the leave's putBack, queued behind, kept it off.
+                withContext(NonCancellable) {
+                    if (app.screenOff.turnOff(ScreenOffMode.BOTTOM)) {
+                        // The user chose this for the game: no countdown; the notification and leaving the game bring it back.
+                        app.screenOff.keep()
+                        turnedOff = true
+                    }
+                    // Left while the screen went off: a leave that came before this app was active queued no putBack.
+                    if (front != pkg) putBack()
+                }
             }
         }
         _applied.value = pkg to System.currentTimeMillis()
@@ -128,10 +148,9 @@ class Profiles(private val context: Context) {
         val pkg = active ?: return
         val p = get(pkg)
         active = null
-        if (turnedOff) {
-            turnedOff = false
-            if (app.screenOff.state.value.mode == ScreenOffMode.BOTTOM) app.screenOff.bothOn()
-        }
+        // Still Hinge's off while it is on the ledger, whatever the state reads (a refresh can read the dark bottom
+        // as lit for a moment); off the ledger, the user already brought it back. Failed: the next leave tries again.
+        if (turnedOff && (!app.safety.changed(app.screenOff) || app.screenOff.bothOn())) turnedOff = false
         beforeController?.let { before ->
             p.controller?.let { ours -> ProfileRules.putBack(before, ours, app.controller.state.value)?.let { app.controller.set(it) } }
         }

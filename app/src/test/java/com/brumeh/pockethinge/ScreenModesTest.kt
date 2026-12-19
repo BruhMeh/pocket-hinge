@@ -47,11 +47,23 @@ class ScreenModesTest {
             "echo 0 > /sys/class/backlight/panel1-backlight/brightness; echo 0 > /sys/bus/i2c/devices/2-005d/event_report",
             ScreenModes.dark(),
         )
-        assertEquals(
-            "echo 38 > /sys/class/backlight/panel1-backlight/brightness; echo 1 > /sys/bus/i2c/devices/2-005d/event_report",
-            ScreenModes.undark(38),
+        assertTrue(
+            ScreenModes.undark(38).startsWith(
+                "echo 38 > /sys/class/backlight/panel1-backlight/brightness; echo 1 > /sys/bus/i2c/devices/2-005d/event_report; ",
+            ),
         )
-        assertTrue(!ScreenModes.dark().contains("dual_display_mode") && !ScreenModes.undark(1).contains("dual_display_mode"))
+        // The mode only when it is not both-on already (something else turned the bottom off since).
+        assertTrue(ScreenModes.undark(38).contains("[ \"\$(settings get global dual_display_mode)\" = 1 ] || { settings put global dual_display_mode 1;"))
+        assertTrue(!ScreenModes.dark().contains("dual_display_mode"))
         assertTrue(ScreenModes.darkAfterWake().contains("echo 0 > /sys/class/backlight/panel1-backlight/brightness"))
+    }
+
+    @Test
+    fun anUnreadableBacklightCountsAsStillDark() {
+        assertTrue(ScreenModes.stillDark("1") { 0 })
+        assertTrue(ScreenModes.stillDark("1") { null })
+        assertTrue(!ScreenModes.stillDark("1") { 38 })
+        // AYANEO's own bottom off is not Hinge's dark bottom, and the node is not read for it.
+        assertTrue(!ScreenModes.stillDark("3") { error("not read") })
     }
 }
