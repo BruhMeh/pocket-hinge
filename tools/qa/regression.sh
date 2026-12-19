@@ -292,6 +292,10 @@ else [ "$(g global locked_focus_display_id)" != 2 ] && ok "Put everything back: 
 # Put back leaves the page scrolled past that line: back to the page's top first.
 for i in 1 2 3; do S input -d 0 swipe 1000 300 1000 950 200; done; sleep 1
 seen "Hinge hasn't changed any setting." && ok "Safety lists nothing changed" || no "Safety lists nothing changed"
+# No root process Hinge started (the watchdog and its checks, the panel power command) keeps a core busy.
+S ps -A -o PID,PPID,USER,%CPU,ARGS > "$TMP/ps.txt"
+HOT=$("$PY" "$UIPY" hot "$(NATIVE "$TMP/ps.txt")" 10 | tr -d '\r')
+[ -z "$HOT" ] && ok "no Hinge root process above 10 % CPU" || no "Hinge root processes above 10 % CPU: $(echo "$HOT" | tr '\n' ';')"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Put back through Hinge what the run started with (the helper, the controller lock, the keyboard, edge Back).

@@ -94,9 +94,11 @@ object WatchdogScript {
 
     /**
      * The pid in [PID] only if that process is still this script: a stale pid reused by another
-     * process must never be killed. NUL-separated cmdline: toybox grep stops at the first NUL.
+     * process must never be killed. `ps` reads the command line and skips a pid that is gone; a reader
+     * of /proc/<pid>/cmdline (toybox tr) spun at full CPU forever once that process exited mid-read.
+     * Bounded by `timeout` all the same.
      */
-    private const val OURS = "p=\$(cat $PID 2>/dev/null); [ -n \"\$p\" ] && tr '\\0' '\\n' < /proc/\$p/cmdline 2>/dev/null | grep -q pockethinge-wd"
+    private const val OURS = "p=\$(cat $PID 2>/dev/null); [ -n \"\$p\" ] && timeout 3 ps -o ARGS= -p \"\$p\" 2>/dev/null | grep -q pockethinge-wd"
 
     /** Stops the running watchdog, if any. -9: sh defers SIGTERM until its `sleep` child ends. */
     const val STOP = "$OURS && kill -9 \$p; rm -f $FILE $PID; true"

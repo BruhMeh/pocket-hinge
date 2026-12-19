@@ -84,9 +84,11 @@ class SafetyTest {
 
     @Test fun stopAndAliveTrustThePidOnlyWhenItIsStillTheWatchdog() {
         for (cmd in listOf(WatchdogScript.STOP, WatchdogScript.ALIVE)) {
-            val proc = cmd.indexOf("/proc/\$p/cmdline")
+            val ps = cmd.indexOf("timeout 3 ps -o ARGS= -p \"\$p\"")
             val ours = cmd.indexOf("grep -q pockethinge-wd")
-            assertTrue(cmd, proc >= 0 && ours > proc)
+            assertTrue(cmd, ps >= 0 && ours > ps)
+            // Nothing reads /proc/<pid>/... directly: a reader of a process that exits mid-read can spin forever.
+            assertFalse(cmd, cmd.contains("/proc/"))
         }
         // The kill comes only after the cmdline check, chained with &&.
         val kill = WatchdogScript.STOP.indexOf("kill -9")
