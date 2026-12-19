@@ -69,6 +69,11 @@ way back:
 - **Both screens on** in Hinge, on the screen that stays on, and in Hinge's notification.
 - If Hinge stops, both screens come back on: within 5 seconds with root, otherwise the next time Hinge starts.
 
+With root, Hinge turns the bottom screen off by setting its backlight to 0 and stopping its touch, and leaves AYANEO's
+screen mode alone. Every switch of that mode makes Android reconnect all controllers, and a game that is running, such as
+RetroArch, can stop reacting to the buttons until it restarts. Without root, Hinge switches the mode, as AYANEO's own
+panel does. After the screen wakes, the bottom may light up for a moment before Hinge turns it off again.
+
 ## Safety: everything can be put back
 
 Hinge remembers the value of every system setting it finds before changing it.

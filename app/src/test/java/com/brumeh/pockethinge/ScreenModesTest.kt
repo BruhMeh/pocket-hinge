@@ -38,4 +38,20 @@ class ScreenModesTest {
         assertTrue(ScreenModes.bothOn(topRaw = 9).contains("echo 9 > /sys/class/backlight/panel0-backlight/brightness"))
         assertTrue(!ScreenModes.bothOn().contains("panel0"))
     }
+
+    @Test
+    fun darkBottomNeverTouchesTheModeSetting() {
+        assertEquals(ScreenOffMode.BOTTOM, ScreenModes.modeOf(ScreenModes.DARK))
+        assertEquals(ScreenOffMode.TOP, ScreenModes.modeOf("4"))
+        assertEquals(
+            "echo 0 > /sys/class/backlight/panel1-backlight/brightness; echo 0 > /sys/bus/i2c/devices/2-005d/event_report",
+            ScreenModes.dark(),
+        )
+        assertEquals(
+            "echo 38 > /sys/class/backlight/panel1-backlight/brightness; echo 1 > /sys/bus/i2c/devices/2-005d/event_report",
+            ScreenModes.undark(38),
+        )
+        assertTrue(!ScreenModes.dark().contains("dual_display_mode") && !ScreenModes.undark(1).contains("dual_display_mode"))
+        assertTrue(ScreenModes.darkAfterWake().contains("echo 0 > /sys/class/backlight/panel1-backlight/brightness"))
+    }
 }

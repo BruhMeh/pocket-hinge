@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Bottom off no longer makes the game lose the controller** with root: the bottom screen goes dark through its backlight and touch, without switching AYANEO's screen mode, which reconnects every controller.
+- Keep and Undo show on the top screen again when the bottom is turned off from the bottom panel; before, they could be missing and the bottom always came back after 15 seconds.
+
 ## 0.9.2 (beta)
 
 ### Bottom panel

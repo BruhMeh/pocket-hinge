@@ -68,6 +68,8 @@ btap() { S input -d 2 tap "$1" "$2"; sleep "${3:-1.5}"; }
 WAKE="300 200"; TILE_TOUCHPAD="510 565"; TAB_HIDE="865 700"; PAD_TOUCH="320 700"; PAD_DONE="842 700"
 # On the 1920x1080 top screen (853x480 dp, the game on the bottom): the live block, and Hide, the last of the tabs.
 TOP_WAKE="600 400"; TOP_TAB_HIDE="1599 972"
+# Bottom off from the panel: the Screens tile, Bottom off in its sheet, then Turn off; Undo of the countdown on top.
+TILE_SCREENS="210 565"; SHEET_BOTTOM_OFF="510 562"; CONFIRM_OFF="738 700"; TOP_UNDO="1575 882"
 panel_on() { S dumpsys window windows > "$TMP/win.txt"; [ "$("$PY" "$UIPY" window "$(NATIVE "$TMP/win.txt")" "$PKG" "$1" | tr -d '\r')" = 1 ]; }
 panel_up() { panel_on 2; }
 wait_panel() { local i; for i in $(seq 1 "${2:-8}"); do if panel_up; then [ "$1" = up ] && return 0; else [ "$1" = down ] && return 0; fi; sleep 1; done; return 1; }
@@ -225,21 +227,37 @@ check "$(g global locked_focus_display_id)" "$LOCK_WAS" "put back to $LOCK_WAS t
 # ---------------------------------------------------------------------------------------------------------------
 area "4 Bottom off"
 hinge; section Home
+# With root the bottom goes dark (backlight 0, touch off) without a mode change: a mode change reopens every input
+# device and a running emulator loses the pad.
+bdark() { echo "$(g global dual_display_mode)/$(S "xsu -c 'cat /sys/class/backlight/panel1-backlight/brightness'" | tr -d '\r')"; }
+B_WAS=$(bdark)
 off_now() { tap "Bottom off…" && tap "Turn off bottom screen" 2; }
-off_now; check "$(g global dual_display_mode)" 3 "Bottom off: dual_display_mode 3"
+S logcat -c
+off_now; check "$(bdark)" "1/0" "Bottom off: backlight 0, dual_display_mode unchanged"
 seen "Undo" && ok "countdown with Undo on the top screen" || no "countdown with Undo on the top screen"
-tap Undo; check "$(g global dual_display_mode)" 1 "Undo: both screens on"
+tap Undo; check "$(bdark)" "$B_WAS" "Undo: both screens on"
 off_now; sleep 18
-check "$(g global dual_display_mode)" 1 "both screens on again after the countdown"
+check "$(bdark)" "$B_WAS" "both screens on again after the countdown"
+check "$(S logcat -d | grep -ciE 'reopening input devices' | tr -d '\r')" 0 "no input devices reopened"
+# From the panel over a game: Keep and Undo on the top screen (their window; uiautomator does not dump it).
+if installed "$RA"; then
+  launch "$RA"; wait_panel up
+  btap $WAKE; btap $TILE_SCREENS; btap $SHEET_BOTTOM_OFF; btap $CONFIRM_OFF 2
+  panel_on 0 && { ok "bottom off from the panel over a game: Keep and Undo on the top screen"; shot countdown-top; } ||
+    no "bottom off from the panel over a game: Keep and Undo on the top screen"
+  S input -d 0 tap $TOP_UNDO; sleep 2
+  check "$(bdark)" "$B_WAS" "Undo on the top screen: both screens on"
+  S am force-stop "$RA"
+fi
 
 # ---------------------------------------------------------------------------------------------------------------
 area "5 Safety"
 # A temporary state outlives no Hinge process: bottom off, kept, then the process is killed (no crash handler runs).
 hinge; section Home; off_now; tap Keep 1
-check "$(g global dual_display_mode)" 3 "bottom off and kept"
+check "$(bdark)" "1/0" "bottom off and kept"
 S "xsu -c 'kill -9 \$(pidof $PKG)'" >/dev/null 2>&1 || S "kill -9 \$(pidof $PKG)"
-for i in $(seq 1 15); do [ "$(g global dual_display_mode)" = 1 ] && break; sleep 1; done
-check "$(g global dual_display_mode)" 1 "after kill -9 of Hinge: both screens on (watchdog)"
+for i in $(seq 1 15); do [ "$(bdark)" = "$B_WAS" ] && break; sleep 1; done
+check "$(bdark)" "$B_WAS" "after kill -9 of Hinge: both screens on (watchdog)"
 # Put everything back: every setting Hinge changed goes to its before value.
 LEDGER=$(S run-as "$PKG" cat shared_prefs/safety.xml 2>/dev/null)
 CTL_BEFORE=$(echo "$LEDGER" | grep -o 'name="before.controller">[^<]*' | sed 's/.*>//')
@@ -248,6 +266,8 @@ hinge; section Settings
 tap "Put everything back" && tap "Put back" 3
 if [ -n "$CTL_BEFORE" ]; then check "$(g global locked_focus_display_id)" "$CTL_BEFORE" "Put everything back: controller to $CTL_BEFORE"
 else [ "$(g global locked_focus_display_id)" != 2 ] && ok "Put everything back: controller changed back" || no "Put everything back: controller"; fi
+# Put back leaves the page scrolled past that line: back to the page's top first.
+for i in 1 2 3; do S input -d 0 swipe 1000 300 1000 950 200; done; sleep 1
 seen "Hinge hasn't changed any setting." && ok "Safety lists nothing changed" || no "Safety lists nothing changed"
 
 # ---------------------------------------------------------------------------------------------------------------

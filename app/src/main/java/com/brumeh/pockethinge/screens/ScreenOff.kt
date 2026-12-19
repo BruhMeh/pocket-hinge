@@ -73,14 +73,31 @@ object ScreenModes {
      */
     fun wakeFix(root: Boolean) =
         if (root) "echo 0 > $EVENT_REPORT" else "settings put global $KEY 1; settings put global $KEY ${ScreenOffMode.BOTTOM.value}"
+
+    /**
+     * The bottom off with root: its backlight at 0 and its touch reporting off, AYANEO's mode left as
+     * it is. Every mode change makes the system reopen all input devices with new ids, and a running
+     * emulator then loses the pad; this way nothing is reopened. A wake turns the backlight on again.
+     */
+    const val DARK = "dark"
+    fun dark() = "echo 0 > ${BottomBrightness.NODE}; echo 0 > $EVENT_REPORT"
+    /** After a wake the firmware lights the bottom again about 1 s in: kept at 0 for 4 s. */
+    fun darkAfterWake() =
+        "echo 0 > $EVENT_REPORT; i=0; while [ \$i -lt 20 ]; do [ \"\$(cat ${BottomBrightness.NODE})\" = 0 ] || echo 0 > ${BottomBrightness.NODE}; " +
+            "sleep 0.2; i=\$((i+1)); done"
+
+    fun undark(raw: Int) = "echo $raw > ${BottomBrightness.NODE}; echo 1 > $EVENT_REPORT"
+
+    /** The screen a ledger value turns off: AYANEO's mode, or [DARK]. */
+    fun modeOf(value: String?) = if (value?.trim() == DARK) ScreenOffMode.BOTTOM else ScreenOffMode.of(value)
 }
 
 /**
- * One screen off through AYANEO's modes, never without a way back: a 15 s countdown that turns both
- * back on unless the user keeps it; Both screens on in Hinge (on the screen that stays on) and in a
- * notification; and, as a temporary state, the root watchdog turns both on within 5 s if Hinge's
- * process is gone (the next start does without root). On the ledger too, so a crash, Put everything
- * back and an uninstall restore it.
+ * One screen off through AYANEO's modes (the bottom with root: [ScreenModes.DARK]), never without a
+ * way back: a 15 s countdown that turns both back on unless the user keeps it; Both screens on in
+ * Hinge (on the screen that stays on) and in a notification; and, as a temporary state, the root
+ * watchdog turns both on within 5 s if Hinge's process is gone (the next start does without root).
+ * On the ledger too, so a crash, Put everything back and an uninstall restore it.
  */
 class ScreenOff(private val context: Context, private val shell: ShellManager, private val safety: Safety) : Guarded {
     override val id = ID
@@ -93,20 +110,37 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
     val state: StateFlow<ScreenOffState> = _state.asStateFlow()
 
     override suspend fun current(): String = withContext(Dispatchers.IO) {
-        Settings.Global.getString(context.contentResolver, ScreenModes.KEY).orEmpty()
+        val mode = Settings.Global.getString(context.contentResolver, ScreenModes.KEY).orEmpty()
+        val dark = bottomRaw != null && ScreenOffMode.of(mode) == ScreenOffMode.NONE && shell.status.value.hasRoot &&
+            runCatching { shell.exec(Privilege.ROOT, "cat ${BottomBrightness.NODE}") }.getOrNull()?.output?.trim() == "0"
+        if (dark) ScreenModes.DARK else mode
     }
 
     /** The crash handler: AYANEO's mode setting with the app's own grant. */
     override fun writeDirect(value: String): Boolean {
+        // The dark bottom needs root: the watchdog and the next start end it.
+        if (bottomRaw != null) return false
         if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return false
         return runCatching { Settings.Global.putString(context.contentResolver, ScreenModes.KEY, value.ifEmpty { "1" }) }.getOrDefault(false)
     }
 
     /** Root when there is root: both on also turns the bottom's touch reporting back on. */
-    override suspend fun write(value: String): Boolean =
-        shell.status.value.hasShell && runCatching { shell.exec(shell.readPrivilege, shellCommand(value)).ok }.getOrDefault(false)
+    override suspend fun write(value: String): Boolean {
+        val undark = value != ScreenModes.DARK && bottomRaw != null
+        val ok = shell.status.value.hasShell && runCatching { shell.exec(shell.readPrivilege, shellCommand(value)).ok }.getOrDefault(false)
+        if (ok && undark) bottomRaw = null
+        return ok
+    }
 
-    override fun shellCommand(value: String) = ScreenModes.set(ScreenOffMode.of(value.ifEmpty { "1" }), topRaw)
+    override fun shellCommand(value: String): String {
+        val raw = bottomRaw
+        return when {
+            value == ScreenModes.DARK -> ScreenModes.dark()
+            // Leaving the dark bottom: AYANEO's mode was never changed.
+            raw != null && ScreenOffMode.of(value) == ScreenOffMode.NONE -> ScreenModes.undark(raw)
+            else -> ScreenModes.set(ScreenOffMode.of(value.ifEmpty { "1" }), topRaw)
+        }
+    }
 
     private val prefs = context.getSharedPreferences("screens", Context.MODE_PRIVATE)
 
@@ -115,7 +149,12 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         get() = prefs.getInt(KEY_RAW, -1).takeIf { it >= 0 }
         set(v) = prefs.edit().apply { if (v == null) remove(KEY_RAW) else putInt(KEY_RAW, v) }.apply()
 
-    override fun describe(value: String) = when (ScreenOffMode.of(value)) {
+    /** The bottom backlight before it went dark (root route), kept across a restart; null when not dark. */
+    private var bottomRaw: Int?
+        get() = prefs.getInt(KEY_BOTTOM_RAW, -1).takeIf { it >= 0 }
+        set(v) = prefs.edit().apply { if (v == null) remove(KEY_BOTTOM_RAW) else putInt(KEY_BOTTOM_RAW, v) }.apply()
+
+    override fun describe(value: String) = when (ScreenModes.modeOf(value)) {
         ScreenOffMode.NONE -> R.string.scr_off_none
         ScreenOffMode.BOTTOM -> R.string.scr_off_bottom_state
         ScreenOffMode.TOP -> R.string.scr_off_top_state
@@ -123,7 +162,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     /** Reads the mode now (AYANEO's panel may have changed it). */
     suspend fun refresh() {
-        val m = ScreenOffMode.of(current())
+        val m = ScreenModes.modeOf(current())
         _state.update { if (m == ScreenOffMode.NONE) ScreenOffState() else it.copy(mode = m) }
     }
 
@@ -132,11 +171,18 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         safety.beforeWrite(this)
         if (shell.status.value.hasRoot) {
             topRaw = runCatching { shell.exec(Privilege.ROOT, "cat ${Bright.TOP_NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()
+            if (mode == ScreenOffMode.BOTTOM) {
+                bottomRaw = runCatching { shell.exec(Privilege.ROOT, "cat ${BottomBrightness.NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+            }
         }
-        val ok = write(mode.value) && current() == mode.value
-        if (!ok) return false
-        safety.wrote(this, mode.value)
-        safety.setTemporary(ID, ScreenModes.bothOn(topRaw))
+        val value = if (mode == ScreenOffMode.BOTTOM && bottomRaw != null) ScreenModes.DARK else mode.value
+        val ok = write(value) && current() == value
+        if (!ok) {
+            if (value == ScreenModes.DARK) write(ScreenOffMode.NONE.value)
+            return false
+        }
+        safety.wrote(this, value)
+        safety.setTemporary(ID, shellCommand(ScreenOffMode.NONE.value))
         _state.value = ScreenOffState(mode, ScreenModes.SECONDS)
         context.startForegroundService(Intent(context, ScreenOffService::class.java))
         timer?.cancel()
@@ -175,7 +221,9 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
     suspend fun afterWake() {
         if (_state.value.mode != ScreenOffMode.BOTTOM || !shell.status.value.hasShell) return
         val root = shell.status.value.hasRoot
-        runCatching { shell.exec(if (root) Privilege.ROOT else Privilege.SHELL, ScreenModes.wakeFix(root)) }
+        // The dark bottom: the wake turned its backlight on again.
+        val cmd = if (root && bottomRaw != null) ScreenModes.darkAfterWake() else ScreenModes.wakeFix(root)
+        runCatching { shell.exec(if (root) Privilege.ROOT else Privilege.SHELL, cmd) }
     }
 
     fun bothOnAsync() {
@@ -185,6 +233,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
     companion object {
         const val ID = "screen_off"
         private const val KEY_RAW = "top_raw_before_off"
+        private const val KEY_BOTTOM_RAW = "bottom_raw_before_off"
     }
 }
 
