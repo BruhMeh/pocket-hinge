@@ -84,13 +84,15 @@ class SafetyTest {
 
     @Test fun stopAndAliveTrustThePidOnlyWhenItIsStillTheWatchdog() {
         for (cmd in listOf(WatchdogScript.STOP, WatchdogScript.ALIVE)) {
-            val proc = cmd.indexOf("/proc/\$p/cmdline")
-            val ours = cmd.indexOf("grep -q pockethinge-wd")
-            assertTrue(cmd, proc >= 0 && ours > proc)
+            val read = cmd.indexOf("cat /proc/\$p/cmdline 2>/dev/null | tr '\\0' '\\n' | ")
+            val ours = cmd.indexOf("grep -qxF ${WatchdogScript.FILE}")
+            assertTrue(cmd, read >= 0 && ours > read)
+            // tr never reads /proc itself: it retries forever once the process is gone mid-read.
+            assertFalse(cmd, cmd.contains("< /proc/"))
         }
         // The kill comes only after the cmdline check, chained with &&.
         val kill = WatchdogScript.STOP.indexOf("kill -9")
-        assertTrue(WatchdogScript.STOP.substring(WatchdogScript.STOP.indexOf("grep -q pockethinge-wd"), kill).trim() == "grep -q pockethinge-wd &&")
+        assertTrue(WatchdogScript.STOP.substring(WatchdogScript.STOP.indexOf("grep -qxF"), kill).trim() == "grep -qxF ${WatchdogScript.FILE} &&")
         assertFalse(WatchdogScript.STOP.contains("kill -9 \$(cat"))
         assertTrue(WatchdogScript.ALIVE.endsWith("&& echo 1 || echo 0"))
     }

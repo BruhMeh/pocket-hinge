@@ -372,7 +372,7 @@
     <string name="tile_controller">Controle</string>
     <string name="tile_follow">Segue</string>
     <string name="tile_screens">Telas</string>
-    <string name="tile_bottom_off">Desligar baixo</string>
+    <string name="tile_bottom_off">Desligar tela de baixo</string>
     <string name="tile_more">Mais</string>
     <string name="tile_keyboard">Teclado</string>
     <string name="tile_nuts">Pocket Nuts</string>
@@ -405,6 +405,9 @@
     <string name="scr_off_top_line">Tela de baixo desligada · volta em %1$d s, a menos que você mantenha</string>
     <string name="scr_off_ways_panel_root">Como voltar: Desfazer na tela de cima nos próximos 15 s, depois Ligar as duas telas no Hinge. Se o Hinge parar, as duas voltam em até 5 s.</string>
     <string name="scr_off_ways_panel">Como voltar: Desfazer na tela de cima nos próximos 15 s, depois Ligar as duas telas no Hinge. Se o Hinge parar, as duas voltam quando ele abrir de novo.</string>
+    <string name="tile_top_off">Desligar tela de cima</string>
+    <string name="scr_off_bottom_line">Tela de cima desligada · volta em %1$d s, a menos que você mantenha</string>
+    <string name="scr_off_ways_top_root">Como voltar: Desfazer na tela de baixo nos próximos 15 s; depois abra o Hinge pela tela de baixo, ou aperte o botão de energia duas vezes. Se o Hinge parar, as duas voltam em até 5 s.</string>
     <string name="tab_perf">Desempenho</string>
     <string name="perf_target">Alvo de FPS · Desligado para o AutoTDP</string>
     <string name="perf_mode">Modo</string>

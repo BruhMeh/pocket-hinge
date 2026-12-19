@@ -422,6 +422,9 @@
     <string name="scr_off_top_line">Bottom screen off · back on in %1$d s unless you keep it</string>
     <string name="scr_off_ways_panel_root">Ways back: Undo on the top screen in the next 15 s, then Both screens on in Hinge. If Hinge stops, both come back on within 5 s.</string>
     <string name="scr_off_ways_panel">Ways back: Undo on the top screen in the next 15 s, then Both screens on in Hinge. If Hinge stops, both come back on when it starts again.</string>
+    <string name="tile_top_off">Top off</string>
+    <string name="scr_off_bottom_line">Top screen off · back on in %1$d s unless you keep it</string>
+    <string name="scr_off_ways_top_root">Ways back: Undo on the bottom screen in the next 15 s; then open Hinge from the bottom screen, or press the power button twice. If Hinge stops, both come back on within 5 s.</string>
     <string name="tab_perf">Performance</string>
     <string name="perf_target">FPS target · Off stops AutoTDP</string>
     <string name="perf_mode">Mode</string>

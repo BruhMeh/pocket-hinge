@@ -34,8 +34,40 @@ class ScreenModesTest {
     }
 
     @Test
-    fun bothOnPutsTheTopPanelBackWhenItsLevelIsKnown() {
-        assertTrue(ScreenModes.bothOn(topRaw = 9).contains("echo 9 > /sys/class/backlight/panel0-backlight/brightness"))
-        assertTrue(!ScreenModes.bothOn().contains("panel0"))
+    fun panelPowerNeverTouchesTheModeSetting() {
+        assertEquals(ScreenOffMode.BOTTOM, ScreenModes.modeOf(ScreenModes.POWER_BOTTOM))
+        assertEquals(ScreenOffMode.TOP, ScreenModes.modeOf(ScreenModes.POWER_TOP))
+        assertEquals(ScreenOffMode.TOP, ScreenModes.modeOf("4"))
+        val off = ScreenModes.powerOff(ScreenOffMode.TOP, "/data/app/x/base.apk")
+        assertEquals(
+            "cp '/data/app/x/base.apk' /data/local/tmp/pockethinge-panel.apk && chmod 644 /data/local/tmp/pockethinge-panel.apk && " +
+                "CLASSPATH=/data/local/tmp/pockethinge-panel.apk app_process /system/bin com.brumeh.pockethinge.screens.PanelPowerCli off top",
+            off,
+        )
+        val on = ScreenModes.powerOn(ScreenOffMode.BOTTOM)
+        assertTrue(on.startsWith("mv /data/local/tmp/pockethinge-panel.apk /data/local/tmp/pockethinge-panel.apk.on 2>/dev/null; "))
+        assertTrue(on.contains("PanelPowerCli on bottom || "))
+        // The sleep-and-wake fallback only for a panel still off after the other runner had 3 s.
+        val fallback = on.indexOf("input keyevent SLEEP")
+        val check = on.indexOf("] || { echo 1 > /sys/bus/i2c/devices/2-005d/event_report; input keyevent SLEEP")
+        assertTrue(on, check in 0 until fallback && on.substring(0, check).contains("powerMode=On"))
+        // The mode only when it is not both-on already (something else switched it since).
+        assertTrue(on.contains("[ \"\$(settings get global dual_display_mode)\" = 1 ] || { settings put global dual_display_mode 1;"))
+        assertTrue(!off.contains("dual_display_mode"))
+        assertTrue(ScreenModes.powerMode(ScreenOffMode.BOTTOM).contains("'^Display 4630946708815090308 (internal'"))
+        // The hold stops once the copy is gone (Both screens on moved it aside).
+        assertTrue(ScreenModes.holdAfterWake(ScreenOffMode.BOTTOM).contains("[ -f /data/local/tmp/pockethinge-panel.apk ]"))
+    }
+
+    @Test
+    fun anUnreadablePowerModeCountsAsStillOff() {
+        assertEquals(true, ScreenModes.isOff("powerMode=Off\n"))
+        assertEquals(false, ScreenModes.isOff("powerMode=On"))
+        assertEquals(null, ScreenModes.isOff(""))
+        assertTrue(ScreenModes.stillOff("1") { true })
+        assertTrue(ScreenModes.stillOff("1") { null })
+        assertTrue(!ScreenModes.stillOff("1") { false })
+        // AYANEO's own screen off is not Hinge's panel off, and the panel is not read for it.
+        assertTrue(!ScreenModes.stillOff("3") { error("not read") })
     }
 }

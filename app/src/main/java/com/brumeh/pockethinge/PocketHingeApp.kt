@@ -70,6 +70,14 @@ class PocketHingeApp : Application() {
     lateinit var bottomBright: BottomBrightness
     lateinit var tint: BottomTint
     lateinit var screenOff: ScreenOff
+
+    /** The main thread for app-wide windows such as [countdown]. */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    /** Keep / Undo on the screen that stays on, when Hinge's page is not there to show them. */
+    val countdown by lazy {
+        com.brumeh.pockethinge.panel.OffCountdown(this, screenOff.state, keep = { screenOff.keep() }, undo = { appScope.launch { screenOff.bothOn() } })
+    }
     lateinit var keyboard: KeyboardAccess
     lateinit var panel: Panel
     lateinit var automation: Automation
@@ -120,7 +128,7 @@ class PocketHingeApp : Application() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope.launch {
             safety.onStart()
-            screenOff.refresh()
+            screenOff.refresh(start = true)
             // Needs the shell checked first: without it the panel can't tell what the screens hold.
             panel.sync()
         }

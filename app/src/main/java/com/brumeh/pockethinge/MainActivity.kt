@@ -126,8 +126,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        topBackOn()
         // A task brought to the bottom while Hinge was open (the launch lands where it was asked).
         toTopScreen()
+    }
+
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        if (isTopResumedActivity) topBackOn()
+    }
+
+    /**
+     * Hinge opened (or brought forward, which gives it the focus) while its top-off holds the top's panel
+     * off: Hinge's page is on that dark screen, so opening Hinge is a way back and both screens come on.
+     */
+    private fun topBackOn() {
+        val off = (application as PocketHingeApp).screenOff
+        if (off.topPoweredOff()) off.bothOnAsync()
     }
 
     /** A section the launch asks for (the panel's Keyboard tile opens Input); cleared once shown. */

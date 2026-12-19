@@ -24,3 +24,15 @@ fun windowContext(c: Context, display: Display, type: Int): Context {
         override fun getAssets(): AssetManager = local.assets
     }
 }
+
+/**
+ * A window context and type for an overlay on [display]: through the Hinge helper as an accessibility
+ * overlay when it runs, which needs no "display over other apps" grant and is not hidden by system
+ * pages; otherwise an app overlay, which needs the grant.
+ */
+fun overlayWindow(c: Context, display: Display): Pair<Context, Int> {
+    val helper = com.brumeh.pockethinge.apps.HingeHelper.instance
+    val type = if (helper != null) android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        else android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+    return windowContext(helper ?: c, display, type) to type
+}

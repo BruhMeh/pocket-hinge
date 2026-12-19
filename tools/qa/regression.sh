@@ -68,8 +68,14 @@ btap() { S input -d 2 tap "$1" "$2"; sleep "${3:-1.5}"; }
 WAKE="300 200"; TILE_TOUCHPAD="510 565"; TAB_HIDE="865 700"; PAD_TOUCH="320 700"; PAD_DONE="842 700"
 # On the 1920x1080 top screen (853x480 dp, the game on the bottom): the live block, and Hide, the last of the tabs.
 TOP_WAKE="600 400"; TOP_TAB_HIDE="1599 972"
+# Bottom off from the panel: the Screens tile, Bottom off in its sheet, then Turn off; Undo of the countdown on top.
+TILE_SCREENS="210 565"; SHEET_BOTTOM_OFF="510 562"; CONFIRM_OFF="738 700"; TOP_UNDO="1575 882"
+# The panel on the top screen (a game on the bottom): Screens, Top off, Turn off; Undo of the countdown on the bottom.
+TOP_TILE_SCREENS="1102 770"; TOP_SHEET_OFF="960 756"; TOP_CONFIRM_OFF="1392 971"; BOT_UNDO="902 643"
 panel_on() { S dumpsys window windows > "$TMP/win.txt"; [ "$("$PY" "$UIPY" window "$(NATIVE "$TMP/win.txt")" "$PKG" "$1" | tr -d '\r')" = 1 ]; }
 panel_up() { panel_on 2; }
+# A Hinge window (the panel, or Keep/Undo) on display $1 within 8 s: screen off takes a second or two with root.
+wait_on() { local i; for i in $(seq 1 8); do panel_on "$1" && return 0; sleep 1; done; return 1; }
 wait_panel() { local i; for i in $(seq 1 "${2:-8}"); do if panel_up; then [ "$1" = up ] && return 0; else [ "$1" = down ] && return 0; fi; sleep 1; done; return 1; }
 launch() { local c; c=$(S cmd package resolve-activity --brief "$1" | tail -1); S am start -W --display 0 -n "$c" >/dev/null; sleep 4; }
 installed() { S pm path "$1" | grep -q package:; }
@@ -116,6 +122,10 @@ fi
 seen "Both screens" && ok "Hinge reaches Home on the top screen" || no "Hinge reaches Home"
 S dumpsys activity activities | grep -A2 "^Display #0" | grep -q "$PKG" && ok "launched on display 0" || no "launched on display 0"
 helper_on() { g secure enabled_accessibility_services | grep -q "$PKG/"; }
+# The screens as mode/top panel/bottom panel power (SurfaceFlinger), e.g. 1/On/Off with the bottom panel off.
+pmode() { S dumpsys SurfaceFlinger | grep -A3 "^Display $1 (internal" | grep -o 'powerMode=[A-Za-z]*' | cut -d= -f2 | tr -d '\r'; }
+scr() { echo "$(g global dual_display_mode)/$(pmode "$TOPID")/$(pmode "$BOTID")"; }
+B_WAS="1/On/On"
 helper_on && ok "Hinge helper on" || no "Hinge helper on (the panel rules need it)"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -207,6 +217,15 @@ if installed "$RA"; then
   up=0; for i in $(seq 1 8); do panel_on 0 && { up=1; break; }; sleep 1; done
   [ $up = 1 ] && { ok "RetroArch on the bottom: panel on the top screen"; shot panel-top; } || no "RetroArch on the bottom: panel on the top screen"
   panel_on 2 && no "no panel on the bottom over the game" || ok "no panel on the bottom over the game"
+  # Screen off from the panel on top turns the top off; Keep and Undo show on the bottom, over the game.
+  S logcat -c
+  S input -d 0 tap $TOP_WAKE; sleep 1.5; S input -d 0 tap $TOP_TILE_SCREENS; sleep 1.5
+  S input -d 0 tap $TOP_SHEET_OFF; sleep 1.5; S input -d 0 tap $TOP_CONFIRM_OFF; sleep 2
+  check "$(scr)" "1/Off/On" "panel on top: Top off powers the top panel off"
+  wait_on 2 && { ok "panel on top: Keep and Undo on the bottom screen"; shot countdown-panel-top; } || no "panel on top: Keep and Undo on the bottom screen"
+  btap $BOT_UNDO 2; check "$(scr)" "$B_WAS" "Undo on the bottom screen: both screens on"
+  check "$(S logcat -d | grep -ciE 'reopening input devices' | tr -d '\r')" 0 "panel on top, top off and on: no input devices reopened"
+  up=0; for i in $(seq 1 8); do panel_on 0 && { up=1; break; }; sleep 1; done
   S input -d 0 tap $TOP_WAKE; sleep 1.5; S input -d 0 tap $TOP_TAB_HIDE; sleep 2
   panel_on 0 && no "Hide on top: the panel goes" || ok "Hide on top: the panel goes"
   S am force-stop "$RA"
@@ -225,21 +244,43 @@ check "$(g global locked_focus_display_id)" "$LOCK_WAS" "put back to $LOCK_WAS t
 # ---------------------------------------------------------------------------------------------------------------
 area "4 Bottom off"
 hinge; section Home
+# With root a screen goes off by its panel's power (SurfaceFlinger), without a mode change: a mode change reopens every
+# input device and a running emulator loses the pad.
+check "$(scr)" "$B_WAS" "both panels on at the start"
 off_now() { tap "Bottom off…" && tap "Turn off bottom screen" 2; }
-off_now; check "$(g global dual_display_mode)" 3 "Bottom off: dual_display_mode 3"
+S logcat -c
+off_now; check "$(scr)" "1/On/Off" "Bottom off: bottom panel off, dual_display_mode unchanged"
 seen "Undo" && ok "countdown with Undo on the top screen" || no "countdown with Undo on the top screen"
-tap Undo; check "$(g global dual_display_mode)" 1 "Undo: both screens on"
+tap Undo; check "$(scr)" "$B_WAS" "Undo: both screens on"
 off_now; sleep 18
-check "$(g global dual_display_mode)" 1 "both screens on again after the countdown"
+check "$(scr)" "$B_WAS" "both screens on again after the countdown"
+# The top off from Screens: Hinge's page goes dark with it, so Keep and Undo show on the bottom screen.
+hinge; section Screens; tap "Screen off"; tap "Top off…" && tap "Turn off top screen" 2
+check "$(scr)" "1/Off/On" "Top off: top panel off, dual_display_mode unchanged"
+wait_on 2 && { ok "top off: Keep and Undo on the bottom screen"; shot countdown-bottom; } || no "top off: Keep and Undo on the bottom screen"
+btap $BOT_UNDO 2; check "$(scr)" "$B_WAS" "Undo on the bottom screen: both screens on"
+check "$(S logcat -d | grep -ciE 'reopening input devices' | tr -d '\r')" 0 "no input devices reopened"
+# From the panel over a game: Keep and Undo on the top screen (their window; uiautomator does not dump it).
+if installed "$RA"; then
+  # The panel's overlay is made again after uiautomator reconnects the helper: give it time.
+  launch "$RA"; wait_panel up 15 && ok "panel up over RetroArch" || no "panel up over RetroArch"
+  sleep 4   # uiautomator above makes the helper reconnect, and the panel is made again: that closes an open sheet
+  btap $WAKE; btap $TILE_SCREENS; btap $SHEET_BOTTOM_OFF; btap $CONFIRM_OFF 2
+  wait_on 0 && { ok "bottom off from the panel over a game: Keep and Undo on the top screen"; shot countdown-top; } ||
+    no "bottom off from the panel over a game: Keep and Undo on the top screen"
+  S input -d 0 tap $TOP_UNDO; sleep 2
+  check "$(scr)" "$B_WAS" "Undo on the top screen: both screens on"
+  S am force-stop "$RA"
+fi
 
 # ---------------------------------------------------------------------------------------------------------------
 area "5 Safety"
 # A temporary state outlives no Hinge process: bottom off, kept, then the process is killed (no crash handler runs).
 hinge; section Home; off_now; tap Keep 1
-check "$(g global dual_display_mode)" 3 "bottom off and kept"
+check "$(scr)" "1/On/Off" "bottom off and kept"
 S "xsu -c 'kill -9 \$(pidof $PKG)'" >/dev/null 2>&1 || S "kill -9 \$(pidof $PKG)"
-for i in $(seq 1 15); do [ "$(g global dual_display_mode)" = 1 ] && break; sleep 1; done
-check "$(g global dual_display_mode)" 1 "after kill -9 of Hinge: both screens on (watchdog)"
+for i in $(seq 1 15); do [ "$(scr)" = "$B_WAS" ] && break; sleep 1; done
+check "$(scr)" "$B_WAS" "after kill -9 of Hinge: both screens on (watchdog)"
 # Put everything back: every setting Hinge changed goes to its before value.
 LEDGER=$(S run-as "$PKG" cat shared_prefs/safety.xml 2>/dev/null)
 CTL_BEFORE=$(echo "$LEDGER" | grep -o 'name="before.controller">[^<]*' | sed 's/.*>//')
@@ -248,7 +289,13 @@ hinge; section Settings
 tap "Put everything back" && tap "Put back" 3
 if [ -n "$CTL_BEFORE" ]; then check "$(g global locked_focus_display_id)" "$CTL_BEFORE" "Put everything back: controller to $CTL_BEFORE"
 else [ "$(g global locked_focus_display_id)" != 2 ] && ok "Put everything back: controller changed back" || no "Put everything back: controller"; fi
+# Put back leaves the page scrolled past that line: back to the page's top first.
+for i in 1 2 3; do S input -d 0 swipe 1000 300 1000 950 200; done; sleep 1
 seen "Hinge hasn't changed any setting." && ok "Safety lists nothing changed" || no "Safety lists nothing changed"
+# No root process Hinge started (the watchdog and its checks, the panel power command) keeps a core busy.
+S ps -A -o PID,PPID,USER,%CPU,ARGS > "$TMP/ps.txt"
+HOT=$("$PY" "$UIPY" hot "$(NATIVE "$TMP/ps.txt")" 10 | tr -d '\r')
+[ -z "$HOT" ] && ok "no Hinge root process above 10 % CPU" || no "Hinge root processes above 10 % CPU: $(echo "$HOT" | tr '\n' ';')"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Put back through Hinge what the run started with (the helper, the controller lock, the keyboard, edge Back).

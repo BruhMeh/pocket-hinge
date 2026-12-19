@@ -196,10 +196,6 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private var lastTouch = 0L
     private var nutsJob: Job? = null
 
-    /** Keep / Undo on the top screen while the bottom is dark (turned off from here). */
-    private val countdown by lazy {
-        TopCountdown(this, app.screenOff.state, keep = { app.screenOff.keep() }, undo = { lifecycleScope.launch { app.screenOff.bothOn() } })
-    }
     private var wordAt = 0L
     private var tempSince = 0L
     private var batterySince = 0L
@@ -246,7 +242,6 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     override fun onDestroy() {
-        countdown.remove()
         // The switch went off or the service stops: the user's bottom level back at once.
         dimmedFrom?.let { (level, top) -> runCatching { kotlinx.coroutines.runBlocking { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(level, top)) } } }
         removeWindow()
@@ -286,6 +281,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 // Also when the helper connected again (an accessibility client such as UiAutomation unbinds
                 // every service): the system removed the overlay made with the old connection.
                 if (window != null && PanelLogic.newWindow(windowType, wantedType(), windowHelper === com.brumeh.pockethinge.apps.HingeHelper.instance)) removeWindow()
+                // The app language changed: made again in the new one.
+                if (window != null && windowLocales != appLocales()) removeWindow()
                 // The game moved screens: the panel moves to the other one.
                 if (window != null && windowDisplay != snap!!.panelDisplay) { undim(); removeWindow() }
                 if (window == null) addWindow(snap!!.panelDisplay)
@@ -442,6 +439,11 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     /** The helper connection the window was made with; null for an app overlay. */
     private var windowHelper: Any? = null
 
+    /** Hinge's app language when the window was made: its text keeps that language until it is made again. */
+    private var windowLocales: String? = null
+
+    private fun appLocales() = getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags()
+
     private fun wantedType() =
         if (com.brumeh.pockethinge.apps.HingeHelper.instance != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
         else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -472,6 +474,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         window = wm to view
         windowType = type
         windowHelper = helper
+        windowLocales = appLocales()
         windowDisplay = displayId
         registry.currentState = Lifecycle.State.RESUMED
         _state.update { it.copy(touch = false, sheet = Sheet.NONE, onTop = displayId == PanelLogic.TOP) }
@@ -530,9 +533,13 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             }
         }
 
-        override fun bottomOff() {
+        /** The screen the game leaves free goes off: the panel's own, the top while the panel is there. */
+        override fun screenOff() {
+            val top = _state.value.onTop
             _state.update { it.copy(sheet = Sheet.NONE) }
-            lifecycleScope.launch { if (app.screenOff.turnOff(ScreenOffMode.BOTTOM)) countdown.show(lifecycleScope) }
+            lifecycleScope.launch {
+                if (app.screenOff.turnOff(if (top) ScreenOffMode.TOP else ScreenOffMode.BOTTOM)) app.countdown.show(app.appScope, onTop = !top)
+            }
         }
 
         override fun open(pkg: String) {
@@ -897,7 +904,7 @@ interface PanelActions {
     fun controller()
     fun sheet(s: Sheet)
     fun bright(top: Boolean, pct: Int)
-    fun bottomOff()
+    fun screenOff()
     fun open(pkg: String)
     fun keyboard()
     fun installed(pkg: String): Boolean
