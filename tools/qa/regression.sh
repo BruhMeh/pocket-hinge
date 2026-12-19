@@ -104,7 +104,6 @@ S input keyevent KEYCODE_WAKEUP; hinge; sleep 2
 if [ -n "$(at ob_continue)" ] || seen "Continue"; then
   tap Continue 3
   seen "Turn on Hinge helper" && { tap "Turn on Hinge helper…"; tap "Agree and turn on" 3; }
-  seen "Display over other apps" && { tap "Display over other apps"; S input keyevent BACK; sleep 2; }
   for i in 1 2 3; do seen "Go to home" && break; tap Continue 3 || break; done
   tap "Go to home" 3
 fi
@@ -118,7 +117,7 @@ area "2 Panel rules"
 section Panel
 seen "Bottom panel while playing" || no "Panel page"
 PANEL_WAS=$(S run-as "$PKG" cat shared_prefs/panel.xml 2>/dev/null | grep -o 'name="on" value="[a-z]*"' | grep -o 'true\|false')
-[ "$PANEL_WAS" = false ] && tap "Bottom panel while playing"
+[ "$PANEL_WAS" = true ] || tap "Bottom panel while playing"
 installed "$RA" || no "RetroArch is installed"
 launch "$RA"
 wait_panel up && ok "an app on top: panel on the bottom" || no "an app on top: panel on the bottom"
@@ -141,7 +140,7 @@ wait_panel up && ok "after Hide, another app on top: the panel is back" || no "a
 hinge; section Panel; tap "Bottom panel while playing"; launch "$RA"
 wait_panel down 5 && ok "panel off: no panel window" || no "panel off: no panel window"
 hinge; section Panel; tap "Bottom panel while playing"
-[ "$PANEL_WAS" = false ] && tap "Bottom panel while playing"
+[ "$PANEL_WAS" = true ] || tap "Bottom panel while playing"
 
 # ---------------------------------------------------------------------------------------------------------------
 area "12 Dual-screen emulators with a game"
