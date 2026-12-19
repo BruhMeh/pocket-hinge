@@ -83,7 +83,8 @@ before() { local k; for k in $KEYS; do echo "$k=$(g "${k%%:*}" "${k#*:}")"; done
 before > "$TMP/before.txt"
 A logcat -c
 
-backup() { # a debug build's data, through run-as (a release build can't be read)
+backup() { # a debug build's data, through run-as (a release build can't be read); the first backup of the run is kept
+  S ls /data/local/tmp/hinge-qa-data.tar >/dev/null 2>&1 && return
   S "run-as $PKG sh -c 'cd /data/data/$PKG && tar cf /data/local/tmp/hinge-qa-data.tar files shared_prefs databases 2>/dev/null; true'"
   S ls /data/local/tmp/hinge-qa-data.tar >/dev/null 2>&1 && echo "  (Hinge's data backed up)"
 }
