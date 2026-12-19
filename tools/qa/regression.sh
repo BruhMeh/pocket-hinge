@@ -83,15 +83,20 @@ before() { local k; for k in $KEYS; do echo "$k=$(g "${k%%:*}" "${k#*:}")"; done
 before > "$TMP/before.txt"
 A logcat -c
 
-backup() { # a debug build's data, through run-as (a release build can't be read); the first backup of the run is kept
-  S ls /data/local/tmp/hinge-qa-data.tar >/dev/null 2>&1 && return
-  S "run-as $PKG sh -c 'cd /data/data/$PKG && tar cf /data/local/tmp/hinge-qa-data.tar files shared_prefs databases 2>/dev/null; true'"
-  S ls /data/local/tmp/hinge-qa-data.tar >/dev/null 2>&1 && echo "  (Hinge's data backed up)"
+# A debug build's data through run-as, kept on this computer: the app can't write to /data/local/tmp, but it can read a
+# file pushed there. The first backup of the run is kept.
+DATA="$TMP/hinge-data.tar"; rm -f "$DATA"   # never a backup from an earlier run
+backup() {
+  [ -s "$DATA" ] && return
+  A exec-out "run-as $PKG sh -c 'cd /data/data/$PKG && tar cf - files shared_prefs databases 2>/dev/null'" > "$DATA"
+  [ -s "$DATA" ] && echo "  (Hinge's data backed up: $(wc -c < "$DATA") bytes)" || { rm -f "$DATA"; echo "  (no backup: a release build can't be read)"; }
 }
 restore_data() {
-  S ls /data/local/tmp/hinge-qa-data.tar >/dev/null 2>&1 || return
+  [ -s "$DATA" ] || return
   S am force-stop "$PKG"
+  A push "$(NATIVE "$DATA")" /data/local/tmp/hinge-qa-data.tar >/dev/null; S chmod 644 /data/local/tmp/hinge-qa-data.tar
   S "run-as $PKG sh -c 'cd /data/data/$PKG && tar xf /data/local/tmp/hinge-qa-data.tar'"; S rm /data/local/tmp/hinge-qa-data.tar
+  rm -f "$DATA"
   echo "  (Hinge's data put back)"
 }
 
