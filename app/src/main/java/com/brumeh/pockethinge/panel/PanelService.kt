@@ -281,6 +281,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 // Also when the helper connected again (an accessibility client such as UiAutomation unbinds
                 // every service): the system removed the overlay made with the old connection.
                 if (window != null && PanelLogic.newWindow(windowType, wantedType(), windowHelper === com.brumeh.pockethinge.apps.HingeHelper.instance)) removeWindow()
+                // The app language changed: made again in the new one.
+                if (window != null && windowLocales != appLocales()) removeWindow()
                 // The game moved screens: the panel moves to the other one.
                 if (window != null && windowDisplay != snap!!.panelDisplay) { undim(); removeWindow() }
                 if (window == null) addWindow(snap!!.panelDisplay)
@@ -437,6 +439,11 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     /** The helper connection the window was made with; null for an app overlay. */
     private var windowHelper: Any? = null
 
+    /** Hinge's app language when the window was made: its text keeps that language until it is made again. */
+    private var windowLocales: String? = null
+
+    private fun appLocales() = getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags()
+
     private fun wantedType() =
         if (com.brumeh.pockethinge.apps.HingeHelper.instance != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
         else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -467,6 +474,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         window = wm to view
         windowType = type
         windowHelper = helper
+        windowLocales = appLocales()
         windowDisplay = displayId
         registry.currentState = Lifecycle.State.RESUMED
         _state.update { it.copy(touch = false, sheet = Sheet.NONE, onTop = displayId == PanelLogic.TOP) }

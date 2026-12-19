@@ -123,10 +123,7 @@ class Profiles(private val context: Context) {
         if (p.bottomOff && !ProfileRules.dualScreen(pkg) && app.screenOff.state.value.mode == ScreenOffMode.NONE) {
             // A dual-screen game opens its bottom window a moment after it starts.
             delay(BOTTOM_WAIT)
-            val snap = runCatching {
-                val out = shell.exec(shell.readPrivilege, PanelLogic.SNAP_COMMAND).output
-                PanelLogic.snap(out.substringBefore(PanelLogic.SPLIT), out.substringAfter(PanelLogic.SPLIT), context.packageName, app.games::keepsBottom, app.games::isFrontend, app.games::keepsOther)
-            }.getOrNull()
+            val snap = snap()
             if (active == pkg && front == pkg && snap != null && snap.topApp == pkg && !snap.bottomTaken && currentCoroutineContext().isActive) {
                 // Not cancellable once started: a leave cancels this job, and a cancel inside turnOff (after the
                 // screen went off) left turnedOff false, so the leave's putBack, queued behind, kept it off.
@@ -139,9 +136,33 @@ class Profiles(private val context: Context) {
                     // Left while the screen went off: a leave that came before this app was active queued no putBack.
                     if (front != pkg) putBack()
                 }
+                if (turnedOff && active == pkg) watch(pkg)
             }
         }
         _applied.value = pkg to System.currentTimeMillis()
+    }
+
+    private suspend fun snap() = runCatching {
+        val out = app.shell.exec(app.shell.readPrivilege, PanelLogic.SNAP_COMMAND).output
+        PanelLogic.snap(out.substringBefore(PanelLogic.SPLIT), out.substringAfter(PanelLogic.SPLIT), context.packageName, app.games::keepsBottom, app.games::isFrontend, app.games::keepsOther)
+    }.getOrNull()
+
+    /**
+     * While the profile holds the bottom off, what is on top is read from the screens themselves, at once and then
+     * every [WATCH_MS]: a leave can come while the off still runs (it takes a second or two), and the front events
+     * can miss one. Once [pkg] is no longer on top, everything goes back.
+     */
+    private fun watch(pkg: String) {
+        scope.launch {
+            while (active == pkg && turnedOff) {
+                val s = snap()
+                if (s != null && s.topApp != pkg) {
+                    lock.withLock { if (active == pkg) putBack() }
+                    return@launch
+                }
+                delay(WATCH_MS)
+            }
+        }
     }
 
     private suspend fun putBack() {
@@ -176,5 +197,6 @@ class Profiles(private val context: Context) {
 
     private companion object {
         const val BOTTOM_WAIT = 3_000L
+        const val WATCH_MS = 2_000L
     }
 }

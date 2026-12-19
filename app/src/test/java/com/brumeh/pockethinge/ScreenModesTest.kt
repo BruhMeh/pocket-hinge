@@ -47,6 +47,10 @@ class ScreenModesTest {
         val on = ScreenModes.powerOn(ScreenOffMode.BOTTOM)
         assertTrue(on.startsWith("mv /data/local/tmp/pockethinge-panel.apk /data/local/tmp/pockethinge-panel.apk.on 2>/dev/null; "))
         assertTrue(on.contains("PanelPowerCli on bottom || "))
+        // The sleep-and-wake fallback only for a panel still off after the other runner had 3 s.
+        val fallback = on.indexOf("input keyevent SLEEP")
+        val check = on.indexOf("] || { echo 1 > /sys/bus/i2c/devices/2-005d/event_report; input keyevent SLEEP")
+        assertTrue(on, check in 0 until fallback && on.substring(0, check).contains("powerMode=On"))
         // The mode only when it is not both-on already (something else switched it since).
         assertTrue(on.contains("[ \"\$(settings get global dual_display_mode)\" = 1 ] || { settings put global dual_display_mode 1;"))
         assertTrue(!off.contains("dual_display_mode"))

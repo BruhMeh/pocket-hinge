@@ -94,14 +94,17 @@ object ScreenModes {
     fun powerOff(mode: ScreenOffMode, apk: String) = "cp '$apk' $APK && chmod 644 $APK && ${cli("off", mode)}"
 
     /**
-     * The copy is moved aside first, which also ends a [holdAfterWake] still running. Without the copy
-     * (removed by hand), a sleep and wake makes the framework power both panels on. Also both on
-     * through the mode if something else (AYANEO's panel) has switched it since.
+     * The copy is moved aside first, which also ends a [holdAfterWake] still running. Without the copy:
+     * another runner has it (the watchdog and a restarted Hinge both turn the panel on after a kill), so
+     * its power-on is awaited for 3 s; only a panel still off then (the copy removed by hand) gets a
+     * sleep and wake, which makes the framework power both panels on. Also both on through the mode if
+     * something else (AYANEO's panel) has switched it since.
      */
     fun powerOn(mode: ScreenOffMode) =
-        "mv $APK $APK.on 2>/dev/null; ${cli("on", mode, "$APK.on")} || " +
-            "{ echo 1 > $EVENT_REPORT; input keyevent SLEEP; sleep 1; input keyevent WAKEUP; }; rm -f $APK.on; " +
-            "[ \"\$(settings get global $KEY)\" = 1 ] || { ${bothOn()}; }"
+        "mv $APK $APK.on 2>/dev/null; ${cli("on", mode, "$APK.on")} || { " +
+            "i=0; while [ \$i -lt 12 ] && [ \"\$(${powerMode(mode)})\" != powerMode=On ]; do sleep 0.25; i=\$((i+1)); done; " +
+            "[ \"\$(${powerMode(mode)})\" = powerMode=On ] || { echo 1 > $EVENT_REPORT; input keyevent SLEEP; sleep 1; input keyevent WAKEUP; }; }; " +
+            "rm -f $APK.on; [ \"\$(settings get global $KEY)\" = 1 ] || { ${bothOn()}; }"
 
     /** The panel's power mode as SurfaceFlinger has it: a `powerMode=On|Off|…` line. */
     fun powerMode(mode: ScreenOffMode) =
@@ -157,7 +160,8 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         val mode = Settings.Global.getString(context.contentResolver, ScreenModes.KEY).orEmpty()
         val p = powered
         val off = p != null && shell.status.value.hasRoot && ScreenModes.stillOff(mode) {
-            ScreenModes.isOff(runCatching { shell.exec(Privilege.ROOT, ScreenModes.powerMode(p)) }.getOrNull()?.takeIf { it.ok }?.output)
+            // During the hold after a wake the framework has the panel on for a moment: still Hinge's off.
+            if (holding) true else ScreenModes.isOff(runCatching { shell.exec(Privilege.ROOT, ScreenModes.powerMode(p)) }.getOrNull()?.takeIf { it.ok }?.output)
         }
         if (off && p != null) ScreenModes.powerValue(p) else mode
     }
@@ -192,6 +196,9 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
     }
 
     private val prefs = context.getSharedPreferences("screens", Context.MODE_PRIVATE)
+
+    /** [afterWake] is holding the powered-off bottom off again. */
+    @Volatile private var holding = false
 
     /** The panel Hinge powered off (root route), kept across a restart; null when none. */
     private var powered: ScreenOffMode?
@@ -272,10 +279,22 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         when {
             // With the top off, Hinge's own screen is the dark one: a wake (power pressed twice) is a way back.
             root && p == ScreenOffMode.TOP -> bothOn()
-            root && p == ScreenOffMode.BOTTOM -> runCatching { shell.exec(Privilege.ROOT, ScreenModes.holdAfterWake(p)) }
+            root && p == ScreenOffMode.BOTTOM -> {
+                holding = true
+                try {
+                    runCatching { shell.exec(Privilege.ROOT, ScreenModes.holdAfterWake(p)) }
+                } finally {
+                    holding = false
+                }
+                // A refresh during the wake (Hinge's page resuming) may have read the panel on: read it again.
+                refresh()
+            }
             mode == ScreenOffMode.BOTTOM -> runCatching { shell.exec(if (root) Privilege.ROOT else Privilege.SHELL, ScreenModes.wakeFix(root)) }
         }
     }
+
+    /** The top's panel is off through its power (root route), so Hinge's page on it can't be seen. */
+    fun topPoweredOff() = powered == ScreenOffMode.TOP && _state.value.mode == ScreenOffMode.TOP
 
     fun bothOnAsync() {
         scope.launch { bothOn() }

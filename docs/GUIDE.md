@@ -68,7 +68,8 @@ way back:
   not on the screen that stays on (the bottom off from the bottom panel, or the top off), Keep and Undo appear at the
   foot of the screen that stays on.
 - **Both screens on** in Hinge, on the screen that stays on, and in Hinge's notification. With the top off, open Hinge
-  on the bottom screen, or press the power button twice: waking the device turns the top back on.
+  from the bottom screen, which brings both screens back, or press the power button twice: waking the device turns
+  the top back on.
 - If Hinge stops, both screens come back on: within 5 seconds with root, otherwise the next time Hinge starts.
 
 With root, Hinge powers the screen's panel off and stops its touch, and leaves AYANEO's screen mode alone. Every switch

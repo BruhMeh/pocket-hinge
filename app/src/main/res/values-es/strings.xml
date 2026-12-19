@@ -372,7 +372,7 @@
     <string name="tile_controller">Mando</string>
     <string name="tile_follow">Sigue</string>
     <string name="tile_screens">Pantallas</string>
-    <string name="tile_bottom_off">Apagar abajo</string>
+    <string name="tile_bottom_off">Apagar pantalla de abajo</string>
     <string name="tile_more">Más</string>
     <string name="tile_keyboard">Teclado</string>
     <string name="tile_nuts">Pocket Nuts</string>
@@ -405,9 +405,9 @@
     <string name="scr_off_top_line">Pantalla de abajo apagada · vuelve en %1$d s salvo que la mantengas</string>
     <string name="scr_off_ways_panel_root">Cómo volver: Deshacer en la pantalla de arriba en los próximos 15 s, después Encender ambas pantallas en Hinge. Si Hinge se detiene, ambas vuelven en 5 s.</string>
     <string name="scr_off_ways_panel">Cómo volver: Deshacer en la pantalla de arriba en los próximos 15 s, después Encender ambas pantallas en Hinge. Si Hinge se detiene, ambas vuelven cuando se abra de nuevo.</string>
-    <string name="tile_top_off">Apagar arriba</string>
+    <string name="tile_top_off">Apagar pantalla de arriba</string>
     <string name="scr_off_bottom_line">Pantalla de arriba apagada · vuelve en %1$d s salvo que la mantengas</string>
-    <string name="scr_off_ways_top_root">Cómo volver: Deshacer en la pantalla de abajo en los próximos 15 s; después Encender ambas pantallas en Hinge abierto en la pantalla de abajo, o pulsa el botón de encendido dos veces. Si Hinge se detiene, ambas vuelven en 5 s.</string>
+    <string name="scr_off_ways_top_root">Cómo volver: Deshacer en la pantalla de abajo en los próximos 15 s; después abre Hinge desde la pantalla de abajo, o pulsa el botón de encendido dos veces. Si Hinge se detiene, ambas vuelven en 5 s.</string>
     <string name="tab_perf">Rendimiento</string>
     <string name="perf_target">Objetivo de FPS · Apagado detiene el AutoTDP</string>
     <string name="perf_mode">Modo</string>
