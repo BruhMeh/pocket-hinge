@@ -12,3 +12,6 @@ keystore.properties
 
 # Internal plans, backlog and notes: kept local, never published.
 internal/
+
+# Output of tools/qa/regression.sh
+qa-out/

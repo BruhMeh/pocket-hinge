@@ -186,7 +186,16 @@ area "13 A game from a dual-screen frontend"
 FE=com.retrohrai.launcher
 if installed $FE; then
   S am force-stop $FE; launch $FE; sleep 2
-  S input -d 0 keyevent BUTTON_A; sleep 2; S input -d 0 keyevent BUTTON_A; sleep 10   # its first list, its first game
+  # Its first list, then its first game: how many presses depends on where RetroHRAI opens and how long its list takes.
+  # RetroHRAI opens its bottom window after the top one, which takes the key focus for a while: a key then goes to
+  # the bottom, so each press waits for the top screen to have the focus again.
+  for i in 1 2 3 4; do
+    for w in $(seq 1 10); do S dumpsys input | grep -m1 -q "FocusedDisplayId: 0" && break; sleep 1; done
+    S input -d 0 keyevent BUTTON_A; started=0
+    # A game can take several seconds to come up: wait for it before the next press, which would go to the frontend.
+    for w in $(seq 1 12); do sleep 1; case "$(top_pkg)" in $FE*|"") ;; *) started=1; break ;; esac; done
+    [ $started = 1 ] && break
+  done; sleep 6
   case "$(top_pkg)" in $FE*|"") no "RetroHRAI started a game on top (top is $(top_pkg))" ;;
     *) wait_panel up && { ok "game from RetroHRAI on top ($(top_pkg)): panel on the bottom"; shot frontend-game; } || no "game from RetroHRAI on top: panel on the bottom" ;; esac
   G=$(top_pkg); [ -n "$G" ] && [ "$G" != $FE ] && S am force-stop "$G"; S am force-stop $FE
