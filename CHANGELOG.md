@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.2 (beta)
+
+### Bottom panel
+- **The panel takes the screen the game leaves free.** With a game on the top screen it shows on the bottom; with a game opened on the bottom screen it shows on the top, with the same tiles, tabs and guide reader.
+- **By default, the panel covers whatever is on the other screen** while a game runs: AYANEO's page, a frontend's second screen or any other app.
+- **Frontends** keep their second screen while you browse them and give it to the panel once they launch a game. RetroHRAI, Jump, ZNeko, ES-DE, Cocoon and iisu are found by themselves, because they declare themselves home screens.
+- **Dual-screen emulators** (melonDS family, Azahar and other Citra forks, Lime3DS, Cemu, SeedlessDS) always keep both screens.
+- **Apps › Can use the other screen** gives any app both screens. It replaces 0.9.1's "Bottom panel over this app"; an app you had set off there now keeps the other screen.
+- **Dim the panel's screen while quiet** dims whichever screen the panel is on.
+
+### Fixes
+- Settings › Extras shows the Hinge helper as off right after Put everything back, so it can be turned on again.
+- Home no longer says "Package installer" when Hinge was opened from the installer.
+- The panel no longer shows while Hinge itself is on top.
+- Apps no longer lists apps that were uninstalled.
+
+### For contributors
+- `tools/qa/regression.sh` runs a device regression on a Pocket DS over adb, covering install, first run, the panel rules, the controller lock, Bottom off, Safety, the uninstall watchdog, the keyboard, the touchpad, the guide reader, the Portuguese and Spanish layouts, dual-screen emulators and frontends. See the README.
+
 ## 0.9.1 (beta)
 
 ### Fixes
