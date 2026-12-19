@@ -591,11 +591,11 @@ private fun SheetView(s: PanelState, a: PanelActions) {
             }
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val cancel = s.sheet == Sheet.CONFIRM_SWAP || s.sheet == Sheet.CONFIRM_OFF
-                val label = when {
-                    cancel -> R.string.keep
-                    s.sheet == Sheet.CONFIRM_CONTROL -> R.string.helper_not_now
-                    s.sheet == Sheet.SHOT_ONCE -> R.string.cancel
+                val label = when (s.sheet) {
+                    Sheet.CONFIRM_SWAP -> R.string.keep
+                    Sheet.CONFIRM_CONTROL -> R.string.helper_not_now
+                    // Not Keep: the countdown's Keep keeps the screen off.
+                    Sheet.SHOT_ONCE, Sheet.CONFIRM_OFF -> R.string.cancel
                     else -> R.string.panel_done
                 }
                 SheetButton(stringResource(label), Modifier.weight(1f)) { a.sheet(Sheet.NONE) }

@@ -5,6 +5,9 @@
 ### Fixes
 - **Bottom off no longer makes the game lose the controller** with root: the bottom screen goes dark through its backlight and touch, without switching AYANEO's screen mode, which reconnects every controller.
 - Keep and Undo show on the top screen again when the bottom is turned off from the bottom panel; before, they could be missing and the bottom always came back after 15 seconds.
+- An app's "Bottom screen off by itself" no longer leaves the bottom screen off now and then after you leave the app.
+- Both screens on works with one tap when AYANEO's panel turned the bottom off after Hinge had stopped.
+- The bottom panel's question before turning the bottom off now offers Cancel instead of Keep, which meant the opposite on the countdown.
 
 ## 0.9.2 (beta)
 
