@@ -83,6 +83,16 @@ Nothing leaves the device. Hinge has no account, no analytics and no ads.
 - Saved guides stay in Hinge's private storage, for your own reading. They are left out of backups and device
   transfers and never shared. Saving a page happens only when you tap Save guide.
 
+## Device regression
+
+For contributors: `tools/qa/regression.sh <adb-serial> [apk]` drives Hinge on a Pocket DS over adb and checks
+install and launch, the bottom panel's rules, the controller lock, Bottom off, Safety, the bottom keyboard, the
+touchpad, the guide reader, the Portuguese and Spanish layouts, and the log for crashes. It prints PASS or FAIL per
+check, saves screenshots of failures and exits non-zero on any failure. It changes settings only through Hinge and
+reports any value it did not leave as it found it. `--fresh` also checks the first run, `--watchdog` the uninstall
+watchdog. The dual-screen emulator check needs your own games: set `NDS_ROM` and `N3DS_ROM` to their paths on the SD
+card (and `SD_CARD` if the device has more than one card). Run it on the release candidate before every release.
+
 ## Licence
 
 Pocket Hinge is free software under the GNU General Public License v3.0: see [LICENSE](LICENSE). Third-party work
