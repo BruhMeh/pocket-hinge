@@ -31,7 +31,7 @@ class TopCountdown(private val context: Context, private val state: StateFlow<Sc
     fun show(scope: CoroutineScope) {
         if (window != null) return
         val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY) ?: return
-        val wc = com.brumeh.pockethinge.windowContext(context, display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        val (wc, type) = com.brumeh.pockethinge.overlayWindow(context, display)
         fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, wc.resources.displayMetrics).toInt()
         fun shape(color: Int, edge: Int? = null) = GradientDrawable().apply {
             cornerRadius = dp(16f).toFloat()
@@ -67,7 +67,7 @@ class TopCountdown(private val context: Context, private val state: StateFlow<Sc
             // preferred width, which cut Undo off.
             (wc.resources.displayMetrics.widthPixels * 0.8f).toInt(),
             WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT,
         ).apply {
