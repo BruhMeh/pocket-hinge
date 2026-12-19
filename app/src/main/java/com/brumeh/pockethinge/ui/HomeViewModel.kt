@@ -439,6 +439,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun turnScreenOff(mode: ScreenOffMode) {
         viewModelScope.launch {
             val ok = deps.screenOff.turnOff(mode)
+            // The top's panel off leaves Hinge's page on the dark screen: Keep and Undo on the bottom.
+            if (ok && mode == ScreenOffMode.TOP && deps.shell.status.value.hasRoot) deps.countdown.show(deps.appScope, onTop = false)
             _state.update { it.copy(screenFailed = !ok) }
             readScreens()
         }

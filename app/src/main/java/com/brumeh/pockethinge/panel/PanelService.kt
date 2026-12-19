@@ -196,10 +196,6 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private var lastTouch = 0L
     private var nutsJob: Job? = null
 
-    /** Keep / Undo on the top screen while the bottom is dark (turned off from here). */
-    private val countdown by lazy {
-        TopCountdown(this, app.screenOff.state, keep = { app.screenOff.keep() }, undo = { lifecycleScope.launch { app.screenOff.bothOn() } })
-    }
     private var wordAt = 0L
     private var tempSince = 0L
     private var batterySince = 0L
@@ -246,7 +242,6 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     override fun onDestroy() {
-        countdown.remove()
         // The switch went off or the service stops: the user's bottom level back at once.
         dimmedFrom?.let { (level, top) -> runCatching { kotlinx.coroutines.runBlocking { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(level, top)) } } }
         removeWindow()
@@ -530,9 +525,13 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             }
         }
 
-        override fun bottomOff() {
+        /** The screen the game leaves free goes off: the panel's own, the top while the panel is there. */
+        override fun screenOff() {
+            val top = _state.value.onTop
             _state.update { it.copy(sheet = Sheet.NONE) }
-            lifecycleScope.launch { if (app.screenOff.turnOff(ScreenOffMode.BOTTOM)) countdown.show(lifecycleScope) }
+            lifecycleScope.launch {
+                if (app.screenOff.turnOff(if (top) ScreenOffMode.TOP else ScreenOffMode.BOTTOM)) app.countdown.show(app.appScope, onTop = !top)
+            }
         }
 
         override fun open(pkg: String) {
@@ -897,7 +896,7 @@ interface PanelActions {
     fun controller()
     fun sheet(s: Sheet)
     fun bright(top: Boolean, pct: Int)
-    fun bottomOff()
+    fun screenOff()
     fun open(pkg: String)
     fun keyboard()
     fun installed(pkg: String): Boolean

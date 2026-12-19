@@ -64,15 +64,18 @@ way back:
 
 <p align="center"><img src="media/bottom-off.gif" width="640" alt="Bottom off from the bottom panel: Hinge first lists the ways back, the bottom screen turns off, the top screen counts down “back on in 15 s unless you keep it” with Keep and Undo, and Undo brings the bottom screen back"></p>
 
-- **Undo** for 15 seconds. Unless you choose Keep, both screens come back on by themselves. When you turn the bottom
-  off from the bottom panel, Keep and Undo appear at the foot of the top screen.
-- **Both screens on** in Hinge, on the screen that stays on, and in Hinge's notification.
+- **Undo** for 15 seconds. Unless you choose Keep, both screens come back on by themselves. When Hinge's own page is
+  not on the screen that stays on (the bottom off from the bottom panel, or the top off), Keep and Undo appear at the
+  foot of the screen that stays on.
+- **Both screens on** in Hinge, on the screen that stays on, and in Hinge's notification. With the top off, open Hinge
+  on the bottom screen, or press the power button twice: waking the device turns the top back on.
 - If Hinge stops, both screens come back on: within 5 seconds with root, otherwise the next time Hinge starts.
 
-With root, Hinge turns the bottom screen off by setting its backlight to 0 and stopping its touch, and leaves AYANEO's
-screen mode alone. Every switch of that mode makes Android reconnect all controllers, and a game that is running, such as
-RetroArch, can stop reacting to the buttons until it restarts. Without root, Hinge switches the mode, as AYANEO's own
-panel does. After the screen wakes, the bottom may light up for a moment before Hinge turns it off again.
+With root, Hinge powers the screen's panel off and stops its touch, and leaves AYANEO's screen mode alone. Every switch
+of that mode makes Android reconnect all controllers, and a game that is running, such as RetroArch, can stop reacting
+to the buttons until it restarts. Apps keep their screens: nothing moves from the screen that is off. After the device
+wakes, the bottom panel may light up for a moment before Hinge turns it off again. Without root, Hinge switches the
+mode, as AYANEO's own panel does; then the top's apps move to the bottom while the top is off.
 
 ## Safety: everything can be put back
 
@@ -111,8 +114,8 @@ The Pocket Nuts parts (AutoTDP state, Performance) need Pocket Nuts 0.9.8 or lat
 <p align="center"><img src="media/both-screens-performance.png" width="480" alt="Pocket DS with Pocket Nuts' full overlay over Raposa do Sol on top, and the panel's Performance tab on the bottom: FPS target 60, Balanced mode, AYANEO fan, Nuts overlay Full"></p>
 
 When the game runs on the bottom screen and the top shows only the home screen, the panel goes on the top screen
-instead, with its six tiles in one row above the tabs; Touchpad and Bottom off are off there, as the bottom screen is
-the game's. The same rules apply to whichever screen the panel is on.
+instead, with its six tiles in one row above the tabs; Touchpad is off there, as the bottom screen is the game's, and
+Screens offers Top off instead of Bottom off (with root). The same rules apply to whichever screen the panel is on.
 
 It steps aside for an app that can use the other screen: dual-screen emulators (melonDS, Azahar and the other Citra
 forks, Lime3DS, Cemu, SeedlessDS), an app set to open on the bottom (while a game runs on top), and any app you allow

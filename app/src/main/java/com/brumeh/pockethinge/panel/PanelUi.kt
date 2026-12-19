@@ -551,8 +551,11 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                     SheetSlider(stringResource(R.string.scr_top), s.topPct, true) { a.bright(true, it) }
                     SheetSlider(stringResource(R.string.scr_bottom), s.bottomPct, s.root) { a.bright(false, it) }
                     if (!s.root) Text(stringResource(R.string.need_root), color = Amber, fontSize = 14.sp)
-                    // Bottom off lives here since the touchpad took its tile; not while the game is the bottom screen.
-                    if (!s.onTop) Row { TileView(Icons.Rounded.DesktopAccessDisabled, stringResource(R.string.tile_bottom_off), null) { a.sheet(Sheet.CONFIRM_OFF) } }
+                    // Screen off lives here since the touchpad took its tile: the panel's screen, so the top while the
+                    // game is on the bottom (root only there: AYANEO's top-off mode would move the top's apps over the game).
+                    if (!s.onTop || s.root) {
+                        Row { TileView(Icons.Rounded.DesktopAccessDisabled, stringResource(if (s.onTop) R.string.tile_top_off else R.string.tile_bottom_off), null) { a.sheet(Sheet.CONFIRM_OFF) } }
+                    }
                 }
                 Sheet.MORE -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -569,8 +572,13 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                     Text(stringResource(R.string.swap_reopen_detail, s.reopen), color = TouchHi, fontSize = 16.sp)
                 }
                 Sheet.CONFIRM_OFF -> {
-                    Text(stringResource(R.string.scr_off_ask_bottom), color = Amber, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(if (s.root) R.string.scr_off_ways_panel_root else R.string.scr_off_ways_panel), color = TouchHi, fontSize = 15.sp)
+                    Text(stringResource(if (s.onTop) R.string.scr_off_ask_top else R.string.scr_off_ask_bottom), color = Amber, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    val ways = when {
+                        s.onTop -> R.string.scr_off_ways_top_root
+                        s.root -> R.string.scr_off_ways_panel_root
+                        else -> R.string.scr_off_ways_panel
+                    }
+                    Text(stringResource(ways), color = TouchHi, fontSize = 15.sp)
                 }
                 Sheet.CONFIRM_CONTROL -> {
                     Text(stringResource(R.string.perf_control_ask), color = Amber, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -601,7 +609,7 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                 SheetButton(stringResource(label), Modifier.weight(1f)) { a.sheet(Sheet.NONE) }
                 when (s.sheet) {
                     Sheet.CONFIRM_SWAP -> SheetButton(stringResource(R.string.swap_reopen_do), Modifier.weight(1f), Red, onClick = a::swapConfirmed)
-                    Sheet.CONFIRM_OFF -> SheetButton(stringResource(R.string.scr_off_do), Modifier.weight(1f), Red, onClick = a::bottomOff)
+                    Sheet.CONFIRM_OFF -> SheetButton(stringResource(if (s.onTop) R.string.scr_off_do_top else R.string.scr_off_do), Modifier.weight(1f), Red, onClick = a::screenOff)
                     Sheet.CONFIRM_CONTROL -> SheetButton(stringResource(R.string.perf_control_do), Modifier.weight(1f), onClick = a::nutsControlOn)
                     else -> Spacer(Modifier.weight(1f))
                 }

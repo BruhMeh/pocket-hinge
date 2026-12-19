@@ -62,7 +62,9 @@ fun ScreenOffCard(vm: HomeViewModel) {
         }
         if (top.open) {
             ConfirmBlock(
-                top, stringResource(R.string.scr_off_ask_top), ways + "\n" + stringResource(R.string.scr_off_top_note),
+                top, stringResource(R.string.scr_off_ask_top),
+                // With root only the top's panel goes off; AYANEO's top-off mode moves its apps to the bottom.
+                if (s.backends.hasRoot) stringResource(R.string.scr_off_ways_top_root) else ways + "\n" + stringResource(R.string.scr_off_top_note),
                 stringResource(R.string.scr_off_do_top), { vm.turnScreenOff(ScreenOffMode.TOP) },
             )
             return@SectionCard

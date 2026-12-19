@@ -19,18 +19,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The countdown of a bottom-off started from the panel, on the top screen: the bottom goes dark, so
- * Keep and Undo can't be there. A small window at the foot of the top screen that never takes focus
- * (the game keeps the pad); it goes when the countdown ends, on Keep, or once both screens are on.
+ * The countdown of a screen off, on the screen that stays on, when Hinge's own page is not there (off
+ * from the panel, or the top off from Hinge): Keep and Undo can't be on the dark one. A small window at
+ * the foot of that screen that never takes focus (the game keeps the pad); it goes when the countdown
+ * ends, on Keep, or once both screens are on.
  */
-class TopCountdown(private val context: Context, private val state: StateFlow<ScreenOffState>, private val keep: () -> Unit, private val undo: () -> Unit) {
+class OffCountdown(private val context: Context, private val state: StateFlow<ScreenOffState>, private val keep: () -> Unit, private val undo: () -> Unit) {
     private var window: Pair<WindowManager, View>? = null
     private var text: TextView? = null
     private var job: kotlinx.coroutines.Job? = null
 
-    fun show(scope: CoroutineScope) {
+    /** [onTop]: the window on the top screen (the bottom is off), else on the bottom (the top is off). */
+    fun show(scope: CoroutineScope, onTop: Boolean) {
         if (window != null) return
-        val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY) ?: return
+        val id = if (onTop) Display.DEFAULT_DISPLAY else PanelLogic.BOTTOM
+        val display = context.getSystemService(DisplayManager::class.java).getDisplay(id) ?: return
         val (wc, type) = com.brumeh.pockethinge.overlayWindow(context, display)
         fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, wc.resources.displayMetrics).toInt()
         fun shape(color: Int, edge: Int? = null) = GradientDrawable().apply {
@@ -63,9 +66,9 @@ class TopCountdown(private val context: Context, private val state: StateFlow<Sc
             addView(button(R.string.scr_undo, filled = true, onClick = undo), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(56f)))
         }
         val lp = WindowManager.LayoutParams(
-            // A set width (80 % of the top screen): a wrap-content overlay is first measured at a narrow
-            // preferred width, which cut Undo off.
-            (wc.resources.displayMetrics.widthPixels * 0.8f).toInt(),
+            // A set width (80 % of the top screen, 95 % of the narrower bottom): a wrap-content overlay is
+            // first measured at a narrow preferred width, which cut Undo off.
+            (wc.resources.displayMetrics.widthPixels * (if (onTop) 0.8f else 0.95f)).toInt(),
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
@@ -85,7 +88,7 @@ class TopCountdown(private val context: Context, private val state: StateFlow<Sc
                     remove()
                     return@collect
                 }
-                text?.text = context.getString(R.string.scr_off_top_line, left)
+                text?.text = context.getString(if (onTop) R.string.scr_off_top_line else R.string.scr_off_bottom_line, left)
             }
         }
     }

@@ -34,36 +34,36 @@ class ScreenModesTest {
     }
 
     @Test
-    fun bothOnPutsTheTopPanelBackWhenItsLevelIsKnown() {
-        assertTrue(ScreenModes.bothOn(topRaw = 9).contains("echo 9 > /sys/class/backlight/panel0-backlight/brightness"))
-        assertTrue(!ScreenModes.bothOn().contains("panel0"))
-    }
-
-    @Test
-    fun darkBottomNeverTouchesTheModeSetting() {
-        assertEquals(ScreenOffMode.BOTTOM, ScreenModes.modeOf(ScreenModes.DARK))
+    fun panelPowerNeverTouchesTheModeSetting() {
+        assertEquals(ScreenOffMode.BOTTOM, ScreenModes.modeOf(ScreenModes.POWER_BOTTOM))
+        assertEquals(ScreenOffMode.TOP, ScreenModes.modeOf(ScreenModes.POWER_TOP))
         assertEquals(ScreenOffMode.TOP, ScreenModes.modeOf("4"))
+        val off = ScreenModes.powerOff(ScreenOffMode.TOP, "/data/app/x/base.apk")
         assertEquals(
-            "echo 0 > /sys/class/backlight/panel1-backlight/brightness; echo 0 > /sys/bus/i2c/devices/2-005d/event_report",
-            ScreenModes.dark(),
+            "cp '/data/app/x/base.apk' /data/local/tmp/pockethinge-panel.apk && chmod 644 /data/local/tmp/pockethinge-panel.apk && " +
+                "CLASSPATH=/data/local/tmp/pockethinge-panel.apk app_process /system/bin com.brumeh.pockethinge.screens.PanelPowerCli off top",
+            off,
         )
-        assertTrue(
-            ScreenModes.undark(38).startsWith(
-                "echo 38 > /sys/class/backlight/panel1-backlight/brightness; echo 1 > /sys/bus/i2c/devices/2-005d/event_report; ",
-            ),
-        )
-        // The mode only when it is not both-on already (something else turned the bottom off since).
-        assertTrue(ScreenModes.undark(38).contains("[ \"\$(settings get global dual_display_mode)\" = 1 ] || { settings put global dual_display_mode 1;"))
-        assertTrue(!ScreenModes.dark().contains("dual_display_mode"))
-        assertTrue(ScreenModes.darkAfterWake().contains("echo 0 > /sys/class/backlight/panel1-backlight/brightness"))
+        val on = ScreenModes.powerOn(ScreenOffMode.BOTTOM)
+        assertTrue(on.startsWith("mv /data/local/tmp/pockethinge-panel.apk /data/local/tmp/pockethinge-panel.apk.on 2>/dev/null; "))
+        assertTrue(on.contains("PanelPowerCli on bottom || "))
+        // The mode only when it is not both-on already (something else switched it since).
+        assertTrue(on.contains("[ \"\$(settings get global dual_display_mode)\" = 1 ] || { settings put global dual_display_mode 1;"))
+        assertTrue(!off.contains("dual_display_mode"))
+        assertTrue(ScreenModes.powerMode(ScreenOffMode.BOTTOM).contains("'^Display 4630946708815090308 (internal'"))
+        // The hold stops once the copy is gone (Both screens on moved it aside).
+        assertTrue(ScreenModes.holdAfterWake(ScreenOffMode.BOTTOM).contains("[ -f /data/local/tmp/pockethinge-panel.apk ]"))
     }
 
     @Test
-    fun anUnreadableBacklightCountsAsStillDark() {
-        assertTrue(ScreenModes.stillDark("1") { 0 })
-        assertTrue(ScreenModes.stillDark("1") { null })
-        assertTrue(!ScreenModes.stillDark("1") { 38 })
-        // AYANEO's own bottom off is not Hinge's dark bottom, and the node is not read for it.
-        assertTrue(!ScreenModes.stillDark("3") { error("not read") })
+    fun anUnreadablePowerModeCountsAsStillOff() {
+        assertEquals(true, ScreenModes.isOff("powerMode=Off\n"))
+        assertEquals(false, ScreenModes.isOff("powerMode=On"))
+        assertEquals(null, ScreenModes.isOff(""))
+        assertTrue(ScreenModes.stillOff("1") { true })
+        assertTrue(ScreenModes.stillOff("1") { null })
+        assertTrue(!ScreenModes.stillOff("1") { false })
+        // AYANEO's own screen off is not Hinge's panel off, and the panel is not read for it.
+        assertTrue(!ScreenModes.stillOff("3") { error("not read") })
     }
 }

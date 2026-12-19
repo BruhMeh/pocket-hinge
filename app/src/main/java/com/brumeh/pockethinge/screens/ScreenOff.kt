@@ -56,15 +56,13 @@ object ScreenModes {
      * Both screens on. Leaving the bottom-only mode leaves the top panel at half brightness (firmware):
      * writing the brightness setting to another value and back makes the framework set the panel again.
      */
-    fun bothOn(topRaw: Int? = null) =
+    fun bothOn() =
         "settings put global $KEY 1; sleep 1; b=\$(settings get system screen_brightness); " +
             "settings put system screen_brightness \$((b % 254 + 1)); settings put system screen_brightness \$b; " +
             // After [wakeFix] AYANEO's switch back leaves the bottom's touch off: on again (root; shell can't, harmless).
-            "{ echo 1 > $EVENT_REPORT; } 2>/dev/null; " +
-            // The framework picks its own top level for the setting; the one from before goes back (root).
-            (topRaw?.let { Bright.settleThenWrite(it) } ?: "true")
+            "{ echo 1 > $EVENT_REPORT; } 2>/dev/null; true"
 
-    fun set(mode: ScreenOffMode, topRaw: Int? = null) = if (mode == ScreenOffMode.NONE) bothOn(topRaw) else "settings put global $KEY ${mode.value}"
+    fun set(mode: ScreenOffMode) = if (mode == ScreenOffMode.NONE) bothOn() else "settings put global $KEY ${mode.value}"
 
     /**
      * After a wake in the top-only mode the firmware turns the dark bottom panel's touch on again and
@@ -75,34 +73,72 @@ object ScreenModes {
         if (root) "echo 0 > $EVENT_REPORT" else "settings put global $KEY 1; settings put global $KEY ${ScreenOffMode.BOTTOM.value}"
 
     /**
-     * The bottom off with root: its backlight at 0 and its touch reporting off, AYANEO's mode left as
-     * it is. Every mode change makes the system reopen all input devices with new ids, and a running
-     * emulator then loses the pad; this way nothing is reopened. A wake turns the backlight on again.
+     * A screen off with root: its panel powered off through SurfaceFlinger and its touch stopped
+     * ([PanelPowerCli]), AYANEO's mode left as it is. Every mode change makes the system reopen all
+     * input devices with new ids, and a running emulator then loses the pad; this way nothing is
+     * reopened. The ledger values, one per panel.
      */
-    const val DARK = "dark"
-    fun dark() = "echo 0 > ${BottomBrightness.NODE}; echo 0 > $EVENT_REPORT"
-    /** After a wake the firmware lights the bottom again about 1 s in: kept at 0 for 4 s. */
-    fun darkAfterWake() =
-        "echo 0 > $EVENT_REPORT; i=0; while [ \$i -lt 20 ]; do [ \"\$(cat ${BottomBrightness.NODE})\" = 0 ] || echo 0 > ${BottomBrightness.NODE}; " +
-            "sleep 0.2; i=\$((i+1)); done"
+    const val POWER_BOTTOM = "power-bottom"
+    const val POWER_TOP = "power-top"
 
-    /** Also both on through the mode if something else (AYANEO's panel) has turned the bottom off since. */
-    fun undark(raw: Int) =
-        "echo $raw > ${BottomBrightness.NODE}; echo 1 > $EVENT_REPORT; [ \"\$(settings get global $KEY)\" = 1 ] || { ${bothOn()}; }"
+    /** The copy the commands run from: it outlives an uninstall, so the watchdog can still turn the panel on. */
+    const val APK = "/data/local/tmp/pockethinge-panel.apk"
+
+    fun powerValue(mode: ScreenOffMode) = if (mode == ScreenOffMode.TOP) POWER_TOP else POWER_BOTTOM
+
+    private fun panel(mode: ScreenOffMode) = if (mode == ScreenOffMode.TOP) "top" else "bottom"
+
+    private fun cli(action: String, mode: ScreenOffMode, apk: String = APK) =
+        "CLASSPATH=$apk app_process /system/bin ${PanelPowerCli::class.java.name} $action ${panel(mode)}"
+
+    fun powerOff(mode: ScreenOffMode, apk: String) = "cp '$apk' $APK && chmod 644 $APK && ${cli("off", mode)}"
 
     /**
-     * Hinge's dark bottom is still on: AYANEO's [mode] is both-on and the backlight [node] reads 0. A node
-     * that can't be read (null) counts as dark: lighting a lit screen is harmless, leaving a dark one is not.
+     * The copy is moved aside first, which also ends a [holdAfterWake] still running. Without the copy
+     * (removed by hand), a sleep and wake makes the framework power both panels on. Also both on
+     * through the mode if something else (AYANEO's panel) has switched it since.
      */
-    inline fun stillDark(mode: String, node: () -> Int?) = ScreenOffMode.of(mode) == ScreenOffMode.NONE && (node() ?: 0) == 0
+    fun powerOn(mode: ScreenOffMode) =
+        "mv $APK $APK.on 2>/dev/null; ${cli("on", mode, "$APK.on")} || " +
+            "{ echo 1 > $EVENT_REPORT; input keyevent SLEEP; sleep 1; input keyevent WAKEUP; }; rm -f $APK.on; " +
+            "[ \"\$(settings get global $KEY)\" = 1 ] || { ${bothOn()}; }"
 
-    /** The screen a ledger value turns off: AYANEO's mode, or [DARK]. */
-    fun modeOf(value: String?) = if (value?.trim() == DARK) ScreenOffMode.BOTTOM else ScreenOffMode.of(value)
+    /** The panel's power mode as SurfaceFlinger has it: a `powerMode=On|Off|…` line. */
+    fun powerMode(mode: ScreenOffMode) =
+        "dumpsys SurfaceFlinger | grep -A3 '^Display ${if (mode == ScreenOffMode.TOP) PanelPowerCli.TOP_ID else PanelPowerCli.BOTTOM_ID} (internal' | grep -o 'powerMode=[A-Za-z]*'"
+
+    /** [powerMode]'s output: true off, false on, null unreadable. */
+    fun isOff(out: String?): Boolean? = when (out?.trim()?.substringAfter("powerMode=")) {
+        "Off" -> true
+        "On" -> false
+        else -> null
+    }
+
+    /**
+     * Hinge's panel off is still on: AYANEO's [mode] is both-on and SurfaceFlinger has the panel off. A
+     * power mode that can't be read (null) counts as off: turning a lit panel on is harmless, leaving one off is not.
+     */
+    inline fun stillOff(mode: String, off: () -> Boolean?) = ScreenOffMode.of(mode) == ScreenOffMode.NONE && (off() ?: true)
+
+    /**
+     * After a wake the framework powers the panels on again (the bottom 2–5 s in): for 10 s, once
+     * SurfaceFlinger reads the panel on, it goes off again.
+     */
+    fun holdAfterWake(mode: ScreenOffMode) =
+        "i=0; while [ \$i -lt 40 ] && [ -f $APK ]; do if [ \"\$(${powerMode(mode)})\" = powerMode=On ]; then ${cli("off", mode)}; break; fi; " +
+            "sleep 0.25; i=\$((i+1)); done"
+
+    /** The screen a ledger value turns off: AYANEO's mode, or a panel powered off. */
+    fun modeOf(value: String?) = when (value?.trim()) {
+        POWER_BOTTOM -> ScreenOffMode.BOTTOM
+        POWER_TOP -> ScreenOffMode.TOP
+        else -> ScreenOffMode.of(value)
+    }
 }
 
 /**
- * One screen off through AYANEO's modes (the bottom with root: [ScreenModes.DARK]), never without a
- * way back: a 15 s countdown that turns both back on unless the user keeps it; Both screens on in
+ * One screen off, through its panel's power with root ([ScreenModes.POWER_BOTTOM], [ScreenModes.POWER_TOP]),
+ * else through AYANEO's modes; never without a way back: a 15 s countdown that turns both back on unless the user keeps it; Both screens on in
  * Hinge (on the screen that stays on) and in a notification; and, as a temporary state, the root
  * watchdog turns both on within 5 s if Hinge's process is gone (the next start does without root).
  * On the ledger too, so a crash, Put everything back and an uninstall restore it.
@@ -119,49 +155,48 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     override suspend fun current(): String = withContext(Dispatchers.IO) {
         val mode = Settings.Global.getString(context.contentResolver, ScreenModes.KEY).orEmpty()
-        val dark = bottomRaw != null && shell.status.value.hasRoot && ScreenModes.stillDark(mode) {
-            runCatching { shell.exec(Privilege.ROOT, "cat ${BottomBrightness.NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()
+        val p = powered
+        val off = p != null && shell.status.value.hasRoot && ScreenModes.stillOff(mode) {
+            ScreenModes.isOff(runCatching { shell.exec(Privilege.ROOT, ScreenModes.powerMode(p)) }.getOrNull()?.takeIf { it.ok }?.output)
         }
-        if (dark) ScreenModes.DARK else mode
+        if (off && p != null) ScreenModes.powerValue(p) else mode
     }
 
     /** The crash handler: AYANEO's mode setting with the app's own grant. */
     override fun writeDirect(value: String): Boolean {
-        // The dark bottom needs root: the watchdog and the next start end it.
-        if (bottomRaw != null) return false
+        // A powered-off panel needs root: the watchdog and the next start turn it on.
+        if (powered != null) return false
         if (context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return false
         return runCatching { Settings.Global.putString(context.contentResolver, ScreenModes.KEY, value.ifEmpty { "1" }) }.getOrDefault(false)
     }
 
     /** Root when there is root: both on also turns the bottom's touch reporting back on. */
     override suspend fun write(value: String): Boolean {
-        val undark = value != ScreenModes.DARK && bottomRaw != null
+        val power = value == ScreenModes.POWER_BOTTOM || value == ScreenModes.POWER_TOP
         val ok = shell.status.value.hasShell && runCatching { shell.exec(shell.readPrivilege, shellCommand(value)).ok }.getOrDefault(false)
-        if (ok && undark) bottomRaw = null
+        if (ok) {
+            if (power) powered = ScreenModes.modeOf(value) else if (ScreenOffMode.of(value) == ScreenOffMode.NONE) powered = null
+        }
         return ok
     }
 
     override fun shellCommand(value: String): String {
-        val raw = bottomRaw
+        val p = powered
         return when {
-            value == ScreenModes.DARK -> ScreenModes.dark()
-            // Leaving the dark bottom: AYANEO's mode was never changed.
-            raw != null && ScreenOffMode.of(value) == ScreenOffMode.NONE -> ScreenModes.undark(raw)
-            else -> ScreenModes.set(ScreenOffMode.of(value.ifEmpty { "1" }), topRaw)
+            value == ScreenModes.POWER_BOTTOM || value == ScreenModes.POWER_TOP ->
+                ScreenModes.powerOff(ScreenModes.modeOf(value), context.applicationInfo.sourceDir)
+            // Leaving a powered-off panel: AYANEO's mode was never changed.
+            p != null && ScreenOffMode.of(value) == ScreenOffMode.NONE -> ScreenModes.powerOn(p)
+            else -> ScreenModes.set(ScreenOffMode.of(value.ifEmpty { "1" }))
         }
     }
 
     private val prefs = context.getSharedPreferences("screens", Context.MODE_PRIVATE)
 
-    /** The top panel's raw level before the screen went off (root only), kept across a restart. */
-    private var topRaw: Int?
-        get() = prefs.getInt(KEY_RAW, -1).takeIf { it >= 0 }
-        set(v) = prefs.edit().apply { if (v == null) remove(KEY_RAW) else putInt(KEY_RAW, v) }.apply()
-
-    /** The bottom backlight before it went dark (root route), kept across a restart; null when not dark. */
-    private var bottomRaw: Int?
-        get() = prefs.getInt(KEY_BOTTOM_RAW, -1).takeIf { it >= 0 }
-        set(v) = prefs.edit().apply { if (v == null) remove(KEY_BOTTOM_RAW) else putInt(KEY_BOTTOM_RAW, v) }.apply()
+    /** The panel Hinge powered off (root route), kept across a restart; null when none. */
+    private var powered: ScreenOffMode?
+        get() = prefs.getString(KEY_POWERED, null)?.let { n -> ScreenOffMode.entries.firstOrNull { it.name == n } }
+        set(v) = prefs.edit().apply { if (v == null) remove(KEY_POWERED) else putString(KEY_POWERED, v.name) }.apply()
 
     override fun describe(value: String) = when (ScreenModes.modeOf(value)) {
         ScreenOffMode.NONE -> R.string.scr_off_none
@@ -171,28 +206,22 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     /**
      * Reads the mode now (AYANEO's panel may have changed it). At [start], after Safety ended what a
-     * process that is gone left: a bottom found lit makes the raw kept for it stale.
+     * process that is gone left: both found on makes the panel kept as powered off stale.
      */
     suspend fun refresh(start: Boolean = false) {
         val m = ScreenModes.modeOf(current())
-        if (start && m == ScreenOffMode.NONE) bottomRaw = null
+        if (start && m == ScreenOffMode.NONE) powered = null
         _state.update { if (m == ScreenOffMode.NONE) ScreenOffState() else it.copy(mode = m) }
     }
 
     suspend fun turnOff(mode: ScreenOffMode): Boolean {
         if (mode == ScreenOffMode.NONE || !shell.status.value.hasShell) return false
         safety.beforeWrite(this)
-        if (shell.status.value.hasRoot) {
-            topRaw = runCatching { shell.exec(Privilege.ROOT, "cat ${Bright.TOP_NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()
-            if (mode == ScreenOffMode.BOTTOM) {
-                // Already dark (0) keeps the raw saved before: never 0 as the level to go back to.
-                bottomRaw = runCatching { shell.exec(Privilege.ROOT, "cat ${BottomBrightness.NODE}") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: bottomRaw
-            }
-        }
-        val value = if (mode == ScreenOffMode.BOTTOM && bottomRaw != null) ScreenModes.DARK else mode.value
+        val power = shell.status.value.hasRoot
+        val value = if (power) ScreenModes.powerValue(mode) else mode.value
         val ok = write(value) && current() == value
         if (!ok) {
-            if (value == ScreenModes.DARK) write(ScreenOffMode.NONE.value)
+            if (power) write(ScreenOffMode.NONE.value)
             return false
         }
         safety.wrote(this, value)
@@ -223,7 +252,6 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         // Off from AYANEO's own panel: nothing on the ledger, both on all the same.
         val ok = if (safety.changed(this)) safety.putBack(this) else write(ScreenOffMode.NONE.value)
         if (ok) {
-            topRaw = null
             safety.setTemporary(ID, null)
             context.stopService(Intent(context, ScreenOffService::class.java))
             _state.value = ScreenOffState()
@@ -233,11 +261,16 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     /** SCREEN_ON while the bottom is off: the firmware's dark bottom panel would tap the top screen. */
     suspend fun afterWake() {
-        if (_state.value.mode != ScreenOffMode.BOTTOM || !shell.status.value.hasShell) return
+        val mode = _state.value.mode
+        if (mode == ScreenOffMode.NONE || !shell.status.value.hasShell) return
         val root = shell.status.value.hasRoot
-        // The dark bottom: the wake turned its backlight on again.
-        val cmd = if (root && bottomRaw != null) ScreenModes.darkAfterWake() else ScreenModes.wakeFix(root)
-        runCatching { shell.exec(if (root) Privilege.ROOT else Privilege.SHELL, cmd) }
+        val p = powered
+        when {
+            // With the top off, Hinge's own screen is the dark one: a wake (power pressed twice) is a way back.
+            root && p == ScreenOffMode.TOP -> bothOn()
+            root && p == ScreenOffMode.BOTTOM -> runCatching { shell.exec(Privilege.ROOT, ScreenModes.holdAfterWake(p)) }
+            mode == ScreenOffMode.BOTTOM -> runCatching { shell.exec(if (root) Privilege.ROOT else Privilege.SHELL, ScreenModes.wakeFix(root)) }
+        }
     }
 
     fun bothOnAsync() {
@@ -246,8 +279,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     companion object {
         const val ID = "screen_off"
-        private const val KEY_RAW = "top_raw_before_off"
-        private const val KEY_BOTTOM_RAW = "bottom_raw_before_off"
+        private const val KEY_POWERED = "panel_powered_off"
     }
 }
 
