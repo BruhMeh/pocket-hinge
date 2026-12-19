@@ -8,7 +8,8 @@
 #               through run-as and put back at the end, a release build's is lost
 #   --watchdog  also uninstall Hinge and check that the root watchdog puts its settings back (slow; the data
 #               goes with the uninstall, a debug build's is put back as with --fresh)
-# Needs: adb, python3 (or python), root through AYANEO's xsu, RetroArch, and a dual-screen emulator
+# Needs: adb, python3 (or python), root through AYANEO's xsu, RetroArch, a frontend (RetroHRAI, or FRONTEND=<package>)
+# that has not been set to keep or give up the bottom in Hinge's Apps, and a dual-screen emulator
 # (WatermelonDS or melonDS). Hinge's panel and helper must be set up (or use --fresh).
 # It changes settings only through Hinge, reads every value it touches first and reports any that differ at
 # the end. It never touches the volume. Screenshots of each failure go to $OUT (default ./qa-out).
@@ -175,6 +176,22 @@ if installed $FE; then
 else echo "  (skipped: RetroHRAI is not installed)"; fi
 
 # ---------------------------------------------------------------------------------------------------------------
+area "14 A frontend: browse, launch, back"
+# A launcher or frontend (it declares HOME or SECONDARY_HOME) keeps the bottom while it is on top; the game it starts
+# gets the panel; back on top, the panel leaves. The game here is RetroArch started over it, as a frontend would.
+FE="${FRONTEND:-com.retrohrai.launcher}"
+if installed "$FE" && installed "$RA"; then
+  S am force-stop "$FE"; S am force-stop "$RA"; launch "$FE"; sleep 2
+  wait_panel down && ok "$FE on top: no panel" || no "$FE on top: no panel"
+  launch "$RA"
+  wait_panel up && ok "a game started over it: panel on the bottom" || no "a game started over it: panel on the bottom"
+  S am force-stop "$RA"; sleep 3
+  case "$(top_pkg)" in "$FE"*) wait_panel down && ok "$FE back on top: the panel leaves" || no "$FE back on top: the panel leaves" ;;
+    *) no "$FE back on top after the game (top is $(top_pkg))" ;; esac
+  S am force-stop "$FE"
+else echo "  (skipped: $FE or RetroArch is not installed)"; fi
+
+# ---------------------------------------------------------------------------------------------------------------
 area "3 Controller lock"
 LOCK_WAS=$(g global locked_focus_display_id)
 hinge; section Input
@@ -331,7 +348,8 @@ fi
 # ---------------------------------------------------------------------------------------------------------------
 area "11 Logcat"
 A logcat -d > "$TMP/logcat.txt"
-CRASH=$(grep -E "FATAL EXCEPTION|AndroidRuntime" -A3 "$TMP/logcat.txt" | grep -m1 -B1 "$PKG")
+# A crash block: "FATAL EXCEPTION" then "Process: <package>" (a plain "AndroidRuntime: Shutting down VM" is a command ending).
+CRASH=$(grep -A2 "FATAL EXCEPTION" "$TMP/logcat.txt" | grep -m1 "Process: $PKG")
 [ -z "$CRASH" ] && ok "no crash for Hinge" || no "crash: $CRASH"
 grep -q "ANR in $PKG" "$TMP/logcat.txt" && no "ANR in Hinge" || ok "no ANR"
 

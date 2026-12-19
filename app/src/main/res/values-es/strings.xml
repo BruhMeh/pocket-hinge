@@ -600,5 +600,5 @@
     <string name="prof_bottom_ways">Sin cuenta atrás: vuelve cuando la app deja la pantalla de arriba, desde la notificación de Hinge (Encender ambas pantallas) o con Restaurar todo.</string>
     <string name="keeps_bottom_title">Pantalla de abajo</string>
     <string name="keeps_bottom_switch">Puede usar la pantalla de abajo</string>
-    <string name="keeps_bottom_desc">Mientras una app se ejecuta en la pantalla de arriba, el panel de abajo aparece sobre lo que haya en la pantalla de abajo. Activado: esta app se queda con la pantalla de abajo, y el panel no aparece mientras está en cualquiera de las dos pantallas. Activado por defecto para emuladores de dos pantallas y para apps configuradas para abrirse en la pantalla de abajo.</string>
+    <string name="keeps_bottom_desc">Mientras una app se ejecuta en la pantalla de arriba, el panel de abajo aparece sobre lo que haya en la pantalla de abajo. Activado: esta app se queda con la pantalla de abajo, y el panel no aparece mientras está en cualquiera de las dos pantallas; un launcher o frontend se queda con ella solo mientras está arriba, hasta que abre un juego. Activado por defecto para emuladores de dos pantallas, launchers y frontends, y apps configuradas para abrirse en la pantalla de abajo.</string>
 </resources>

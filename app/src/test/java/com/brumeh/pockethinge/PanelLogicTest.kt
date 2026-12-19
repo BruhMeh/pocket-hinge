@@ -44,7 +44,7 @@ class PanelLogicTest {
         val bottomTask = tasks.replace("type=home U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}\n    * Task{f37259f", "type=standard A=10153:com.github.stenzek.duckstation U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}\n    * Task{f37259f")
         assertEquals(Screensnap("com.retroarch.aarch64", bottomTaken = false, bottomApp = true), PanelLogic.snap(bottomTask, "", self, dual))
         // The user lets it keep the bottom.
-        assertTrue(PanelLogic.snap(bottomTask, "", self) { it == "com.github.stenzek.duckstation" }.bottomTaken)
+        assertTrue(PanelLogic.snap(bottomTask, "", self, keeps = { it == "com.github.stenzek.duckstation" }).bottomTaken)
         val home = PanelLogic.snap(tasks.replace("type=standard A=10159:com.retroarch.aarch64", "type=home A=1000:com.ayaneo.home.launcher"), "", self)
         assertNull(home.topApp)
         assertFalse(PanelLogic.shows(true, true, home, null, false, false))
@@ -87,6 +87,12 @@ class PanelLogicTest {
         assertTrue(PanelLogic.snap(dump, win, self, keeps).bottomTaken)
         val hidden = browsing.replace("com.retrohrai.launcher.secondary U=0 visible=true", "com.retrohrai.launcher.secondary U=0 visible=false")
         assertTrue(PanelLogic.snap(hidden, "", self, keeps).bottomTaken)
+        // A frontend (it declares HOME or SECONDARY_HOME) keeps the bottom while browsing, its view shown or not, and
+        // gives it to the panel once the game it started is on top.
+        val frontend = { p: String -> p == "com.retrohrai.launcher" }
+        assertTrue(PanelLogic.snap(browsing, win, self, keeps, frontend).bottomTaken)
+        assertTrue(PanelLogic.snap(hidden, "", self, keeps, frontend).bottomTaken)
+        assertEquals(Screensnap("org.mupen64plusae.v3.fzurita.pro", bottomTaken = false, bottomApp = true), PanelLogic.snap(dump, win, self, keeps, frontend))
         // The game gone to home with an app's view on the bottom: the panel leaves without calling AYANEO's page over it.
         val home = dump.replace("type=standard A=10168:org.mupen64plusae.v3.fzurita.pro", "type=home A=1000:com.ayaneo.home.launcher")
         val gone = PanelLogic.snap(home, win, self)

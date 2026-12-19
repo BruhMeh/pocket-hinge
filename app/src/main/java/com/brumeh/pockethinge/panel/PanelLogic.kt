@@ -19,6 +19,10 @@ data class Screensnap(
  * dwell, the alert hold. Checked in tests.
  */
 object PanelLogic {
+    /** The game's screen and the one the panel takes. */
+    const val TOP = 0
+    const val BOTTOM = 2
+
     /** Packages whose windows on the bottom screen are not an app using it. */
     private val OWN_BOTTOM = listOf("com.ayaneo.", "com.android.systemui", "android")
 
@@ -35,7 +39,10 @@ object PanelLogic {
      * `dumpsys window windows | grep -E "Window #|mDisplayId=|isVisible="`. [self]: Hinge, whose own
      * windows (this panel, the keys) never count as an app on the bottom.
      */
-    fun snap(tasks: String, windows: String, self: String, keeps: (String) -> Boolean = { false }): Screensnap {
+    fun snap(
+        tasks: String, windows: String, self: String,
+        keeps: (String) -> Boolean = { false }, frontend: (String) -> Boolean = { false },
+    ): Screensnap {
         var display = -1
         var top: String? = null
         var topSeen = false
@@ -59,12 +66,12 @@ object PanelLogic {
             val m = task.find(line) ?: return@forEach
             val (type, pkg, visible) = m.destructured
             naming = null
-            if (display == 0 && !topSeen) {
+            if (display == TOP && !topSeen) {
                 topSeen = true
                 top = if (type == "home") null else pkg
                 if (top != null) naming = { top = it }
             }
-            if (display == 2 && type != "home" && visible == "true") {
+            if (display == BOTTOM && type != "home" && visible == "true") {
                 bottom += pkg
                 val i = bottom.lastIndex
                 naming = { bottom[i] = it }
@@ -72,10 +79,12 @@ object PanelLogic {
         }
         // Hinge's own pages on top are no game.
         if (top == self) top = null
-        // The bottom belongs to the panel while something runs on top, except for an app that may keep it.
+        // The bottom belongs to the panel while something runs on top, except for an app that may keep it: from
+        // either screen (a dual-screen emulator's second window comes later), but a frontend only while it is on top,
+        // as the game it started takes the top.
+        fun holds(pkg: String) = keeps(pkg) && (pkg == top || !frontend(pkg))
         val others = bottom.filter { it != self }
-        // An app that keeps the bottom holds it from the top too (a dual-screen emulator's second window comes later).
-        var bottomTaken = others.any(keeps) || top?.let(keeps) == true
+        var bottomTaken = others.any(::holds) || top?.let(::holds) == true
         var bottomApp = others.isNotEmpty()
         var name: String? = null
         var onBottom = false
@@ -83,7 +92,7 @@ object PanelLogic {
             val pkg = name?.substringBefore('/')
             if (onBottom && pkg != null && '.' in pkg && pkg != self && OWN_BOTTOM.none { pkg == it || pkg.startsWith(it) }) {
                 bottomApp = true
-                if (keeps(pkg)) bottomTaken = true
+                if (holds(pkg)) bottomTaken = true
             }
         }
         windows.lineSequence().forEach { line ->
@@ -92,7 +101,7 @@ object PanelLogic {
                 onBottom = false
                 return@forEach
             }
-            if (Regex("""mDisplayId=2\b""").containsMatchIn(line)) onBottom = true
+            if (Regex("""mDisplayId=$BOTTOM\b""").containsMatchIn(line)) onBottom = true
             if (line.contains("isVisible=true")) close()
         }
         return Screensnap(top, bottomTaken, bottomApp)

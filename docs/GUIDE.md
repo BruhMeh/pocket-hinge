@@ -107,7 +107,9 @@ The Pocket Nuts parts (AutoTDP state, Performance) need Pocket Nuts 0.9.8 or lat
 
 It steps aside for an app that can use the bottom screen: dual-screen emulators (melonDS, Azahar and the other
 Citra forks, Lime3DS, Cemu, SeedlessDS), an app set to open on the bottom, and any app you allow with "Can use the bottom
-screen" on its page in Apps. Such an app keeps the bottom while it is on either screen. The panel also steps aside while
+screen" on its page in Apps. Such an app keeps the bottom while it is on either screen. A launcher or frontend (RetroHRAI,
+Jump, ZNeko, ES-DE, Cocoon and others) keeps it only while you browse in it: once it starts a game on top, the panel takes
+the bottom, and when you are back in the frontend, its own bottom screen returns. The panel also steps aside while
 Hinge is on top and while the keyboard or the touchpad is on. When it goes, an app it covered is there again.
 It is never in a screenshot of the bottom screen. With the Hinge helper on, AYANEO's launcher pages can't cover it;
 without the helper they can, when one of them comes to the front.

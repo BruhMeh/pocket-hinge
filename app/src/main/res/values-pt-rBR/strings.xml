@@ -600,5 +600,5 @@
     <string name="prof_bottom_ways">Sem contagem: ela volta quando o app sai da tela de cima, pela notificação do Hinge (Ligar as duas telas) ou com Voltar tudo.</string>
     <string name="keeps_bottom_title">Tela de baixo</string>
     <string name="keeps_bottom_switch">Pode usar a tela de baixo</string>
-    <string name="keeps_bottom_desc">Enquanto um app roda na tela de cima, o painel de baixo aparece sobre o que estiver na tela de baixo. Ligado: este app fica com a tela de baixo, e o painel não aparece enquanto ele está em qualquer uma das telas. Ligado por padrão para emuladores de duas telas e para apps definidos para abrir na tela de baixo.</string>
+    <string name="keeps_bottom_desc">Enquanto um app roda na tela de cima, o painel de baixo aparece sobre o que estiver na tela de baixo. Ligado: este app fica com a tela de baixo, e o painel não aparece enquanto ele está em qualquer uma das telas; um launcher ou frontend fica com ela só enquanto está na tela de cima, até abrir um jogo. Ligado por padrão para emuladores de duas telas, launchers e frontends, e apps definidos para abrir na tela de baixo.</string>
 </resources>

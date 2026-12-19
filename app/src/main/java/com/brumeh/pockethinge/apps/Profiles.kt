@@ -113,7 +113,7 @@ class Profiles(private val context: Context) {
             delay(BOTTOM_WAIT)
             val snap = runCatching {
                 val out = shell.exec(shell.readPrivilege, PanelLogic.SNAP_COMMAND).output
-                PanelLogic.snap(out.substringBefore(PanelLogic.SPLIT), out.substringAfter(PanelLogic.SPLIT), context.packageName, app.games::keepsBottom)
+                PanelLogic.snap(out.substringBefore(PanelLogic.SPLIT), out.substringAfter(PanelLogic.SPLIT), context.packageName, app.games::keepsBottom, app.games::isFrontend)
             }.getOrNull()
             if (active == pkg && snap != null && snap.topApp == pkg && !snap.bottomTaken && app.screenOff.turnOff(ScreenOffMode.BOTTOM)) {
                 // The user chose this for the game: no countdown; the notification and leaving the game bring it back.

@@ -617,5 +617,5 @@
     <string name="prof_bottom_ways">No countdown: it comes back when the app leaves the top screen, from Hinge\'s notification (Both screens on), or with Put everything back.</string>
     <string name="keeps_bottom_title">Bottom screen</string>
     <string name="keeps_bottom_switch">Can use the bottom screen</string>
-    <string name="keeps_bottom_desc">While an app runs on the top screen, the bottom panel shows over whatever is on the bottom screen. On: this app keeps the bottom screen, and the panel stays away while it is on either screen. On by default for dual-screen emulators and for apps set to open on the bottom.</string>
+    <string name="keeps_bottom_desc">While an app runs on the top screen, the bottom panel shows over whatever is on the bottom screen. On: this app keeps the bottom screen, and the panel stays away while it is on either screen; a launcher or frontend keeps it only while it is on top, until it starts a game. On by default for dual-screen emulators, launchers and frontends, and apps set to open on the bottom.</string>
 </resources>

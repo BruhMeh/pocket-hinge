@@ -114,7 +114,26 @@ class Games(private val context: Context, private val shell: ShellManager, priva
      * runs on top, leaves it alone. By default dual-screen emulators and apps set to open on the bottom.
      */
     fun keepsBottom(pkg: String) =
-        prefs.getBoolean(KEEPS_BOTTOM + pkg, ProfileRules.dualScreen(pkg) || rule(pkg) == OpensOn.BOTTOM)
+        prefs.getBoolean(KEEPS_BOTTOM + pkg, ProfileRules.dualScreen(pkg) || rule(pkg) == OpensOn.BOTTOM || isFrontend(pkg))
+
+    /**
+     * A launcher or frontend: it declares the HOME or SECONDARY_HOME category. It keeps the bottom screen only while
+     * it is on top; once it starts a game there, the panel takes the bottom.
+     */
+    fun isFrontend(pkg: String): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        // Read again after a minute, so a frontend installed meanwhile counts without a restart.
+        val c = frontends?.takeIf { now - it.first < 60_000 } ?: (now to readFrontends()).also { frontends = it }
+        return pkg in c.second
+    }
+
+    private var frontends: Pair<Long, Set<String>>? = null
+
+    private fun readFrontends(): Set<String> = listOf(android.content.Intent.CATEGORY_HOME, android.content.Intent.CATEGORY_SECONDARY_HOME).flatMap { c ->
+        // Negative priority: a fallback, not a launcher (Settings' FallbackHome, -1000, for while the device starts).
+        context.packageManager.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(c), 0)
+            .filter { it.priority >= 0 }.map { it.activityInfo.packageName }
+    }.toSet()
 
     fun setKeepsBottom(pkg: String, on: Boolean) {
         prefs.edit { putBoolean(KEEPS_BOTTOM + pkg, on) }

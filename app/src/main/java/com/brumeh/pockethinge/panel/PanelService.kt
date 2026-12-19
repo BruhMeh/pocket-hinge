@@ -323,7 +323,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         if (!shell.status.value.hasShell) return null
         val r = runCatching { shell.exec(shell.readPrivilege, PanelLogic.SNAP_COMMAND) }.getOrNull() ?: return null
         val (tasks, windows) = r.output.split(PanelLogic.SPLIT).let { it.getOrElse(0) { "" } to it.getOrElse(1) { "" } }
-        return PanelLogic.snap(tasks, windows, packageName, app.games::keepsBottom)
+        return PanelLogic.snap(tasks, windows, packageName, app.games::keepsBottom, app.games::isFrontend)
     }
 
     /** The user's pick for the Guide tab: (app on top, game key), kept while that app is on top. */
@@ -445,7 +445,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val helper = com.brumeh.pockethinge.apps.HingeHelper.instance
         val type = wantedType()
         val base: Context = helper ?: this
-        val display = base.getSystemService(DisplayManager::class.java).getDisplay(BOTTOM) ?: return
+        val display = base.getSystemService(DisplayManager::class.java).getDisplay(PanelLogic.BOTTOM) ?: return
         val wc = com.brumeh.pockethinge.windowContext(base, display, type)
         val wm = wc.getSystemService(WindowManager::class.java)
         val view = ComposeView(wc).apply {
@@ -869,7 +869,6 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         const val ACTION_SHOW = "show"
         const val ACTION_HIDE = "hide"
         private const val CHANNEL = "panel"
-        private const val BOTTOM = 2
         private const val DIM_ID = "panel_dim"
         private const val PROFILE_NOTE_MS = 4_000L
     }

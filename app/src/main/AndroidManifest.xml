@@ -34,10 +34,15 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <!-- The home screen coming to the front ends a game's screen profile. -->
+        <!-- The home screen coming to the front ends a game's screen profile; launchers and frontends (HOME or
+             SECONDARY_HOME) keep the bottom screen while they are on top. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.SECONDARY_HOME" />
         </intent>
     </queries>
 
