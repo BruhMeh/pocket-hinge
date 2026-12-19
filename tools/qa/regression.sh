@@ -133,11 +133,11 @@ if [ -n "$DUAL" ]; then
   wait_panel down && ok "dual-screen emulator ($DUAL) on top: no panel" || no "dual-screen emulator on top: no panel"
   S am force-stop "$DUAL"
 else no "a dual-screen emulator is installed (WatermelonDS or melonDS)"; fi
-# "Can use the bottom screen" on RetroArch's page in Apps, then off again.
-hinge; section Apps; tap "RetroArch (AArch64)" && tap "Can use the bottom screen"
+# "Can use the other screen" on RetroArch's page in Apps, then off again.
+hinge; section Apps; tap "RetroArch (AArch64)" && tap "Can use the other screen"
 launch "$RA"
 wait_panel down && ok "an app allowed the bottom: no panel" || no "an app allowed the bottom: no panel"
-hinge; section Apps; tap "RetroArch (AArch64)" && tap "Can use the bottom screen"; S input keyevent BACK; sleep 1
+hinge; section Apps; tap "RetroArch (AArch64)" && tap "Can use the other screen"; S input keyevent BACK; sleep 1
 launch "$RA"; wait_panel up
 btap $WAKE; btap $TAB_HIDE 2
 wait_panel down && ok "Hide: the panel goes" || no "Hide: the panel goes"
@@ -145,8 +145,7 @@ S am start -W --display 0 -a android.settings.SETTINGS >/dev/null; sleep 2
 wait_panel up && ok "after Hide, another app on top: the panel is back" || no "after Hide, another app on top: the panel is back"
 hinge; section Panel; tap "Bottom panel while playing"; launch "$RA"
 wait_panel down 5 && ok "panel off: no panel window" || no "panel off: no panel window"
-hinge; section Panel; tap "Bottom panel while playing"
-[ "$PANEL_WAS" = true ] || tap "Bottom panel while playing"
+hinge; section Panel; tap "Bottom panel while playing"   # on again for the rest of the run; put back at the end
 
 # ---------------------------------------------------------------------------------------------------------------
 area "12 Dual-screen emulators with a game"
@@ -358,12 +357,17 @@ S cmd locale set-app-locales "$PKG" --locales "" >/dev/null 2>&1
 if [ $WATCHDOG = 1 ]; then
   area "6 Uninstall watchdog"
   backup
+  # A controller lock other than the one Hinge found first (its before value, which the watchdog writes back).
   hinge; section Input; tap Bottom
-  check "$(g global locked_focus_display_id)" 2 "controller set to Bottom before the uninstall"
+  WANT=$(S run-as "$PKG" cat shared_prefs/safety.xml 2>/dev/null | grep -o 'name="before.controller">[^<]*' | sed 's/.*>//')
+  [ "$WANT" = 2 ] && tap Top
+  NOW=$(g global locked_focus_display_id)
+  [ -n "$WANT" ] && [ "$NOW" != "$WANT" ] && ok "controller set ($NOW), Hinge's before value is $WANT" || no "controller set apart from Hinge's before value (now $NOW, before '$WANT')"
   S pm uninstall "$PKG" >/dev/null
-  for i in $(seq 1 30); do [ "$(g global locked_focus_display_id)" != 2 ] && break; sleep 10; done
-  [ "$(g global locked_focus_display_id)" != 2 ] && ok "watchdog put the controller back after the uninstall" || no "watchdog put the controller back"
+  for i in $(seq 1 30); do [ "$(g global locked_focus_display_id)" = "$WANT" ] && break; sleep 10; done
+  check "$(g global locked_focus_display_id)" "$WANT" "watchdog put the controller back after the uninstall"
   A install "$(NATIVE "$APK")" >/dev/null; restore_data; hinge; setup_again
+  hinge; section Home
   seen "Both screens" && ok "reinstalled and set up again" || no "reinstalled and set up again"
 fi
 
@@ -378,6 +382,8 @@ grep -q "ANR in $PKG" "$TMP/logcat.txt" && no "ANR in Hinge" || ok "no ANR"
 # ---------------------------------------------------------------------------------------------------------------
 area "End state"
 [ $FRESH = 1 ] && restore_data
+# The panel switch as the run found it (a fresh install starts with it off).
+if [ $FRESH = 0 ] && [ "$PANEL_WAS" != true ]; then hinge; section Panel; tap "Bottom panel while playing"; fi
 setup_again
 S am force-stop "$RA"; S input -d 0 keyevent HOME
 before > "$TMP/after.txt"
