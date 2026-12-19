@@ -14,22 +14,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CatalogTest {
-    private val crash = EmuGame("rom:Crash.cue", "duck", 30)
-    private val emerald = EmuGame("rom:Emerald.gba", "ra", 50)
+    private val crash = EmuGame("rom:Bandit.cue", "duck", 30)
+    private val emerald = EmuGame("rom:Gem.gba", "ra", 50)
     private val apps = listOf(Games.Entry("duck", 30, null), Games.Entry("ra", 50, null), Games.Entry("cells", 10, OpensOn.TOP), Games.Entry("tetris", 40, null))
 
     private fun guides(playing: EmuGame?, front: String?, isGame: (String) -> Boolean = { true }) =
         Catalog.guides(listOf(crash, emerald), apps, playing, front, isGame) { it.uppercase() }.map { it.key to it.group }
 
     @Test fun appsThatAreNotGamesStayOutOfAndroidGames() {
-        assertEquals(listOf("rom:Emerald.gba", "rom:Crash.cue", "app:tetris"), guides(null, null) { it != "cells" }.map { it.first })
+        assertEquals(listOf("rom:Gem.gba", "rom:Bandit.cue", "app:tetris"), guides(null, null) { it != "cells" }.map { it.first })
         // A tool on top is not pinned either.
-        assertEquals("rom:Emerald.gba" to Group.EMULATOR, guides(null, "cells") { it != "cells" }.first())
+        assertEquals("rom:Gem.gba" to Group.EMULATOR, guides(null, "cells") { it != "cells" }.first())
     }
 
     @Test fun thePlayingGameIsPinnedThenEmulatorGamesThenAndroidGames() {
         assertEquals(
-            listOf("rom:Crash.cue" to Group.PLAYING, "rom:Emerald.gba" to Group.EMULATOR, "app:tetris" to Group.ANDROID, "app:cells" to Group.ANDROID),
+            listOf("rom:Bandit.cue" to Group.PLAYING, "rom:Gem.gba" to Group.EMULATOR, "app:tetris" to Group.ANDROID, "app:cells" to Group.ANDROID),
             guides(crash, "duck"),
         )
     }
@@ -39,8 +39,8 @@ class CatalogTest {
     }
 
     @Test fun nothingPinnedWhenNothingIsOnTopOrTheEmulatorsGameIsUnknown() {
-        assertEquals("rom:Emerald.gba" to Group.EMULATOR, guides(null, null).first())
-        assertEquals("rom:Emerald.gba" to Group.EMULATOR, guides(null, "duck").first())
+        assertEquals("rom:Gem.gba" to Group.EMULATOR, guides(null, null).first())
+        assertEquals("rom:Gem.gba" to Group.EMULATOR, guides(null, "duck").first())
     }
 
     @Test fun theAppOnTopComesFirstInApps() {

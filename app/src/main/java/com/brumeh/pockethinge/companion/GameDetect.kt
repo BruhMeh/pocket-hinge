@@ -125,7 +125,7 @@ object GameDetect {
 
     private val FIRMWARE_DIRS = setOf("bios", "system", "firmware")
 
-    // "bios" as a word (gba_bios, bios7, ps2-bios), not inside one (Bioshock).
+    // "bios" as a word (gba_bios, bios7, ps2-bios), not inside one (Biosphere).
     private val FIRMWARE_NAME = Regex("(^|[^a-z])bios([^a-z]|$)|firmware|^scph\\d|^kick\\d|^dc_(boot|flash)|^syscard\\d?")
 
     /** The same game from any source: its file name. */

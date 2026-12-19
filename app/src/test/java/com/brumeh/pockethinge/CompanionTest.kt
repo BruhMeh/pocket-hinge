@@ -15,8 +15,8 @@ class CompanionTest {
     }
 
     @Test fun gameFaqsSearchIsOnlyALink() {
-        val l = Companion.gameFaqsSearch("Luigi's Mansion & Co")
-        assertEquals("GameFAQs: Luigi's Mansion & Co", l.title)
-        assertEquals("https://gamefaqs.gamespot.com/search?game=Luigi%27s+Mansion+%26+Co", l.url)
+        val l = Companion.gameFaqsSearch("Ghost's Manor & Co")
+        assertEquals("GameFAQs: Ghost's Manor & Co", l.title)
+        assertEquals("https://gamefaqs.gamespot.com/search?game=Ghost%27s+Manor+%26+Co", l.url)
     }
 }
