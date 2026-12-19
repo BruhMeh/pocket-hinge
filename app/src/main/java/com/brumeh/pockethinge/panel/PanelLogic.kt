@@ -4,15 +4,26 @@ import com.brumeh.pockethinge.nuts.NutsLive
 import com.brumeh.pockethinge.nuts.NutsProfile
 import com.brumeh.pockethinge.nuts.NutsState
 
-/** What the top screen and the bottom screen hold, read from two small dumps. */
+/**
+ * What the two screens hold, read from two small dumps. The game is the app on top, or the app on the bottom when the
+ * top shows only the home screen; the panel takes the other screen.
+ */
 data class Screensnap(
     /** The app in front on the top screen; null when it is the home launcher. */
     val topApp: String?,
-    /** An app that may use the bottom screen is on it (a dual-screen emulator, one the user lets keep it). */
+    /** An app that may use the panel's screen is on it or holds it (a dual-screen emulator, one the user lets keep it). */
     val bottomTaken: Boolean,
     /** Any app shows on the bottom: the panel may cover it, but never calls AYANEO's page over it. */
     val bottomApp: Boolean = false,
-)
+    /** The game on the bottom screen while the top shows the home screen: the panel goes on top. */
+    val bottomGame: String? = null,
+) {
+    /** The app the panel is for, on either screen. */
+    val game: String? get() = topApp ?: bottomGame
+
+    /** The screen the panel takes: the one the game leaves free. */
+    val panelDisplay: Int get() = if (bottomGame != null) PanelLogic.TOP else PanelLogic.BOTTOM
+}
 
 /**
  * The panel's pure parts: when it shows, what the bottom screen holds, the AutoTDP word and its
@@ -32,7 +43,7 @@ object PanelLogic {
      * hide it for this app, and both screens are on.
      */
     fun shows(on: Boolean, overlay: Boolean, snap: Screensnap?, hiddenFor: String?, screenOff: Boolean, keysShowing: Boolean): Boolean =
-        on && overlay && snap != null && snap.topApp != null && !snap.bottomTaken && hiddenFor != snap.topApp && !screenOff && !keysShowing
+        on && overlay && snap != null && snap.game != null && !snap.bottomTaken && hiddenFor != snap.game && !screenOff && !keysShowing
 
     /**
      * From `dumpsys activity activities | grep -E "^Display #|\* Task\{"` and
@@ -42,6 +53,7 @@ object PanelLogic {
     fun snap(
         tasks: String, windows: String, self: String,
         keeps: (String) -> Boolean = { false }, frontend: (String) -> Boolean = { false },
+        keepsAsGame: (String) -> Boolean = keeps,
     ): Screensnap {
         var display = -1
         var top: String? = null
@@ -77,34 +89,39 @@ object PanelLogic {
                 naming = { bottom[i] = it }
             }
         }
-        // Hinge's own pages on top are no game.
-        if (top == self) top = null
-        // The bottom belongs to the panel while something runs on top, except for an app that may keep it: from
-        // either screen (a dual-screen emulator's second window comes later), but a frontend only while it is on top,
-        // as the game it started takes the top.
-        fun holds(pkg: String) = keeps(pkg) && (pkg == top || !frontend(pkg))
+        // Hinge's own pages on top are no game, and leave no screen to the panel.
+        val hingeOnTop = top == self
+        if (hingeOnTop) top = null
         val others = bottom.filter { it != self }
-        var bottomTaken = others.any(::holds) || top?.let(::holds) == true
+        // With only the home screen on top, an app on the bottom is the game and the panel takes the top.
+        val bottomGame = if (top == null && !hingeOnTop) others.firstOrNull() else null
+        val game = top ?: bottomGame
+        val panelScreen = if (bottomGame != null) TOP else BOTTOM
+        // The panel's screen is its own while a game runs, except for an app that may keep it: from either screen (a
+        // dual-screen emulator's second window comes later), but a frontend only while it is the game's screen's app,
+        // as the game it started takes that screen.
+        fun holds(pkg: String) = if (pkg == game) keepsAsGame(pkg) else keeps(pkg) && !frontend(pkg)
+        var bottomTaken = game?.let(::holds) == true || (bottomGame == null && others.any(::holds))
         var bottomApp = others.isNotEmpty()
         var name: String? = null
-        var onBottom = false
+        var onPanelScreen = false
         fun close() {
             val pkg = name?.substringBefore('/')
-            if (onBottom && pkg != null && '.' in pkg && pkg != self && OWN_BOTTOM.none { pkg == it || pkg.startsWith(it) }) {
-                bottomApp = true
+            if (onPanelScreen && pkg != null && '.' in pkg && pkg != self && OWN_BOTTOM.none { pkg == it || pkg.startsWith(it) }) {
+                if (panelScreen == BOTTOM) bottomApp = true
                 if (holds(pkg)) bottomTaken = true
             }
         }
         windows.lineSequence().forEach { line ->
             Regex("""Window #\d+ Window\{\w+ u\d+ ([^}]+)\}""").find(line)?.let {
                 name = it.groupValues[1].trim()
-                onBottom = false
+                onPanelScreen = false
                 return@forEach
             }
-            if (Regex("""mDisplayId=$BOTTOM\b""").containsMatchIn(line)) onBottom = true
+            if (Regex("""mDisplayId=$panelScreen\b""").containsMatchIn(line)) onPanelScreen = true
             if (line.contains("isVisible=true")) close()
         }
-        return Screensnap(top, bottomTaken, bottomApp)
+        return Screensnap(top, bottomTaken, bottomApp, bottomGame)
     }
 
     /** The command that prints both dumps, small: filtered on the device. */
@@ -170,7 +187,7 @@ object PanelLogic {
     /** Half the user's bottom level, never below 8 of 255; null when it is already that low. */
     fun dimLevel(user: Int): Int? = (user / 2).coerceAtLeast(8).takeIf { it < user }
 
-    fun backlight(level: Int) = "echo $level > /sys/class/backlight/panel1-backlight/brightness"
+    fun backlight(level: Int, top: Boolean = false) = "echo $level > /sys/class/backlight/panel${if (top) 0 else 1}-backlight/brightness"
 
     /** SurfaceFlinger's page-flip count: how many frames the screens have shown. */
     const val FLIPS_COMMAND = "service call SurfaceFlinger 1013"
@@ -203,7 +220,7 @@ object PanelLogic {
 
     /** The panel left because the top went home and no app shows on the bottom: AYANEO's page must come back. */
     fun freesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean =
-        snap != null && snap.topApp == null && !snap.bottomTaken && !snap.bottomApp && !keysShowing
+        snap != null && snap.game == null && !snap.bottomTaken && !snap.bottomApp && !keysShowing
 
     /** AYANEO's bottom launcher, its home intent delivered again (no chooser: limited to its package). */
     const val FREE_BOTTOM_COMMAND =

@@ -110,6 +110,38 @@ class PanelLogicTest {
     }
 
     @Test
+    fun aGameOnTheBottomWithTheHomeScreenOnTopGetsThePanelOnTop() {
+        val dump = """
+            Display #0 (activities from top to bottom):
+              * Task{1 #1 type=home U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+                * Task{2 #2 type=home A=1000:com.ayaneo.home.launcher U=0 rootTaskId=1 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+            Display #2 (activities from top to bottom):
+              * Task{3 #3 type=standard A=10159:com.retroarch.aarch64 U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+                * Hist  #0: ActivityRecord{3 u0 com.retroarch.aarch64/com.retroarch.browser.retroactivity.RetroActivityFuture} t3}
+        """.trimIndent()
+        val s = PanelLogic.snap(dump, "", self)
+        assertEquals("com.retroarch.aarch64", s.bottomGame)
+        assertEquals("com.retroarch.aarch64", s.game)
+        assertEquals(PanelLogic.TOP, s.panelDisplay)
+        assertTrue(PanelLogic.shows(true, true, s, null, false, false))
+        assertFalse(PanelLogic.freesBottom(s, false))
+        // Mirrored: a dual-screen emulator or a frontend browsing on the bottom keeps the top; an app set to open on the
+        // bottom (it keeps the bottom under a game on top) is itself the game here and gets the panel.
+        val ra = { p: String -> p == "com.retroarch.aarch64" }
+        assertTrue(PanelLogic.snap(dump, "", self, keeps = ra, keepsAsGame = ra).bottomTaken)
+        assertTrue(PanelLogic.snap(dump, "", self, keeps = ra, frontend = ra, keepsAsGame = ra).bottomTaken)
+        assertFalse(PanelLogic.snap(dump, "", self, keeps = ra, keepsAsGame = { false }).bottomTaken)
+        // Its window on the top screen (a dual-screen emulator's second screen) keeps the top too.
+        val dual = { p: String -> p == "me.magnum.melondualds" }
+        val melon = dump.replace("com.retroarch.aarch64", "me.magnum.melondualds")
+        assertTrue(PanelLogic.snap(melon, windows("me.magnum.melondualds/x.Y" to 0), self, dual, keepsAsGame = dual).bottomTaken)
+        // Hinge's own pages on top: no panel on either screen.
+        val hinge = dump.replace("type=home U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}\n    * Task{2 #2 type=home A=1000:com.ayaneo.home.launcher",
+            "type=standard A=10224:$self U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}\n    * Task{2 #2 type=home A=1000:com.ayaneo.home.launcher")
+        assertNull(PanelLogic.snap(hinge, "", self).game)
+    }
+
+    @Test
     fun hingeOnTopIsNoGameAndPassingSystemStepsNeverNameATask() {
         val dump = """
             Display #0 (activities from top to bottom):

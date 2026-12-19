@@ -60,6 +60,16 @@ object GuideText {
         return hits
     }
 
+    /** The widest guide line that 14 sp fits across the panel on the top screen (729 dp of text, monospace). */
+    const val TOP_COLUMNS_14 = 78
+
+    /**
+     * The reader's first size on the top screen: 14 sp when the guide's widest line fits there, unless the reader was
+     * set to another size for this guide ([saved] is not the default 12).
+     */
+    fun topSize(lines: List<String>, saved: Int): Int =
+        if (saved == 12 && (lines.maxOfOrNull { it.length } ?: 0) <= TOP_COLUMNS_14) 14 else saved
+
     fun bigger(size: Int) = SIZES.firstOrNull { it > size } ?: SIZES.last()
     fun smaller(size: Int) = SIZES.lastOrNull { it < size } ?: SIZES.first()
 }

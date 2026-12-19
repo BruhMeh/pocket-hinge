@@ -11,7 +11,7 @@ each part unlocks. Everything else keeps working without it.
 | Access | What it unlocks |
 |---|---|
 | Shell (AYANEO's root daemon, or Shizuku) | Controller lock, screen modes, top brightness, screenshots, moving apps between screens, touch fixes, the bottom panel |
-| Root (AYANEO's root daemon or Magisk) | Bottom brightness, the full bottom touch lock, dimming the bottom screen while the panel is quiet |
+| Root (AYANEO's root daemon or Magisk) | Bottom brightness, the full bottom touch lock, dimming the panel's screen while the panel is quiet |
 | Hinge helper (Accessibility) | Opening each game on the screen you chose, the touchpad, keeping the bottom panel above AYANEO's launcher pages |
 | Shell for the touchpad's Mouse mode | A virtual mouse that games with their own cursor can use (Shizuku or root) |
 | Display over other apps | The bottom panel (when the helper is off), keyboard keys, bottom tint, touch lock without root |
@@ -105,12 +105,17 @@ The Pocket Nuts parts (AutoTDP state, Performance) need Pocket Nuts 0.9.8 or lat
 
 <p align="center"><img src="media/both-screens-performance.png" width="480" alt="Pocket DS with Pocket Nuts' full overlay over Raposa do Sol on top, and the panel's Performance tab on the bottom: FPS target 60, Balanced mode, AYANEO fan, Nuts overlay Full"></p>
 
-It steps aside for an app that can use the bottom screen: dual-screen emulators (melonDS, Azahar and the other
-Citra forks, Lime3DS, Cemu, SeedlessDS), an app set to open on the bottom, and any app you allow with "Can use the bottom
-screen" on its page in Apps. Such an app keeps the bottom while it is on either screen. A launcher or frontend (RetroHRAI,
-Jump, ZNeko, ES-DE, Cocoon and others) keeps it only while you browse in it: once it starts a game on top, the panel takes
-the bottom, and when you are back in the frontend, its own bottom screen returns. The panel also steps aside while
-Hinge is on top and while the keyboard or the touchpad is on. When it goes, an app it covered is there again.
+When the game runs on the bottom screen and the top shows only the home screen, the panel goes on the top screen
+instead, with its six tiles in one row above the tabs; Touchpad and Bottom off are off there, as the bottom screen is
+the game's. The same rules apply to whichever screen the panel is on.
+
+It steps aside for an app that can use the other screen: dual-screen emulators (melonDS, Azahar and the other Citra
+forks, Lime3DS, Cemu, SeedlessDS), an app set to open on the bottom (while a game runs on top), and any app you allow
+with "Can use the other screen" on its page in Apps. Such an app keeps the other screen while it is on either screen.
+A launcher or frontend (RetroHRAI, Jump, ZNeko, ES-DE, Cocoon and others) keeps it only while you browse in it: once
+it starts a game, the panel takes the other screen, and when you are back in the frontend, its own view returns. The
+panel also steps aside while Hinge is on top and while the keyboard or the touchpad is on. When it goes, an app it
+covered is there again.
 It is never in a screenshot of the bottom screen. With the Hinge helper on, AYANEO's launcher pages can't cover it;
 without the helper they can, when one of them comes to the front.
 

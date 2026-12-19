@@ -438,8 +438,8 @@
     <string name="panel_quiet_title">Vista quieta</string>
     <string name="panel_quiet_after">O painel fica quieto depois de</string>
     <string name="panel_seconds">%1$d s</string>
-    <string name="panel_dim">Escurecer a tela de baixo enquanto quieto</string>
-    <string name="panel_dim_desc">Metade do seu brilho de baixo enquanto o painel está quieto; volta ao normal no primeiro toque.</string>
+    <string name="panel_dim">Escurecer a tela do painel enquanto quieto</string>
+    <string name="panel_dim_desc">Metade do brilho da tela onde o painel está enquanto ele está quieto; volta ao normal no primeiro toque.</string>
     <string name="need_root_backlight">Precisa de root: a luz de fundo de baixo só muda com root.</string>
     <string name="auto_title">Automação</string>
     <string name="auto_switch">Permitir que outros apps controlem o Hinge</string>
@@ -598,7 +598,7 @@
     <string name="prof_dual">Nunca para este app: ele desenha a segunda tela embaixo.</string>
     <string name="panel_profile">%1$s · perfil ativo</string>
     <string name="prof_bottom_ways">Sem contagem: ela volta quando o app sai da tela de cima, pela notificação do Hinge (Ligar as duas telas) ou com Voltar tudo.</string>
-    <string name="keeps_bottom_title">Tela de baixo</string>
-    <string name="keeps_bottom_switch">Pode usar a tela de baixo</string>
-    <string name="keeps_bottom_desc">Enquanto um app roda na tela de cima, o painel de baixo aparece sobre o que estiver na tela de baixo. Ligado: este app fica com a tela de baixo, e o painel não aparece enquanto ele está em qualquer uma das telas; um launcher ou frontend fica com ela só enquanto está na tela de cima, até abrir um jogo. Ligado por padrão para emuladores de duas telas, launchers e frontends, e apps definidos para abrir na tela de baixo.</string>
+    <string name="keeps_bottom_title">Outra tela</string>
+    <string name="keeps_bottom_switch">Pode usar a outra tela</string>
+    <string name="keeps_bottom_desc">Enquanto um jogo roda numa tela, o painel aparece na outra, sobre o que estiver lá. Ligado: este app fica com a outra tela, e o painel não aparece enquanto ele está em qualquer uma das telas; um launcher ou frontend fica com ela só enquanto você navega nele, até abrir um jogo. Ligado por padrão para emuladores de duas telas, launchers e frontends, e apps definidos para abrir na tela de baixo.</string>
 </resources>

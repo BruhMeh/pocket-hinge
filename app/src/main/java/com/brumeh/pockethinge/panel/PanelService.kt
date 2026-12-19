@@ -146,6 +146,8 @@ data class PerfState(
 /** Everything the panel draws; each value is text already, so a tick changes only what it touches. */
 data class PanelState(
     val touch: Boolean = false,
+    /** The panel is on the top screen (the game is on the bottom): its top shape. */
+    val onTop: Boolean = false,
     val sheet: Sheet = Sheet.NONE,
     val tab: PanelTab = PanelTab.PANEL,
     val perf: PerfState = PerfState(),
@@ -246,7 +248,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     override fun onDestroy() {
         countdown.remove()
         // The switch went off or the service stops: the user's bottom level back at once.
-        dimmedFrom?.let { level -> runCatching { kotlinx.coroutines.runBlocking { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(level)) } } }
+        dimmedFrom?.let { (level, top) -> runCatching { kotlinx.coroutines.runBlocking { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(level, top)) } } }
         removeWindow()
         registry.currentState = Lifecycle.State.DESTROYED
         super.onDestroy()
@@ -262,7 +264,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         while (currentCoroutineContextActive()) {
             val awake = pm.isInteractive
             val snap = if (awake) readSnap() else null
-            val top = snap?.topApp
+            // The game, on whichever screen; the panel takes the other one.
+            val top = snap?.game
             if (top != topApp) {
                 topApp = top
                 hiddenFor = null // Hide lasts until the app on top changes.
@@ -283,7 +286,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 // Also when the helper connected again (an accessibility client such as UiAutomation unbinds
                 // every service): the system removed the overlay made with the old connection.
                 if (window != null && PanelLogic.newWindow(windowType, wantedType(), windowHelper === com.brumeh.pockethinge.apps.HingeHelper.instance)) removeWindow()
-                if (window == null) addWindow()
+                // The game moved screens: the panel moves to the other one.
+                if (window != null && windowDisplay != snap!!.panelDisplay) { undim(); removeWindow() }
+                if (window == null) addWindow(snap!!.panelDisplay)
                 refreshLocal(top)
                 if (_state.value.perf.state !is NutsState.Connected) ownFps()
                 // Quiet and the switch on: dimmed; touched or the switch off: the user's level.
@@ -294,7 +299,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     _state.update { it.copy(touch = false, tab = PanelTab.PANEL) }
                 }
             } else {
-                val wasUp = window != null
+                val wasUp = window != null && windowDisplay == PanelLogic.BOTTOM
                 removeWindow()
                 undim()
                 if (wasUp && PanelLogic.freesBottom(snap, keys)) freeBottom()
@@ -323,7 +328,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         if (!shell.status.value.hasShell) return null
         val r = runCatching { shell.exec(shell.readPrivilege, PanelLogic.SNAP_COMMAND) }.getOrNull() ?: return null
         val (tasks, windows) = r.output.split(PanelLogic.SPLIT).let { it.getOrElse(0) { "" } to it.getOrElse(1) { "" } }
-        return PanelLogic.snap(tasks, windows, packageName, app.games::keepsBottom, app.games::isFrontend)
+        return PanelLogic.snap(tasks, windows, packageName, app.games::keepsBottom, app.games::isFrontend, app.games::keepsOther)
     }
 
     /** The user's pick for the Guide tab: (app on top, game key), kept while that app is on top. */
@@ -441,11 +446,14 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         if (com.brumeh.pockethinge.apps.HingeHelper.instance != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
         else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
-    private fun addWindow() {
+    /** The display the window is on. */
+    private var windowDisplay = PanelLogic.BOTTOM
+
+    private fun addWindow(displayId: Int) {
         val helper = com.brumeh.pockethinge.apps.HingeHelper.instance
         val type = wantedType()
         val base: Context = helper ?: this
-        val display = base.getSystemService(DisplayManager::class.java).getDisplay(PanelLogic.BOTTOM) ?: return
+        val display = base.getSystemService(DisplayManager::class.java).getDisplay(displayId) ?: return
         val wc = com.brumeh.pockethinge.windowContext(base, display, type)
         val wm = wc.getSystemService(WindowManager::class.java)
         val view = ComposeView(wc).apply {
@@ -464,8 +472,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         window = wm to view
         windowType = type
         windowHelper = helper
+        windowDisplay = displayId
         registry.currentState = Lifecycle.State.RESUMED
-        _state.update { it.copy(touch = false, sheet = Sheet.NONE) }
+        _state.update { it.copy(touch = false, sheet = Sheet.NONE, onTop = displayId == PanelLogic.TOP) }
         nutsJob = lifecycleScope.launch { app.nuts.follow(SystemClock::elapsedRealtime, ::onNuts) }
     }
 
@@ -823,27 +832,32 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
     }
 
-    /** The user's bottom level while the panel dims it; null when not dimmed. */
-    private var dimmedFrom: Int? = null
+    /** The user's level of the panel's screen while the panel dims it, and whether that is the top; null when not dimmed. */
+    private var dimmedFrom: Pair<Int, Boolean>? = null
 
     /**
-     * Quiet: half the user's bottom level (root, opt-in). Only the live backlight is written, never
-     * AYANEO's saved level, and the level is read each time so a change made meanwhile is kept. A
-     * temporary state: if Hinge's process goes, the watchdog (and the next start) put it back.
+     * Quiet: half the user's level of the panel's screen (root, opt-in). Only the live backlight is written, never
+     * the saved level, and the level is read each time so a change made meanwhile is kept. A temporary state: if
+     * Hinge's process goes, the watchdog (and the next start) put it back.
      */
     private suspend fun dim() {
         if (dimmedFrom != null || !app.panel.dim.value || !app.shell.status.value.hasRoot) return
-        val level = Settings.Global.getString(contentResolver, com.brumeh.pockethinge.screens.BottomBrightness.KEY)?.toIntOrNull() ?: return
+        val top = windowDisplay == PanelLogic.TOP
+        val level = if (top) {
+            runCatching { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, "cat ${Bright.TOP_NODE}").output.trim().toIntOrNull() }.getOrNull()
+        } else {
+            Settings.Global.getString(contentResolver, com.brumeh.pockethinge.screens.BottomBrightness.KEY)?.toIntOrNull()
+        } ?: return
         val low = PanelLogic.dimLevel(level) ?: return
-        app.safety.setTemporary(DIM_ID, PanelLogic.backlight(level))
-        if (runCatching { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(low)).ok }.getOrDefault(false)) dimmedFrom = level
+        app.safety.setTemporary(DIM_ID, PanelLogic.backlight(level, top))
+        if (runCatching { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(low, top)).ok }.getOrDefault(false)) dimmedFrom = level to top
         else app.safety.setTemporary(DIM_ID, null)
     }
 
     private suspend fun undim() {
-        val level = dimmedFrom ?: return
+        val (level, top) = dimmedFrom ?: return
         dimmedFrom = null
-        runCatching { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(level)) }
+        runCatching { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, PanelLogic.backlight(level, top)) }
         app.safety.setTemporary(DIM_ID, null)
     }
 

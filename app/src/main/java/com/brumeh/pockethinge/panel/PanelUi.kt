@@ -153,7 +153,7 @@ fun PanelContent(stateFlow: StateFlow<PanelState>, actions: PanelActions) {
         }
         val reading = s.guide.reading
         if (guide && reading != null) {
-            if (reading.kind == com.brumeh.pockethinge.companion.SavedKind.TEXT) TextReader(reading, actions) else MapViewer(reading, actions)
+            if (reading.kind == com.brumeh.pockethinge.companion.SavedKind.TEXT) TextReader(reading, actions, s.onTop) else MapViewer(reading, actions)
             return@Box
         }
         val file = s.guide.file
@@ -330,36 +330,77 @@ private fun ValueRow(icon: ImageVector, value: String, unit: String, label: Stri
     }
 }
 
-/** Six tiles near the thumbs: icon + one word, the state as a small value. */
+private class TileSpec(
+    val icon: ImageVector, val word: String, val state: String? = null, val enabled: Boolean = true,
+    val onLongClick: (() -> Unit)? = null, val onClick: () -> Unit,
+)
+
+/**
+ * Six tiles near the thumbs: icon + one word, the state as a small value. Two rows of three on the bottom; on the
+ * top screen (shorter and wider) one row of six, the icon above the word, just above the tabs.
+ */
 @Composable
 private fun Tiles(s: PanelState, a: PanelActions) {
+    val tiles = listOf(
+        TileSpec(
+            if (s.shotDone) Icons.Rounded.Check else Icons.Rounded.Screenshot, stringResource(R.string.tile_screenshot),
+            onLongClick = { a.sheet(Sheet.SHOT_ONCE) }, onClick = a::screenshot,
+        ),
+        TileSpec(Icons.Rounded.SwapVert, stringResource(R.string.tile_swap), onClick = a::swap),
+        TileSpec(
+            Icons.Rounded.SportsEsports, stringResource(R.string.tile_controller),
+            when (s.controller) {
+                PadScreen.TOP -> stringResource(R.string.ctl_top)
+                PadScreen.BOTTOM -> stringResource(R.string.ctl_bottom)
+                PadScreen.FOLLOW -> stringResource(R.string.tile_follow)
+                null -> null
+            },
+            onClick = a::controller,
+        ),
+        TileSpec(Icons.Rounded.Monitor, stringResource(R.string.tile_screens)) { a.sheet(Sheet.SCREENS) },
+        // Needs the Hinge helper: dimmed and inert without it (Input › Touchpad says why). With the game on the bottom
+        // there is no free bottom screen to be a touchpad.
+        TileSpec(Icons.Rounded.Mouse, stringResource(R.string.tile_touchpad), enabled = a.padAvailable() && !s.onTop, onClick = a::touchpad),
+        TileSpec(Icons.Rounded.MoreHoriz, stringResource(R.string.tile_more)) { a.sheet(Sheet.MORE) },
+    )
+    if (s.onTop) {
+        Box(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.align(Alignment.BottomCenter).padding(start = Side, end = Side, bottom = 96.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) { tiles.forEach { StackTile(it) } }
+        }
+        return
+    }
     Column(
         Modifier.fillMaxWidth().padding(start = Side, end = Side, top = 272.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TileView(
-                if (s.shotDone) Icons.Rounded.Check else Icons.Rounded.Screenshot, stringResource(R.string.tile_screenshot), null,
-                onLongClick = { a.sheet(Sheet.SHOT_ONCE) }, onClick = a::screenshot,
-            )
-            TileView(Icons.Rounded.SwapVert, stringResource(R.string.tile_swap), null, onClick = a::swap)
-            TileView(
-                Icons.Rounded.SportsEsports, stringResource(R.string.tile_controller),
-                when (s.controller) {
-                    PadScreen.TOP -> stringResource(R.string.ctl_top)
-                    PadScreen.BOTTOM -> stringResource(R.string.ctl_bottom)
-                    PadScreen.FOLLOW -> stringResource(R.string.tile_follow)
-                    null -> null
-                },
-                onClick = a::controller,
-            )
+        tiles.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { TileView(it.icon, it.word, it.state, it.enabled, it.onLongClick, it.onClick) }
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TileView(Icons.Rounded.Monitor, stringResource(R.string.tile_screens), null) { a.sheet(Sheet.SCREENS) }
-            // Needs the Hinge helper: dimmed and inert without it (Input › Touchpad says why).
-            TileView(Icons.Rounded.Mouse, stringResource(R.string.tile_touchpad), null, enabled = a.padAvailable(), onClick = a::touchpad)
-            TileView(Icons.Rounded.MoreHoriz, stringResource(R.string.tile_more), null) { a.sheet(Sheet.MORE) }
-        }
+    }
+}
+
+/** A top-screen tile: 84 dp tall, the icon above the word, the state small under it. */
+@Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun androidx.compose.foundation.layout.RowScope.StackTile(t: TileSpec) {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    Column(
+        Modifier.weight(1f).height(84.dp).alpha(if (t.enabled) 1f else 0.38f).clip(RoundedCornerShape(16.dp))
+            .background(if (pressed) Pressed else Tile).border(1.dp, Edge, RoundedCornerShape(16.dp))
+            .combinedClickable(enabled = t.enabled, interactionSource = src, indication = null, onLongClick = t.onLongClick, onClick = t.onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(t.icon, null, tint = TouchLo, modifier = Modifier.size(24.dp))
+        Text(t.word, color = TouchHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        t.state?.let { Text(it, color = TouchLo, fontSize = 13.sp, maxLines = 1) }
     }
 }
 
@@ -510,8 +551,8 @@ private fun SheetView(s: PanelState, a: PanelActions) {
                     SheetSlider(stringResource(R.string.scr_top), s.topPct, true) { a.bright(true, it) }
                     SheetSlider(stringResource(R.string.scr_bottom), s.bottomPct, s.root) { a.bright(false, it) }
                     if (!s.root) Text(stringResource(R.string.need_root), color = Amber, fontSize = 14.sp)
-                    // Bottom off lives here since the touchpad took its tile.
-                    Row { TileView(Icons.Rounded.DesktopAccessDisabled, stringResource(R.string.tile_bottom_off), null) { a.sheet(Sheet.CONFIRM_OFF) } }
+                    // Bottom off lives here since the touchpad took its tile; not while the game is the bottom screen.
+                    if (!s.onTop) Row { TileView(Icons.Rounded.DesktopAccessDisabled, stringResource(R.string.tile_bottom_off), null) { a.sheet(Sheet.CONFIRM_OFF) } }
                 }
                 Sheet.MORE -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

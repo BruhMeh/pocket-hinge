@@ -55,6 +55,13 @@ class GuideTextTest {
         assertEquals(emptyList<GuideText.Hit>(), GuideText.find(listOf("x"), " "))
     }
 
+    @Test fun onTopAGuideThatFitsStartsAt14UnlessTheReaderWasSetForIt() {
+        assertEquals(14, GuideText.topSize(listOf("x".repeat(78), "short"), 12))
+        assertEquals(12, GuideText.topSize(listOf("x".repeat(79)), 12))
+        assertEquals(11, GuideText.topSize(listOf("short"), 11))
+        assertEquals(16, GuideText.topSize(listOf("short"), 16))
+    }
+
     @Test fun sizesStepWithinTheirRange() {
         assertEquals(14, GuideText.bigger(12))
         assertEquals(16, GuideText.bigger(16))

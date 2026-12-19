@@ -66,7 +66,10 @@ hinge() { S am start -W --display 0 -n "$MAIN" >/dev/null; sleep 2; }
 btap() { S input -d 2 tap "$1" "$2"; sleep "${3:-1.5}"; }
 # The panel's places on the 1024x768 bottom screen (awake view).
 WAKE="300 200"; TILE_TOUCHPAD="510 565"; TAB_HIDE="865 700"; PAD_TOUCH="320 700"; PAD_DONE="842 700"
-panel_up() { S dumpsys window windows > "$TMP/win.txt"; [ "$("$PY" "$UIPY" window "$(NATIVE "$TMP/win.txt")" "$PKG" 2 | tr -d '\r')" = 1 ]; }
+# On the 1920x1080 top screen (853x480 dp, the game on the bottom): the live block, and Hide, the last of the tabs.
+TOP_WAKE="600 400"; TOP_TAB_HIDE="1599 972"
+panel_on() { S dumpsys window windows > "$TMP/win.txt"; [ "$("$PY" "$UIPY" window "$(NATIVE "$TMP/win.txt")" "$PKG" "$1" | tr -d '\r')" = 1 ]; }
+panel_up() { panel_on 2; }
 wait_panel() { local i; for i in $(seq 1 "${2:-8}"); do if panel_up; then [ "$1" = up ] && return 0; else [ "$1" = down ] && return 0; fi; sleep 1; done; return 1; }
 launch() { local c; c=$(S cmd package resolve-activity --brief "$1" | tail -1); S am start -W --display 0 -n "$c" >/dev/null; sleep 4; }
 installed() { S pm path "$1" | grep -q package:; }
@@ -190,6 +193,20 @@ if installed "$FE" && installed "$RA"; then
     *) no "$FE back on top after the game (top is $(top_pkg))" ;; esac
   S am force-stop "$FE"
 else echo "  (skipped: $FE or RetroArch is not installed)"; fi
+
+# ---------------------------------------------------------------------------------------------------------------
+area "15 A game on the bottom: the panel on top"
+# With only the home screen on top, an app opened on the bottom is the game and the panel takes the top screen.
+if installed "$RA"; then
+  S am force-stop "$RA"; S input -d 0 keyevent HOME; sleep 2
+  S am start -W --display 2 -n "$(S cmd package resolve-activity --brief "$RA" | tail -1)" >/dev/null; sleep 4
+  up=0; for i in $(seq 1 8); do panel_on 0 && { up=1; break; }; sleep 1; done
+  [ $up = 1 ] && { ok "RetroArch on the bottom: panel on the top screen"; shot panel-top; } || no "RetroArch on the bottom: panel on the top screen"
+  panel_on 2 && no "no panel on the bottom over the game" || ok "no panel on the bottom over the game"
+  S input -d 0 tap $TOP_WAKE; sleep 1.5; S input -d 0 tap $TOP_TAB_HIDE; sleep 2
+  panel_on 0 && no "Hide on top: the panel goes" || ok "Hide on top: the panel goes"
+  S am force-stop "$RA"
+else echo "  (skipped: RetroArch is not installed)"; fi
 
 # ---------------------------------------------------------------------------------------------------------------
 area "3 Controller lock"

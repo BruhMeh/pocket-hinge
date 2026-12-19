@@ -455,8 +455,8 @@
     <string name="panel_quiet_title">Quiet view</string>
     <string name="panel_quiet_after">Panel goes quiet after</string>
     <string name="panel_seconds">%1$d s</string>
-    <string name="panel_dim">Dim the bottom screen while quiet</string>
-    <string name="panel_dim_desc">Half your bottom brightness while the panel is quiet; full again at the first touch.</string>
+    <string name="panel_dim">Dim the panel\'s screen while quiet</string>
+    <string name="panel_dim_desc">Half the brightness of the screen the panel is on while it is quiet; full again at the first touch.</string>
     <string name="need_root_backlight">Needs root: the bottom backlight can only be set with root.</string>
     <string name="auto_title">Automation</string>
     <string name="auto_switch">Allow other apps to control Hinge</string>
@@ -615,7 +615,7 @@
     <string name="prof_dual">Never for this app: it draws its second screen on the bottom.</string>
     <string name="panel_profile">%1$s · profile on</string>
     <string name="prof_bottom_ways">No countdown: it comes back when the app leaves the top screen, from Hinge\'s notification (Both screens on), or with Put everything back.</string>
-    <string name="keeps_bottom_title">Bottom screen</string>
-    <string name="keeps_bottom_switch">Can use the bottom screen</string>
-    <string name="keeps_bottom_desc">While an app runs on the top screen, the bottom panel shows over whatever is on the bottom screen. On: this app keeps the bottom screen, and the panel stays away while it is on either screen; a launcher or frontend keeps it only while it is on top, until it starts a game. On by default for dual-screen emulators, launchers and frontends, and apps set to open on the bottom.</string>
+    <string name="keeps_bottom_title">Other screen</string>
+    <string name="keeps_bottom_switch">Can use the other screen</string>
+    <string name="keeps_bottom_desc">While a game runs on one screen, the panel shows on the other, over whatever is there. On: this app keeps the other screen, and the panel stays away while it is on either screen; a launcher or frontend keeps it only while you browse in it, until it starts a game. On by default for dual-screen emulators, launchers and frontends, and apps set to open on the bottom.</string>
 </resources>

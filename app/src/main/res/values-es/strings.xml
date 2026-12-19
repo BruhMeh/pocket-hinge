@@ -438,8 +438,8 @@
     <string name="panel_quiet_title">Vista tranquila</string>
     <string name="panel_quiet_after">El panel pasa a tranquilo tras</string>
     <string name="panel_seconds">%1$d s</string>
-    <string name="panel_dim">Atenuar la pantalla de abajo en reposo</string>
-    <string name="panel_dim_desc">La mitad de tu brillo de abajo mientras el panel está en reposo; vuelve al primer toque.</string>
+    <string name="panel_dim">Atenuar la pantalla del panel en reposo</string>
+    <string name="panel_dim_desc">La mitad del brillo de la pantalla donde está el panel mientras está en reposo; brillo completo al primer toque.</string>
     <string name="need_root_backlight">Necesita root: la retroiluminación de abajo solo se cambia con root.</string>
     <string name="auto_title">Automatización</string>
     <string name="auto_switch">Permitir que otras apps controlen Hinge</string>
@@ -598,7 +598,7 @@
     <string name="prof_dual">Nunca para esta app: dibuja su segunda pantalla abajo.</string>
     <string name="panel_profile">%1$s · perfil activo</string>
     <string name="prof_bottom_ways">Sin cuenta atrás: vuelve cuando la app deja la pantalla de arriba, desde la notificación de Hinge (Encender ambas pantallas) o con Restaurar todo.</string>
-    <string name="keeps_bottom_title">Pantalla de abajo</string>
-    <string name="keeps_bottom_switch">Puede usar la pantalla de abajo</string>
-    <string name="keeps_bottom_desc">Mientras una app se ejecuta en la pantalla de arriba, el panel de abajo aparece sobre lo que haya en la pantalla de abajo. Activado: esta app se queda con la pantalla de abajo, y el panel no aparece mientras está en cualquiera de las dos pantallas; un launcher o frontend se queda con ella solo mientras está arriba, hasta que abre un juego. Activado por defecto para emuladores de dos pantallas, launchers y frontends, y apps configuradas para abrirse en la pantalla de abajo.</string>
+    <string name="keeps_bottom_title">Otra pantalla</string>
+    <string name="keeps_bottom_switch">Puede usar la otra pantalla</string>
+    <string name="keeps_bottom_desc">Mientras un juego se ejecuta en una pantalla, el panel aparece en la otra, sobre lo que haya allí. Activado: esta app se queda con la otra pantalla, y el panel no aparece mientras está en cualquiera de las dos pantallas; un launcher o frontend se queda con ella solo mientras navegas en él, hasta que abre un juego. Activado por defecto para emuladores de dos pantallas, launchers y frontends, y apps configuradas para abrirse en la pantalla de abajo.</string>
 </resources>

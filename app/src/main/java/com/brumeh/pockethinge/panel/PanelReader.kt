@@ -66,13 +66,15 @@ private enum class Pane { TEXT, SECTIONS, FIND }
  */
 @OptIn(kotlinx.coroutines.FlowPreview::class)
 @Composable
-internal fun TextReader(g: SavedGuide, a: PanelActions) {
+internal fun TextReader(g: SavedGuide, a: PanelActions, onTop: Boolean = false) {
     val ctx = LocalContext.current
     val lines by produceState<List<String>?>(null, g.id) {
         value = withContext(Dispatchers.IO) { runCatching { a.guideSavedFile(g).readLines() }.getOrDefault(emptyList()) }
     }
     val all = lines
     var size by remember(g.id) { mutableIntStateOf(g.textSize) }
+    // On the top screen's wider panel a guide's lines usually fit at 14 sp.
+    LaunchedEffect(all, onTop) { if (onTop && all != null) size = GuideText.topSize(all, g.textSize) }
     var pane by remember(g.id) { mutableStateOf(Pane.TEXT) }
     var query by remember(g.id) { mutableStateOf("") }
     // ⌄ hides only the keys, so the hits stay to read; a tap on the field brings the keys back.

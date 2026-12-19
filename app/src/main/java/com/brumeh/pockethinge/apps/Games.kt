@@ -116,6 +116,9 @@ class Games(private val context: Context, private val shell: ShellManager, priva
     fun keepsBottom(pkg: String) =
         prefs.getBoolean(KEEPS_BOTTOM + pkg, ProfileRules.dualScreen(pkg) || rule(pkg) == OpensOn.BOTTOM || isFrontend(pkg))
 
+    /** [pkg] as the game: it keeps the other screen too when it is a dual-screen emulator, a frontend or the user says so. */
+    fun keepsOther(pkg: String) = prefs.getBoolean(KEEPS_BOTTOM + pkg, ProfileRules.dualScreen(pkg) || isFrontend(pkg))
+
     /**
      * A launcher or frontend: it declares the HOME or SECONDARY_HOME category. It keeps the bottom screen only while
      * it is on top; once it starts a game there, the panel takes the bottom.
