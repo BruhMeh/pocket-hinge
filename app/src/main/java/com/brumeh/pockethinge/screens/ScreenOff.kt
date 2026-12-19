@@ -206,11 +206,12 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     /**
      * Reads the mode now (AYANEO's panel may have changed it). At [start], after Safety ended what a
-     * process that is gone left: both found on makes the panel kept as powered off stale.
+     * process that is gone left: a panel kept as powered off but found on gets its touch back.
      */
     suspend fun refresh(start: Boolean = false) {
         val m = ScreenModes.modeOf(current())
-        if (start && m == ScreenOffMode.NONE) powered = null
+        // Its touch may still be off: the power-on (harmless on a lit panel) also forgets it.
+        if (start && m == ScreenOffMode.NONE && powered != null) write(ScreenOffMode.NONE.value)
         _state.update { if (m == ScreenOffMode.NONE) ScreenOffState() else it.copy(mode = m) }
     }
 
@@ -249,8 +250,11 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     suspend fun bothOn(): Boolean {
         timer?.cancel()
+        // A panel Hinge powered off that the framework powered on again (a wake) still has its touch off,
+        // and the ledger then reads both on: the power-on runs all the same (it is harmless on a lit panel).
+        val touch = powered != null && write(ScreenOffMode.NONE.value)
         // Off from AYANEO's own panel: nothing on the ledger, both on all the same.
-        val ok = if (safety.changed(this)) safety.putBack(this) else write(ScreenOffMode.NONE.value)
+        val ok = if (safety.changed(this)) safety.putBack(this) else touch || write(ScreenOffMode.NONE.value)
         if (ok) {
             safety.setTemporary(ID, null)
             context.stopService(Intent(context, ScreenOffService::class.java))
