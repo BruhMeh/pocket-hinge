@@ -1,3 +1,12 @@
+<p align="center">
+  <a href="https://github.com/BruhMeh/pocket-hinge/releases/latest"><img src="https://img.shields.io/github/v/release/BruhMeh/pocket-hinge?color=3CCBE8" alt="Latest release"></a>
+  <a href="https://github.com/BruhMeh/pocket-hinge/releases"><img src="https://img.shields.io/github/downloads/BruhMeh/pocket-hinge/total?color=3CCBE8" alt="Downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/BruhMeh/pocket-hinge" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&amp;logoColor=white" alt="Android 13 or newer">
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/BruhMeh/pocket-hinge"><img src="https://img.shields.io/badge/Obtainium-add_app-6E4FBF?logo=obtainium&amp;logoColor=white" alt="Add to Obtainium"></a>
+  <a href="https://www.buymeacoffee.com/Brumeh"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me A Coffee"></a>
+</p>
+
 # Pocket Hinge
 
 Pocket Hinge makes the **AYANEO Pocket DS**'s two screens and its controls work as one device, then adds tools for
@@ -73,6 +82,12 @@ touchpad on, taps and scrolls on the top screen where you point. It reads no tex
 
 Hinge checks GitHub for new versions and offers to update itself.
 
+To get updates through [Obtainium](https://github.com/ImranR98/Obtainium) instead: with Obtainium installed, open
+[this link on the Pocket DS](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/BruhMeh/pocket-hinge)
+and confirm. You can also add `https://github.com/BruhMeh/pocket-hinge` by hand.
+
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/BruhMeh/pocket-hinge"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="48"></a>
+
 ## Privacy
 
 Nothing leaves the device. Hinge has no account, no analytics and no ads.
@@ -99,3 +114,12 @@ Pocket Hinge is free software under the GNU General Public License v3.0: see [LI
 included in the app is listed in [NOTICE](NOTICE).
 
 Pocket Hinge is not affiliated with AYANEO. Game guides belong to their authors and sites.
+
+## Like my work?
+
+Pocket Hinge is free and made in my spare time. If it made your Pocket DS better, you can buy me a coffee: it keeps
+new features coming.
+
+<p align="center">
+  <a href="https://www.buymeacoffee.com/Brumeh" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy Me A Coffee" height="60" width="217"></a>
+</p>
