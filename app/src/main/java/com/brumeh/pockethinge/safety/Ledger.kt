@@ -94,11 +94,11 @@ object WatchdogScript {
 
     /**
      * The pid in [PID] only if that process is still this script: a stale pid reused by another
-     * process must never be killed. `ps` reads the command line and skips a pid that is gone; a reader
-     * of /proc/<pid>/cmdline (toybox tr) spun at full CPU forever once that process exited mid-read.
-     * Bounded by `timeout` all the same.
+     * process must never be killed. Reading an open /proc/<pid>/cmdline after that process died fails
+     * with ESRCH: toybox tr retries that read forever at full CPU, cat exits, so tr only ever reads
+     * cat's pipe (then gets EOF). The script's own path as a whole line, not a substring.
      */
-    private const val OURS = "p=\$(cat $PID 2>/dev/null); [ -n \"\$p\" ] && timeout 3 ps -o ARGS= -p \"\$p\" 2>/dev/null | grep -q pockethinge-wd"
+    private const val OURS = "p=\$(cat $PID 2>/dev/null); [ -n \"\$p\" ] && cat /proc/\$p/cmdline 2>/dev/null | tr '\\0' '\\n' | grep -qxF $FILE"
 
     /** Stops the running watchdog, if any. -9: sh defers SIGTERM until its `sleep` child ends. */
     const val STOP = "$OURS && kill -9 \$p; rm -f $FILE $PID; true"
