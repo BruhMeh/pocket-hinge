@@ -7,7 +7,9 @@
   <a href="https://www.buymeacoffee.com/Brumeh"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?logo=buymeacoffee&amp;logoColor=black" alt="Buy Me A Coffee"></a>
 </p>
 
-# Pocket Hinge
+<p align="center"><img src="docs/icon-512.png" width="128" alt="Pocket Hinge icon"></p>
+
+<h1 align="center">Pocket Hinge</h1>
 
 Pocket Hinge makes the **AYANEO Pocket DS**'s two screens and its controls work as one device, then adds tools for
 the bottom screen while you play. It runs only on the Pocket DS.
