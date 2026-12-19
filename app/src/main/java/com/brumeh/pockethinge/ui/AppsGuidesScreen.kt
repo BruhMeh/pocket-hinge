@@ -308,9 +308,11 @@ private fun setText(set: List<Catalog.Set>, topPct: Int?): String {
 fun ExtrasRows(vm: HomeViewModel, first: FocusRequester? = null) {
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
-    val helperOn = remember(tick) { vm.helperOn() }
+    // Put everything back can turn the helper off while this shows: Safety's state changes with it.
+    val safety by vm.safety.collectAsStateWithLifecycle()
+    val helperOn = remember(tick, safety) { vm.helperOn() }
     Label(stringResource(R.string.helper_title))
-    HelperRow(vm, onChanged = { tick++ }, focus = first?.takeIf { !helperOn })
+    HelperRow(vm, onChanged = { tick++ }, focus = first?.takeIf { !helperOn }, on = helperOn)
     StackGap()
     Label(stringResource(R.string.overlay_title))
     OverlayRow(vm, focus = first?.takeIf { helperOn })
@@ -318,9 +320,8 @@ fun ExtrasRows(vm: HomeViewModel, first: FocusRequester? = null) {
 
 /** The helper's state, or Turn on… → the disclosure in place → Agree and turn on / Not now. */
 @Composable
-private fun HelperRow(vm: HomeViewModel, onChanged: () -> Unit, focus: FocusRequester? = null) {
+private fun HelperRow(vm: HomeViewModel, onChanged: () -> Unit, focus: FocusRequester? = null, on: Boolean = vm.helperOn()) {
     var asking by remember { mutableStateOf(false) }
-    val on = vm.helperOn()
     Desc(stringResource(R.string.helper_unlocks))
     when {
         on -> StatusLine(true, stringResource(R.string.helper_on_line))
