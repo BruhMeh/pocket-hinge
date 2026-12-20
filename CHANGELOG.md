@@ -1,14 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.9.3 (beta)
+
+### Screen off
+- **Turning a screen off no longer makes the game lose the controller** (with root). Hinge now powers the screen's panel off and stops its touch, instead of switching AYANEO's screen mode, which reconnects every controller and left emulators such as RetroArch deaf to the buttons until they restarted. This works for the bottom and the top screen; with the top off, apps stay on their screens.
+- **Top off from the panel.** With a game on the bottom screen and the panel on the top, the panel offers Top off, and its question and countdown say so. Waking the device turns the top back on.
+- After a wake the bottom panel lights for under a second before Hinge turns it off again.
 
 ### Fixes
-- **Screen off no longer makes the game lose the controller** with root: Hinge powers the screen's panel off and stops its touch, without switching AYANEO's screen mode, which reconnects every controller. This covers the bottom and the top; with the top off, apps stay on their screens, and waking the device turns the top back on.
-- **The bottom panel on the top screen** (a game on the bottom) offers Top off, with Keep and Undo on the bottom screen.
-- Keep and Undo show on the top screen again when the bottom is turned off from the bottom panel; before, they could be missing and the bottom always came back after 15 seconds.
+- **A root process could run at full CPU and heat the device**: Hinge's check that its safety watchdog was still running could hang when that process ended at the wrong moment. It no longer can.
+- Keep and Undo show again when a screen is turned off from the panel over a game; before, they could be missing and the screen always came back after 15 seconds.
 - An app's "Bottom screen off by itself" no longer leaves the bottom screen off now and then after you leave the app.
-- Both screens on works with one tap when AYANEO's panel turned the bottom off after Hinge had stopped.
-- The bottom panel's question before turning the bottom off now offers Cancel instead of Keep, which meant the opposite on the countdown.
+- Both screens on works with one tap after Hinge was stopped while a screen was off.
+- Hinge's Home shows Both screens on right after a wake while the bottom is still off.
+- Opening Hinge from the bottom screen while the top is off turns both screens on.
+- The bottom panel's question before turning a screen off offers Cancel instead of Keep, which meant the opposite on the countdown.
+- The panel follows a change of Hinge's language right away.
+- Portuguese and Spanish: the screen-off tiles name the screen in full.
+
+### For contributors
+- Debug builds show a "debug" badge on the icon and the label "Pocket Hinge debug".
+- The regression suite checks the panels' power instead of the backlight, turns the top off from Hinge and from the panel, and fails if a root process Hinge started uses more than 10 % CPU.
 
 ## 0.9.2 (beta)
 

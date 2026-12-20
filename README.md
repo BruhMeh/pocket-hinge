@@ -71,7 +71,7 @@ haven't given is greyed out, with the reason next to it.
 |---|---|
 | None | The guides, notes and checklists, the touch tests, the bottom panel's numbers and links (with Display over other apps), the keyboard and the touchpad's Touch mode (with the Hinge helper) |
 | Shizuku | Most features: controller lock, screen modes, top brightness, screenshots, moving and swapping apps, touch fixes, the touchpad's Mouse mode |
-| Root | Everything, adding bottom brightness, the full bottom touch lock and dimming the panel's screen while the panel is quiet |
+| Root | Everything, adding bottom brightness, the full bottom touch lock, dimming the panel's screen while the panel is quiet, and screen off that keeps the game's controller connected |
 
 The Hinge helper is an accessibility service. It tells Hinge which app is in front on each screen and, with the
 touchpad on, taps and scrolls on the top screen where you point. It reads no text or screen content.
