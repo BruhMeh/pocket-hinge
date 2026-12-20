@@ -28,6 +28,9 @@ object Diagnostics {
             appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("Firmware: ${Build.DISPLAY} / ${Build.FINGERPRINT}")
             appendLine("Access: xsu=${s.xsu} root=${s.root} shizuku=${s.shizuku} shizukuRoot=${s.shizukuRoot}; helper ${if (com.brumeh.pockethinge.apps.HingeHelper.instance != null) "on" else "off"}")
+            appendLine("Shell used: ${runCatching { shell.shellFor(shell.readPrivilege)?.kind }.getOrNull()}")
+            // Which root ran, as what: two root tools (AYANEO's xsu, Magisk's su) can run commands differently.
+            appendLine(run("id; id -Z 2>/dev/null; echo mnt=\$(readlink /proc/self/ns/mnt); for b in xsu su; do echo \"\$b: \$(command -v \$b)\"; done; su -v 2>/dev/null; su -V 2>/dev/null"))
             appendLine("dual_display_mode: ${Settings.Global.getString(app.contentResolver, ScreenModes.KEY)} (prop ${run("getprop persist.tc.dual_display_mode")})")
             val panels = run(ScreenModes.PANELS)
             appendLine("Panels (top, bottom): ${ScreenModes.panelIds(panels) ?: "not found"}")
@@ -37,7 +40,7 @@ object Diagnostics {
             appendLine("Logical displays (logical id, physical):")
             appendLine(run("dumpsys display | grep 'mBaseDisplayInfo=' | grep -oE 'displayId [0-9]+|uniqueId \"[^\"]*\"' | paste -d ' ' - -"))
             appendLine("Screen off: state ${app.screenOff.state.value.mode}, now ${app.screenOff.current()}")
-            appendLine("Last screen command:")
+            appendLine("Last screen commands (newest first):")
             append(app.screenOff.lastRun ?: "(none)")
         }
     }

@@ -41,7 +41,8 @@ class ScreenModesTest {
         val off = ScreenModes.powerOff(ScreenOffMode.TOP, 111L, "/data/app/x/base.apk")
         assertEquals(
             "cp '/data/app/x/base.apk' /data/local/tmp/pockethinge-panel.apk && chmod 644 /data/local/tmp/pockethinge-panel.apk && " +
-                "CLASSPATH=/data/local/tmp/pockethinge-panel.apk app_process /system/bin com.brumeh.pockethinge.screens.PanelPowerCli off top 111",
+                "CLASSPATH=/data/local/tmp/pockethinge-panel.apk app_process /system/bin com.brumeh.pockethinge.screens.PanelPowerCli off top 111 || " +
+                "{ r=\$?; rm -f /data/local/tmp/pockethinge-panel.apk; (exit \$r); }",
             off,
         )
         val on = ScreenModes.powerOn(ScreenOffMode.BOTTOM, 222L)

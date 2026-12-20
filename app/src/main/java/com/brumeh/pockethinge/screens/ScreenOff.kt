@@ -92,7 +92,9 @@ object ScreenModes {
     private fun cli(action: String, mode: ScreenOffMode, id: Long, apk: String = APK) =
         "CLASSPATH=$apk app_process /system/bin ${PanelPowerCli::class.java.name} $action ${panel(mode)} $id"
 
-    fun powerOff(mode: ScreenOffMode, id: Long, apk: String) = "cp '$apk' $APK && chmod 644 $APK && ${cli("off", mode, id)}"
+    /** A panel command that fails takes its copy away with it (the mode switch follows, which needs none). */
+    fun powerOff(mode: ScreenOffMode, id: Long, apk: String) =
+        "cp '$apk' $APK && chmod 644 $APK && ${cli("off", mode, id)} || { r=\$?; rm -f $APK; (exit \$r); }"
 
     /** The internal panels as SurfaceFlinger lists them (`Display <id> (internal[, primary], …)`). */
     const val PANELS = "dumpsys SurfaceFlinger | grep -E '^Display [0-9]+ \\(internal'"
@@ -198,13 +200,16 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         val power = value == ScreenModes.POWER_BOTTOM || value == ScreenModes.POWER_TOP
         if (!shell.status.value.hasShell) return false
         val cmd = shellCommand(value)
+        val via = runCatching { shell.shellFor(shell.readPrivilege)?.kind }.getOrNull()
         val run = runCatching { shell.exec(shell.readPrivilege, cmd) }
-        // For Copy diagnostics: what the last screen command was and what it said.
-        lastRun = cmd + "\n" + run.fold(
+        // For Copy diagnostics: which shell ran the last screen command, what it was and what it said (stdout and stderr).
+        val entry = "via $via: " + cmd + "\n" + run.fold(
             // The end: AYANEO's harmless start-up trace from app_process comes first, the result last.
             { r -> "exit ${r.exitCode}${if (r.timedOut) " (timed out)" else ""}\n${r.output.trim().takeLast(800)}" },
             { e -> "failed: ${e.javaClass.simpleName}: ${e.message?.take(200)}" },
         )
+        // The last three, newest first: a failed panel command stays visible behind the mode switch that followed it.
+        lastRun = (listOf(entry) + lastRun.orEmpty().split(RUN_SEPARATOR).filter { it.isNotBlank() }).take(3).joinToString(RUN_SEPARATOR)
         val ok = run.getOrNull()?.ok == true
         if (ok) {
             if (power) powered = ScreenModes.modeOf(value) else if (ScreenOffMode.of(value) == ScreenOffMode.NONE) powered = null
@@ -238,7 +243,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     private fun idOf(mode: ScreenOffMode) = ids?.let { if (mode == ScreenOffMode.TOP) it.first else it.second }
 
-    /** The last screen command and its result, for Copy diagnostics. */
+    /** The last screen commands and their results, newest first, for Copy diagnostics. */
     var lastRun: String?
         get() = prefs.getString(KEY_LAST, null)
         private set(v) = prefs.edit().putString(KEY_LAST, v).apply()
@@ -363,6 +368,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         private const val KEY_POWERED = "panel_powered_off"
         private const val KEY_IDS = "panel_ids"
         private const val KEY_LAST = "last_screen_command"
+        private const val RUN_SEPARATOR = "\n---\n"
         /** Debug builds only: a file with "top,bottom" ids to use instead of SurfaceFlinger's. */
         const val TEST_IDS = "test_panel_ids"
     }

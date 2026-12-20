@@ -284,7 +284,7 @@ fi
 # Copy diagnostics: the screens' facts for a report (Hinge also keeps the copy in its files, read here).
 hinge; section Settings; tap "Copy diagnostics" 3
 DIAG=$(S run-as "$PKG" cat files/diagnostics.txt 2>/dev/null | tr -d '\r')
-for k in "Hinge: " "Firmware: " "Access: " "dual_display_mode: 1" "Panels (top, bottom): ($TOPID, $BOTID)" "powerMode=" "Last screen command:"; do
+for k in "Hinge: " "Firmware: " "Access: " "dual_display_mode: 1" "Panels (top, bottom): ($TOPID, $BOTID)" "powerMode=" "Shell used: " "Last screen commands" "via "; do
   echo "$DIAG" | grep -qF "$k" && ok "diagnostics: $k" || no "diagnostics: $k"
 done
 # Wrong panel ids (a debug build reads them from a file in its own data): the panel power fails, and the bottom goes
