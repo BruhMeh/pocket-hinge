@@ -1,12 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.9.4 (beta)
 
 ### Fixes
 - **Screen off has a fallback.** On some units Bottom off said "That change did not take". Hinge now reads the panels' ids from the system instead of using fixed ones, and if powering a panel off still fails it switches AYANEO's screen mode instead, as 0.9.2 did.
 - **Only one safety watchdog runs.** Two could start at the same moment, and the extra one kept old restore commands.
 - Hinge no longer shows a screen as off after an update from 0.9.3 that happened while a screen was kept off.
 - **Settings › About › Copy diagnostics** copies the facts a report about the screens needs (versions, access, the screens' ids and power, the last screen command), with nothing personal.
+
+### For contributors
+- The regression suite checks Copy diagnostics and the screen-off fallback with wrong panel ids.
 
 ## 0.9.3 (beta)
 
