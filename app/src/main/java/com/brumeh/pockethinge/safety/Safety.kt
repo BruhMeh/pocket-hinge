@@ -7,6 +7,8 @@ import androidx.core.content.edit
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
@@ -222,6 +224,10 @@ class Safety(private val context: Context, private val shell: ShellManager) {
      * restarted when they change and stopped when there is nothing to put back.
      */
     private suspend fun syncWatchdog() {
+        watchdogLock.withLock { sync() }
+    }
+
+    private suspend fun sync() {
         if (!shell.status.value.hasRoot) return
         val restores = ledger.ids().mapNotNull { id -> ledger.before(id)?.let { b -> byId(id)?.shellCommand(b) } }
         val temp = temporary()
@@ -241,6 +247,9 @@ class Safety(private val context: Context, private val shell: ShellManager) {
             prefs.edit { putString(KEY_SCRIPT, script) }
         }
     }
+
+    /** One sync at a time: two at once each stopped the running loop and started their own, leaving one behind. */
+    private val watchdogLock = Mutex()
 
     private class PrefsStore(private val p: SharedPreferences) : Store {
         override fun get(key: String) = p.getString(key, null)

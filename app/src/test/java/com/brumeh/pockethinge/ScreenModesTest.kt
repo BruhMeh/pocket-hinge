@@ -48,6 +48,7 @@ class ScreenModesTest {
         val on = ScreenModes.powerOn(ScreenOffMode.BOTTOM, 222L)
         assertTrue(on.startsWith("mv /data/local/tmp/pockethinge-panel.apk /data/local/tmp/pockethinge-panel.apk.on 2>/dev/null; "))
         assertTrue(on.contains("PanelPowerCli on bottom 222 || "))
+        assertTrue(on.contains("[ -f /data/local/tmp/pockethinge-panel.apk.on ] && CLASSPATH=/data/local/tmp/pockethinge-panel.apk.on "))
         // The sleep-and-wake fallback only for a panel still off after the other runner had 3 s.
         val fallback = on.indexOf("input keyevent SLEEP")
         val check = on.indexOf("] || { echo 1 > /sys/bus/i2c/devices/2-005d/event_report; input keyevent SLEEP")
@@ -86,5 +87,28 @@ class ScreenModesTest {
         assertEquals(null, ScreenModes.panelIds("Display 5 (internal, \"\")\nDisplay 7 (internal, \"\")"))
         assertEquals(null, ScreenModes.panelIds(""))
         assertEquals(null, ScreenModes.panelIds(null))
+    }
+
+    @Test
+    fun theFirmwaresStartupTraceIsDroppedFromCommandOutput() {
+        val out = """
+            java.lang.NumberFormatException: For input string: ""
+            	at java.lang.Integer.parseInt(Integer.java:757)
+            	at android.os.SystemProperties.<clinit>(SystemProperties.java:94)
+            	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:349)
+            no panel 2
+        """.trimIndent()
+        assertEquals("no panel 2", ScreenModes.withoutStartupTrace(out))
+        // Another error and its own trace stay.
+        val other = "java.lang.SecurityException: nope\n\tat a.b(C.java:1)\nok"
+        assertEquals(other, ScreenModes.withoutStartupTrace(other))
+    }
+
+    @Test
+    fun aScreenCommandIsShortInTheReport() {
+        assertEquals("panel off bottom 222", ScreenModes.brief(ScreenModes.powerOff(ScreenOffMode.BOTTOM, 222L, "/x/base.apk")))
+        assertEquals("panel on top 111", ScreenModes.brief(ScreenModes.powerOn(ScreenOffMode.TOP, 111L)))
+        assertEquals("settings put global dual_display_mode 3", ScreenModes.brief(ScreenModes.set(ScreenOffMode.BOTTOM)))
+        assertEquals(100, ScreenModes.brief(ScreenModes.bothOn()).length)
     }
 }

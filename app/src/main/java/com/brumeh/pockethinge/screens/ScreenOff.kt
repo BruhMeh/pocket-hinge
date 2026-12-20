@@ -122,7 +122,8 @@ object ScreenModes {
      * something else (AYANEO's panel) has switched it since.
      */
     fun powerOn(mode: ScreenOffMode, id: Long) =
-        "mv $APK $APK.on 2>/dev/null; ${cli("on", mode, id, "$APK.on")} || { " +
+        // No copy: app_process would only crash at start (a tombstone each time); straight to the wait.
+        "mv $APK $APK.on 2>/dev/null; [ -f $APK.on ] && ${cli("on", mode, id, "$APK.on")} || { " +
             "i=0; while [ \$i -lt 12 ] && [ \"\$(${powerMode(id)})\" != powerMode=On ]; do sleep 0.25; i=\$((i+1)); done; " +
             "[ \"\$(${powerMode(id)})\" = powerMode=On ] || { echo 1 > $EVENT_REPORT; input keyevent SLEEP; sleep 1; input keyevent WAKEUP; }; }; " +
             "rm -f $APK.on; [ \"\$(settings get global $KEY)\" = 1 ] || { ${bothOn()}; }"
@@ -151,6 +152,29 @@ object ScreenModes {
     fun holdAfterWake(mode: ScreenOffMode, id: Long) =
         "i=0; while [ \$i -lt 40 ] && [ -f $APK ]; do if [ \"\$(${powerMode(id)})\" = powerMode=On ]; then ${cli("off", mode, id)}; break; fi; " +
             "sleep 0.25; i=\$((i+1)); done"
+
+    /**
+     * [out] without the stack trace AYANEO's firmware prints at every app_process start (a harmless
+     * NumberFormatException from its property hook), so a pasted report stays short. Other errors stay.
+     */
+    fun withoutStartupTrace(out: String): String {
+        val kept = mutableListOf<String>()
+        var inTrace = false
+        for (line in out.lines()) {
+            if (line.trim() == "java.lang.NumberFormatException: For input string: \"\"") { inTrace = true; continue }
+            if (inTrace && line.trimStart().startsWith("at ")) continue
+            inTrace = false
+            kept += line
+        }
+        return kept.joinToString("\n")
+    }
+
+    /**
+     * A screen command in a line for a pasted report: the panel command's action, panel and id (the shell
+     * around it is the same every time), anything else cut to 100 characters.
+     */
+    fun brief(cmd: String): String =
+        Regex("""PanelPowerCli (\w+ \w+(?: \d+)?)""").find(cmd)?.let { "panel ${it.groupValues[1]}" } ?: cmd.take(100)
 
     /** The screen a ledger value turns off: AYANEO's mode, or a panel powered off. */
     fun modeOf(value: String?) = when (value?.trim()) {
@@ -182,7 +206,9 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         val p = powered
         val off = p != null && shell.status.value.hasRoot && ScreenModes.stillOff(mode) {
             // During the hold after a wake the framework has the panel on for a moment: still Hinge's off.
-            if (holding) true else idOf(p)?.let { id -> ScreenModes.isOff(runCatching { shell.exec(Privilege.ROOT, ScreenModes.powerMode(id)) }.getOrNull()?.takeIf { it.ok }?.output) }
+            // No ids stored: a panel powered off by 0.9.3, which used its own ids.
+            val id = idOf(p) ?: PanelPowerCli.oldId(p == ScreenOffMode.TOP)
+            if (holding) true else ScreenModes.isOff(runCatching { shell.exec(Privilege.ROOT, ScreenModes.powerMode(id)) }.getOrNull()?.takeIf { it.ok }?.output)
         }
         if (off && p != null) ScreenModes.powerValue(p) else mode
     }
@@ -203,9 +229,9 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         val via = runCatching { shell.shellFor(shell.readPrivilege)?.kind }.getOrNull()
         val run = runCatching { shell.exec(shell.readPrivilege, cmd) }
         // For Copy diagnostics: which shell ran the last screen command, what it was and what it said (stdout and stderr).
-        val entry = "via $via: " + cmd + "\n" + run.fold(
+        val entry = "via $via: " + ScreenModes.brief(cmd) + "\n" + run.fold(
             // The end: AYANEO's harmless start-up trace from app_process comes first, the result last.
-            { r -> "exit ${r.exitCode}${if (r.timedOut) " (timed out)" else ""}\n${r.output.trim().takeLast(800)}" },
+            { r -> "exit ${r.exitCode}${if (r.timedOut) " (timed out)" else ""}\n${ScreenModes.withoutStartupTrace(r.output).trim().takeLast(200)}" },
             { e -> "failed: ${e.javaClass.simpleName}: ${e.message?.take(200)}" },
         )
         // The last three, newest first: a failed panel command stays visible behind the mode switch that followed it.
