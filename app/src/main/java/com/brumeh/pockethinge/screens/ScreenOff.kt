@@ -12,6 +12,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.provider.Settings
+import com.brumeh.pockethinge.BuildConfig
 import com.brumeh.pockethinge.MainActivity
 import com.brumeh.pockethinge.PocketHingeApp
 import com.brumeh.pockethinge.R
@@ -88,10 +89,28 @@ object ScreenModes {
 
     private fun panel(mode: ScreenOffMode) = if (mode == ScreenOffMode.TOP) "top" else "bottom"
 
-    private fun cli(action: String, mode: ScreenOffMode, apk: String = APK) =
-        "CLASSPATH=$apk app_process /system/bin ${PanelPowerCli::class.java.name} $action ${panel(mode)}"
+    private fun cli(action: String, mode: ScreenOffMode, id: Long, apk: String = APK) =
+        "CLASSPATH=$apk app_process /system/bin ${PanelPowerCli::class.java.name} $action ${panel(mode)} $id"
 
-    fun powerOff(mode: ScreenOffMode, apk: String) = "cp '$apk' $APK && chmod 644 $APK && ${cli("off", mode)}"
+    fun powerOff(mode: ScreenOffMode, id: Long, apk: String) = "cp '$apk' $APK && chmod 644 $APK && ${cli("off", mode, id)}"
+
+    /** The internal panels as SurfaceFlinger lists them (`Display <id> (internal[, primary], …)`). */
+    const val PANELS = "dumpsys SurfaceFlinger | grep -E '^Display [0-9]+ \\(internal'"
+
+    /**
+     * [PANELS]' output: the top and bottom panels' physical ids, or null unless there are exactly two
+     * internal panels, one of them primary. The primary is the top: SurfaceFlinger's primary display is
+     * the physical panel the system boots on; AYANEO's top-off mode moves the logical display 0 onto the
+     * bottom panel but not SurfaceFlinger's primary, so this holds in any mode.
+     */
+    fun panelIds(out: String?): Pair<Long, Long>? {
+        val panels = out.orEmpty().lines().mapNotNull { l ->
+            Regex("""^Display (\d+) \(internal(, primary)?""").find(l.trim())?.let { it.groupValues[1].toLongOrNull()?.let { id -> id to it.groupValues[2].isNotEmpty() } }
+        }.distinctBy { it.first }
+        if (panels.size != 2) return null
+        val top = panels.singleOrNull { it.second }?.first ?: return null
+        return top to panels.first { it.first != top }.first
+    }
 
     /**
      * The copy is moved aside first, which also ends a [holdAfterWake] still running. Without the copy:
@@ -100,15 +119,15 @@ object ScreenModes {
      * sleep and wake, which makes the framework power both panels on. Also both on through the mode if
      * something else (AYANEO's panel) has switched it since.
      */
-    fun powerOn(mode: ScreenOffMode) =
-        "mv $APK $APK.on 2>/dev/null; ${cli("on", mode, "$APK.on")} || { " +
-            "i=0; while [ \$i -lt 12 ] && [ \"\$(${powerMode(mode)})\" != powerMode=On ]; do sleep 0.25; i=\$((i+1)); done; " +
-            "[ \"\$(${powerMode(mode)})\" = powerMode=On ] || { echo 1 > $EVENT_REPORT; input keyevent SLEEP; sleep 1; input keyevent WAKEUP; }; }; " +
+    fun powerOn(mode: ScreenOffMode, id: Long) =
+        "mv $APK $APK.on 2>/dev/null; ${cli("on", mode, id, "$APK.on")} || { " +
+            "i=0; while [ \$i -lt 12 ] && [ \"\$(${powerMode(id)})\" != powerMode=On ]; do sleep 0.25; i=\$((i+1)); done; " +
+            "[ \"\$(${powerMode(id)})\" = powerMode=On ] || { echo 1 > $EVENT_REPORT; input keyevent SLEEP; sleep 1; input keyevent WAKEUP; }; }; " +
             "rm -f $APK.on; [ \"\$(settings get global $KEY)\" = 1 ] || { ${bothOn()}; }"
 
     /** The panel's power mode as SurfaceFlinger has it: a `powerMode=On|Off|…` line. */
-    fun powerMode(mode: ScreenOffMode) =
-        "dumpsys SurfaceFlinger | grep -A3 '^Display ${if (mode == ScreenOffMode.TOP) PanelPowerCli.TOP_ID else PanelPowerCli.BOTTOM_ID} (internal' | grep -o 'powerMode=[A-Za-z]*'"
+    fun powerMode(id: Long) =
+        "dumpsys SurfaceFlinger | grep -A3 '^Display $id (internal' | grep -o 'powerMode=[A-Za-z]*'"
 
     /** [powerMode]'s output: true off, false on, null unreadable. */
     fun isOff(out: String?): Boolean? = when (out?.trim()?.substringAfter("powerMode=")) {
@@ -127,8 +146,8 @@ object ScreenModes {
      * After a wake the framework powers the panels on again (the bottom 2–5 s in): for 10 s, once
      * SurfaceFlinger reads the panel on, it goes off again.
      */
-    fun holdAfterWake(mode: ScreenOffMode) =
-        "i=0; while [ \$i -lt 40 ] && [ -f $APK ]; do if [ \"\$(${powerMode(mode)})\" = powerMode=On ]; then ${cli("off", mode)}; break; fi; " +
+    fun holdAfterWake(mode: ScreenOffMode, id: Long) =
+        "i=0; while [ \$i -lt 40 ] && [ -f $APK ]; do if [ \"\$(${powerMode(id)})\" = powerMode=On ]; then ${cli("off", mode, id)}; break; fi; " +
             "sleep 0.25; i=\$((i+1)); done"
 
     /** The screen a ledger value turns off: AYANEO's mode, or a panel powered off. */
@@ -161,7 +180,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         val p = powered
         val off = p != null && shell.status.value.hasRoot && ScreenModes.stillOff(mode) {
             // During the hold after a wake the framework has the panel on for a moment: still Hinge's off.
-            if (holding) true else ScreenModes.isOff(runCatching { shell.exec(Privilege.ROOT, ScreenModes.powerMode(p)) }.getOrNull()?.takeIf { it.ok }?.output)
+            if (holding) true else idOf(p)?.let { id -> ScreenModes.isOff(runCatching { shell.exec(Privilege.ROOT, ScreenModes.powerMode(id)) }.getOrNull()?.takeIf { it.ok }?.output) }
         }
         if (off && p != null) ScreenModes.powerValue(p) else mode
     }
@@ -177,7 +196,15 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
     /** Root when there is root: both on also turns the bottom's touch reporting back on. */
     override suspend fun write(value: String): Boolean {
         val power = value == ScreenModes.POWER_BOTTOM || value == ScreenModes.POWER_TOP
-        val ok = shell.status.value.hasShell && runCatching { shell.exec(shell.readPrivilege, shellCommand(value)).ok }.getOrDefault(false)
+        if (!shell.status.value.hasShell) return false
+        val cmd = shellCommand(value)
+        val run = runCatching { shell.exec(shell.readPrivilege, cmd) }
+        // For Copy diagnostics: what the last screen command was and what it said.
+        lastRun = cmd + "\n" + run.fold(
+            { r -> "exit ${r.exitCode}${if (r.timedOut) " (timed out)" else ""}\n${r.output.trim().take(800)}" },
+            { e -> "failed: ${e.javaClass.simpleName}: ${e.message?.take(200)}" },
+        )
+        val ok = run.getOrNull()?.ok == true
         if (ok) {
             if (power) powered = ScreenModes.modeOf(value) else if (ScreenOffMode.of(value) == ScreenOffMode.NONE) powered = null
         }
@@ -188,9 +215,9 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         val p = powered
         return when {
             value == ScreenModes.POWER_BOTTOM || value == ScreenModes.POWER_TOP ->
-                ScreenModes.powerOff(ScreenModes.modeOf(value), context.applicationInfo.sourceDir)
-            // Leaving a powered-off panel: AYANEO's mode was never changed.
-            p != null && ScreenOffMode.of(value) == ScreenOffMode.NONE -> ScreenModes.powerOn(p)
+                idOf(ScreenModes.modeOf(value))?.let { ScreenModes.powerOff(ScreenModes.modeOf(value), it, context.applicationInfo.sourceDir) } ?: "false"
+            // Leaving a powered-off panel: AYANEO's mode was never changed. A panel powered off by 0.9.3 kept no id.
+            p != null && ScreenOffMode.of(value) == ScreenOffMode.NONE -> ScreenModes.powerOn(p, idOf(p) ?: PanelPowerCli.oldId(p == ScreenOffMode.TOP))
             else -> ScreenModes.set(ScreenOffMode.of(value.ifEmpty { "1" }))
         }
     }
@@ -199,6 +226,32 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     /** [afterWake] is holding the powered-off bottom off again. */
     @Volatile private var holding = false
+
+    /**
+     * The panels' physical ids (top, bottom) as read when a screen last went off, kept across a restart for
+     * the commands that turn it back on. They differ between units.
+     */
+    private var ids: Pair<Long, Long>?
+        get() = prefs.getString(KEY_IDS, null)?.split(',')?.let { p -> p.getOrNull(0)?.toLongOrNull()?.let { t -> p.getOrNull(1)?.toLongOrNull()?.let { b -> t to b } } }
+        set(v) = prefs.edit().apply { if (v == null) remove(KEY_IDS) else putString(KEY_IDS, "${v.first},${v.second}") }.apply()
+
+    private fun idOf(mode: ScreenOffMode) = ids?.let { if (mode == ScreenOffMode.TOP) it.first else it.second }
+
+    /** The last screen command and its result, for Copy diagnostics. */
+    var lastRun: String?
+        get() = prefs.getString(KEY_LAST, null)
+        private set(v) = prefs.edit().putString(KEY_LAST, v).apply()
+
+    /**
+     * The panels' ids now. A debug build reads "top,bottom" from [TEST_IDS] in its files instead, if there:
+     * wrong ids check the fallback to the mode switch.
+     */
+    private suspend fun readIds(): Pair<Long, Long>? {
+        if (BuildConfig.DEBUG) java.io.File(context.filesDir, TEST_IDS).takeIf { it.exists() }?.readText()?.trim()?.let { t ->
+            return ScreenModes.panelIds("Display ${t.substringBefore(',')} (internal, primary\nDisplay ${t.substringAfter(',')} (internal")
+        }
+        return ScreenModes.panelIds(runCatching { shell.exec(Privilege.ROOT, ScreenModes.PANELS) }.getOrNull()?.output)
+    }
 
     /** The panel Hinge powered off (root route), kept across a restart; null when none. */
     private var powered: ScreenOffMode?
@@ -225,13 +278,17 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
     suspend fun turnOff(mode: ScreenOffMode): Boolean {
         if (mode == ScreenOffMode.NONE || !shell.status.value.hasShell) return false
         safety.beforeWrite(this)
-        val power = shell.status.value.hasRoot
-        val value = if (power) ScreenModes.powerValue(mode) else mode.value
-        val ok = write(value) && current() == value
-        if (!ok) {
-            if (power) write(ScreenOffMode.NONE.value)
-            return false
+        // With root the panel's power first; if that does not take (ids not found, the command failed), AYANEO's
+        // mode switch as without root. The ledger keeps the value of the route that took.
+        var value = mode.value
+        val read = if (shell.status.value.hasRoot) readIds() else null
+        if (read != null) {
+            ids = read
+            val power = ScreenModes.powerValue(mode)
+            if (write(power) && current() == power) value = power
+            else if (powered != null) write(ScreenOffMode.NONE.value)
         }
+        if (value == mode.value && !(write(value) && current() == value)) return false
         safety.wrote(this, value)
         safety.setTemporary(ID, shellCommand(ScreenOffMode.NONE.value))
         _state.value = ScreenOffState(mode, ScreenModes.SECONDS)
@@ -282,7 +339,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
             root && p == ScreenOffMode.BOTTOM -> {
                 holding = true
                 try {
-                    runCatching { shell.exec(Privilege.ROOT, ScreenModes.holdAfterWake(p)) }
+                    idOf(p)?.let { id -> runCatching { shell.exec(Privilege.ROOT, ScreenModes.holdAfterWake(p, id)) } }
                 } finally {
                     holding = false
                 }
@@ -303,6 +360,10 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
     companion object {
         const val ID = "screen_off"
         private const val KEY_POWERED = "panel_powered_off"
+        private const val KEY_IDS = "panel_ids"
+        private const val KEY_LAST = "last_screen_command"
+        /** Debug builds only: a file with "top,bottom" ids to use instead of SurfaceFlinger's. */
+        const val TEST_IDS = "test_panel_ids"
     }
 }
 

@@ -38,15 +38,15 @@ class ScreenModesTest {
         assertEquals(ScreenOffMode.BOTTOM, ScreenModes.modeOf(ScreenModes.POWER_BOTTOM))
         assertEquals(ScreenOffMode.TOP, ScreenModes.modeOf(ScreenModes.POWER_TOP))
         assertEquals(ScreenOffMode.TOP, ScreenModes.modeOf("4"))
-        val off = ScreenModes.powerOff(ScreenOffMode.TOP, "/data/app/x/base.apk")
+        val off = ScreenModes.powerOff(ScreenOffMode.TOP, 111L, "/data/app/x/base.apk")
         assertEquals(
             "cp '/data/app/x/base.apk' /data/local/tmp/pockethinge-panel.apk && chmod 644 /data/local/tmp/pockethinge-panel.apk && " +
-                "CLASSPATH=/data/local/tmp/pockethinge-panel.apk app_process /system/bin com.brumeh.pockethinge.screens.PanelPowerCli off top",
+                "CLASSPATH=/data/local/tmp/pockethinge-panel.apk app_process /system/bin com.brumeh.pockethinge.screens.PanelPowerCli off top 111",
             off,
         )
-        val on = ScreenModes.powerOn(ScreenOffMode.BOTTOM)
+        val on = ScreenModes.powerOn(ScreenOffMode.BOTTOM, 222L)
         assertTrue(on.startsWith("mv /data/local/tmp/pockethinge-panel.apk /data/local/tmp/pockethinge-panel.apk.on 2>/dev/null; "))
-        assertTrue(on.contains("PanelPowerCli on bottom || "))
+        assertTrue(on.contains("PanelPowerCli on bottom 222 || "))
         // The sleep-and-wake fallback only for a panel still off after the other runner had 3 s.
         val fallback = on.indexOf("input keyevent SLEEP")
         val check = on.indexOf("] || { echo 1 > /sys/bus/i2c/devices/2-005d/event_report; input keyevent SLEEP")
@@ -54,9 +54,9 @@ class ScreenModesTest {
         // The mode only when it is not both-on already (something else switched it since).
         assertTrue(on.contains("[ \"\$(settings get global dual_display_mode)\" = 1 ] || { settings put global dual_display_mode 1;"))
         assertTrue(!off.contains("dual_display_mode"))
-        assertTrue(ScreenModes.powerMode(ScreenOffMode.BOTTOM).contains("'^Display 4630946708815090308 (internal'"))
+        assertTrue(ScreenModes.powerMode(222L).contains("'^Display 222 (internal'"))
         // The hold stops once the copy is gone (Both screens on moved it aside).
-        assertTrue(ScreenModes.holdAfterWake(ScreenOffMode.BOTTOM).contains("[ -f /data/local/tmp/pockethinge-panel.apk ]"))
+        assertTrue(ScreenModes.holdAfterWake(ScreenOffMode.BOTTOM, 222L).contains("[ -f /data/local/tmp/pockethinge-panel.apk ]"))
     }
 
     @Test
@@ -69,5 +69,21 @@ class ScreenModesTest {
         assertTrue(!ScreenModes.stillOff("1") { false })
         // AYANEO's own screen off is not Hinge's panel off, and the panel is not read for it.
         assertTrue(!ScreenModes.stillOff("3") { error("not read") })
+    }
+
+    @Test
+    fun panelIdsComeFromSurfaceFlingerWithThePrimaryOnTop() {
+        val out = """
+            Display 4630946412288502659 (internal, primary, "")
+            Display 4630946708815090308 (internal, "")
+        """.trimIndent()
+        assertEquals(4630946412288502659L to 4630946708815090308L, ScreenModes.panelIds(out))
+        // Another unit, the bottom listed first: the primary is still the top.
+        assertEquals(5L to 7L, ScreenModes.panelIds("Display 7 (internal, \"\")\nDisplay 5 (internal, primary, \"\")"))
+        // Not two internal panels, or no primary: no ids (the mode switch is used instead).
+        assertEquals(null, ScreenModes.panelIds("Display 5 (internal, primary, \"\")"))
+        assertEquals(null, ScreenModes.panelIds("Display 5 (internal, \"\")\nDisplay 7 (internal, \"\")"))
+        assertEquals(null, ScreenModes.panelIds(""))
+        assertEquals(null, ScreenModes.panelIds(null))
     }
 }

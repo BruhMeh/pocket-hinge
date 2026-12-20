@@ -281,6 +281,21 @@ if installed "$RA"; then
   check "$(scr)" "$B_WAS" "Undo on the top screen: both screens on"
   S am force-stop "$RA"
 fi
+# Copy diagnostics: the screens' facts for a report (Hinge also keeps the copy in its files, read here).
+hinge; section Settings; tap "Copy diagnostics" 3
+DIAG=$(S run-as "$PKG" cat files/diagnostics.txt 2>/dev/null | tr -d '\r')
+for k in "Hinge: " "Firmware: " "Access: " "dual_display_mode: 1" "Panels (top, bottom): ($TOPID, $BOTID)" "powerMode=" "Last screen command:"; do
+  echo "$DIAG" | grep -qF "$k" && ok "diagnostics: $k" || no "diagnostics: $k"
+done
+# Wrong panel ids (a debug build reads them from a file in its own data): the panel power fails, and the bottom goes
+# off through AYANEO's mode switch instead; Undo brings it back.
+if [ "$PKG" = com.brumeh.pockethinge.debug ]; then
+  S "run-as $PKG sh -c 'echo 1,2 > files/test_panel_ids'"
+  hinge; section Home; off_now
+  check "$(g global dual_display_mode)" 3 "wrong panel ids: bottom off through AYANEO's mode instead"
+  tap Undo 3; check "$(g global dual_display_mode)" 1 "wrong panel ids: Undo, both screens on"
+  S "run-as $PKG rm -f files/test_panel_ids"
+fi
 
 # ---------------------------------------------------------------------------------------------------------------
 area "5 Safety"

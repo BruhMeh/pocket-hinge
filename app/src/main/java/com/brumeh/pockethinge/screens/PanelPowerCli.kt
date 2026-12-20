@@ -6,15 +6,18 @@ import java.io.File
 import kotlin.system.exitProcess
 
 /**
- * Run as root with `app_process` (see [ScreenModes.powerOff]): `off|on top|bottom` powers one panel
- * off or back on through SurfaceFlinger (the hidden SurfaceControl methods of Android 13) and stops
- * or starts its touch. AYANEO's screen mode is left alone, so no input device is reopened.
+ * Run as root with `app_process` (see [ScreenModes.powerOff]): `off|on top|bottom <physical id>` powers
+ * one panel off or back on through SurfaceFlinger (the hidden SurfaceControl methods of Android 13) and
+ * stops or starts its touch. AYANEO's screen mode is left alone, so no input device is reopened. The id
+ * differs between units: Hinge reads it from SurfaceFlinger ([ScreenModes.panelIds]) and puts it in
+ * the command, so a command the watchdog keeps still works after an uninstall.
  */
 object PanelPowerCli {
-    // shortcut: the Pocket DS's physical display ids (screencap uses the same); read them from the
-    // display info if another model or firmware ever changes them.
-    const val TOP_ID = 4630946412288502659L
-    const val BOTTOM_ID = 4630946708815090308L
+    /** One unit's ids: only for a command without an id, written by Hinge 0.9.3 and still kept by its watchdog. */
+    private const val OLD_TOP_ID = 4630946412288502659L
+    private const val OLD_BOTTOM_ID = 4630946708815090308L
+
+    fun oldId(top: Boolean) = if (top) OLD_TOP_ID else OLD_BOTTOM_ID
 
     /** The top panel's touch (FocalTech): no reporting switch like the bottom's, so its input device is disabled. */
     const val TOP_TOUCH = "fts_ts"
@@ -31,13 +34,15 @@ object PanelPowerCli {
             "bottom" -> false
             else -> usage()
         }
-        if (off) touch(top, false)
+        val id = args.getOrNull(2)?.toLongOrNull() ?: oldId(top)
         val sc = Class.forName("android.view.SurfaceControl")
-        val token = sc.getMethod("getPhysicalDisplayToken", Long::class.javaPrimitiveType).invoke(null, if (top) TOP_ID else BOTTOM_ID)
+        // The panel first: a wrong id changes nothing (the touch stays as it is).
+        val token = sc.getMethod("getPhysicalDisplayToken", Long::class.javaPrimitiveType).invoke(null, id)
         if (token == null) {
-            println("no panel")
+            println("no panel $id")
             exitProcess(2)
         }
+        if (off) touch(top, false)
         // SurfaceControl.POWER_MODE_OFF 0, POWER_MODE_NORMAL 2.
         sc.getMethod("setDisplayPowerMode", IBinder::class.java, Int::class.javaPrimitiveType).invoke(null, token, if (off) 0 else 2)
         if (!off) touch(top, true)
@@ -57,7 +62,7 @@ object PanelPowerCli {
     }
 
     private fun usage(): Nothing {
-        println("usage: off|on top|bottom")
+        println("usage: off|on top|bottom <physical id>")
         exitProcess(1)
     }
 }
