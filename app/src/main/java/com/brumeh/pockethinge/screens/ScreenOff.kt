@@ -201,7 +201,8 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         val run = runCatching { shell.exec(shell.readPrivilege, cmd) }
         // For Copy diagnostics: what the last screen command was and what it said.
         lastRun = cmd + "\n" + run.fold(
-            { r -> "exit ${r.exitCode}${if (r.timedOut) " (timed out)" else ""}\n${r.output.trim().take(800)}" },
+            // The end: AYANEO's harmless start-up trace from app_process comes first, the result last.
+            { r -> "exit ${r.exitCode}${if (r.timedOut) " (timed out)" else ""}\n${r.output.trim().takeLast(800)}" },
             { e -> "failed: ${e.javaClass.simpleName}: ${e.message?.take(200)}" },
         )
         val ok = run.getOrNull()?.ok == true
