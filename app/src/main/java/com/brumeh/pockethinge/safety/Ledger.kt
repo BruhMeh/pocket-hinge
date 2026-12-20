@@ -75,6 +75,8 @@ object WatchdogScript {
         appendLine("temp=${if (temp.isEmpty()) 0 else 1}")
         appendLine("while true; do")
         appendLine("  if [ \$temp = 1 ]; then sleep $tempPeriodS; else sleep $periodS; fi")
+        // Only the instance in the pid file runs on: a copy left behind by a restart stops here, before it acts.
+        appendLine("  [ \"\$(cat $PID 2>/dev/null)\" = \"\$\$\" ] || exit 0")
         if (temp.isNotEmpty()) {
             appendLine("  if [ \$temp = 1 ] && ! pidof $pkg >/dev/null 2>&1; then")
             temp.forEach { appendLine("    $it") }
@@ -100,8 +102,12 @@ object WatchdogScript {
      */
     private const val OURS = "p=\$(cat $PID 2>/dev/null); [ -n \"\$p\" ] && cat /proc/\$p/cmdline 2>/dev/null | tr '\\0' '\\n' | grep -qxF $FILE"
 
-    /** Stops the running watchdog, if any. -9: sh defers SIGTERM until its `sleep` child ends. */
-    const val STOP = "$OURS && kill -9 \$p; rm -f $FILE $PID; true"
+    /**
+     * Stops every process running this script (not only the one in [PID]: a copy can be left behind),
+     * each matched by its whole command line. -9: sh defers SIGTERM until its `sleep` child ends.
+     */
+    const val STOP = "for p in \$(pidof sh); do cat /proc/\$p/cmdline 2>/dev/null | tr '\\0' '\\n' | grep -qxF $FILE && kill -9 \$p; done; " +
+        "rm -f $FILE $PID; true"
 
     /** Starts [FILE] in the background, detached from the caller, so it survives the app. */
     const val START = "chmod 755 $FILE && (nohup sh $FILE >/dev/null 2>&1 &) ; true"

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Screen off works on every Pocket DS.** Hinge used one unit's panel ids to power a screen off, so on units whose panels have other ids Bottom off said "That change did not take". It now reads the ids from the system, and if powering the panel off still fails it switches AYANEO's screen mode instead, as 0.9.2 did.
+- **Settings › About › Copy diagnostics** copies the facts a report about the screens needs (versions, access, the screens' ids and power, the last screen command), with nothing personal.
+
 ## 0.9.3 (beta)
 
 ### Screen off

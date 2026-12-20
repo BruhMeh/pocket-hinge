@@ -442,6 +442,15 @@ private fun AboutCard() {
         OutlinedButton(modifier = Modifier.control(), onClick = {
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repo))) }
         }) { Text(stringResource(R.string.about_source)) }
+        // For a report about the screens: versions, access, the panels and the last screen command (nothing personal).
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val copied = stringResource(R.string.about_diag_done)
+        OutlinedButton(modifier = Modifier.control(), onClick = {
+            scope.launch {
+                com.brumeh.pockethinge.Diagnostics.copy(context.applicationContext as com.brumeh.pockethinge.PocketHingeApp)
+                android.widget.Toast.makeText(context, copied, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }) { Text(stringResource(R.string.about_diag)) }
     }
 }
 

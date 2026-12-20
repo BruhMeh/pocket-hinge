@@ -39,7 +39,7 @@ permission back.
 - **Touch:** tests for the bottom touch screen (latency, accuracy, ghost touches), the bottom touch lock, and two
   lasting fixes (top refresh rate, the edge-Back strip).
 - **Panel:** the bottom panel's settings.
-- **Settings:** access, Safety, extras, automation, updates.
+- **Settings:** access, Safety, extras, automation, updates, and Copy diagnostics in About.
 
 <p align="center">
   <img src="screenshots/apps.png" width="49%" alt="Apps: RetroArch on top now, playing Raposa do Sol, then Pocket Bolts and Pocket Nuts">
@@ -75,8 +75,12 @@ way back:
 With root, Hinge powers the screen's panel off and stops its touch, and leaves AYANEO's screen mode alone. Every switch
 of that mode makes Android reconnect all controllers, and a game that is running, such as RetroArch, can stop reacting
 to the buttons until it restarts. Apps keep their screens: nothing moves from the screen that is off. After the device
-wakes, the bottom panel may light up for a moment before Hinge turns it off again. Without root, Hinge switches the
-mode, as AYANEO's own panel does; then the top's apps move to the bottom while the top is off.
+wakes, the bottom panel may light up for a moment before Hinge turns it off again. Without root, or if powering the
+panel off does not work on your unit, Hinge switches the mode, as AYANEO's own panel does; then the top's apps move to
+the bottom while the top is off.
+
+If a screen does not turn off, Settings › About › **Copy diagnostics** copies what a report needs (versions, access,
+the screens' ids and power, the last screen command): paste it into your issue. It holds nothing personal.
 
 ## Safety: everything can be put back
 

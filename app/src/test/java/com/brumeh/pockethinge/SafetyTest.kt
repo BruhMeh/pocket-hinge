@@ -120,4 +120,15 @@ class SafetyTest {
         val end = com.brumeh.pockethinge.touch.TouchLockCommands.end()
         assertTrue(end.contains("TouchLockCli enable") && end.endsWith("rm -f ${com.brumeh.pockethinge.touch.TouchLockCommands.APK}"))
     }
+
+    @Test fun onlyOneWatchdogRunsAndStopEndsEveryCopy() {
+        val lines = WatchdogScript.build("p.kg", listOf("settings put x y z")).lines().map { it.trim() }
+        // Right after each sleep, before anything is put back: a copy whose pid is not in the file stops.
+        val sleep = lines.indexOfFirst { it.startsWith("if [ \$temp = 1 ]; then sleep") }
+        assertEquals("[ \"\$(cat ${WatchdogScript.PID} 2>/dev/null)\" = \"\$\$\" ] || exit 0", lines[sleep + 1])
+        // STOP: every sh whose whole command line is the script, read through cat (tr never reads /proc).
+        val stop = WatchdogScript.STOP
+        assertTrue(stop, stop.startsWith("for p in \$(pidof sh); do cat /proc/\$p/cmdline 2>/dev/null | tr '\\0' '\\n' | grep -qxF ${WatchdogScript.FILE} && kill -9 \$p; done;"))
+        assertFalse(stop.contains("< /proc/"))
+    }
 }

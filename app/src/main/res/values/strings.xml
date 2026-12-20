@@ -66,6 +66,8 @@
     <string name="about_slogan">Two screens, one device.</string>
     <string name="about_disclaimer">Unofficial community tool for the AYANEO Pocket DS. Not affiliated with or endorsed by AYANEO. Free software under GPL-3.0; use it at your own risk.</string>
     <string name="about_source">Source code and releases</string>
+    <string name="about_diag">Copy diagnostics</string>
+    <string name="about_diag_done">Diagnostics copied: paste them into your report.</string>
 
     <!-- Onboarding -->
     <string name="ob_continue">Continue</string>
