@@ -144,10 +144,18 @@ if [ -n "$DUAL" ]; then
   S am force-stop "$DUAL"
 else no "a dual-screen emulator is installed (WatermelonDS or melonDS)"; fi
 # "Can use the other screen" on RetroArch's page in Apps, then off again.
-hinge; section Apps; tap "RetroArch (AArch64)" && tap "Can use the other screen"
+# Set by the saved value, not by blind taps: a missed tap would otherwise leave it on for the rest of the run.
+ra_val() { local v; v=$(S run-as "$PKG" cat shared_prefs/games.xml 2>/dev/null | tr -d '\r'); case "$v" in *"<map"*) ;; *) echo unknown; return ;; esac
+  v=$(echo "$v" | grep -o "keeps_bottom.$RA\" value=\"[a-z]*" | grep -o "true\|false"); echo "${v:-false}"; }  # absent = off
+ra_other() { local i v; for i in 1 2 3; do v=$(ra_val)
+  [ "$v" = "$1" ] && return 0
+  hinge; section Apps; tap "RetroArch (AArch64)" && tap "Can use the other screen"; S input keyevent BACK; sleep 1
+  [ "$v" = unknown ] && return 0; done   # a release build can't be read: one tap, as before
+  [ "$(ra_val)" = "$1" ]; }
+ra_other true || no "Can use the other screen on for RetroArch"
 launch "$RA"
 wait_panel down && ok "an app allowed the bottom: no panel" || no "an app allowed the bottom: no panel"
-hinge; section Apps; tap "RetroArch (AArch64)" && tap "Can use the other screen"; S input keyevent BACK; sleep 1
+ra_other false || no "Can use the other screen off again for RetroArch"
 launch "$RA"; wait_panel up
 btap $WAKE; btap $TAB_HIDE 2
 wait_panel down && ok "Hide: the panel goes" || no "Hide: the panel goes"
