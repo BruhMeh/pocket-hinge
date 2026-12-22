@@ -71,7 +71,7 @@ class SafetyTest {
         val lines = s.lines().map { it.trim() }
         val check = lines.indexOfFirst { it.startsWith("if pm path com.brumeh.pockethinge.debug") }
         val second = lines.indexOf("[ \$miss -lt 2 ] && continue")
-        val restore = lines.indexOf("settings put global locked_focus_display_id none")
+        val restore = lines.indexOf("{ settings put global locked_focus_display_id none; } && n=\$((n + 1))")
         // A found package resets the count; one miss (an in-place update) only waits for the next tick.
         assertTrue(lines[check].contains("miss=0; continue"))
         assertTrue(check in 0 until second && second < restore)
@@ -130,5 +130,15 @@ class SafetyTest {
         val stop = WatchdogScript.STOP
         assertTrue(stop, stop.startsWith("for p in \$(pidof sh); do cat /proc/\$p/cmdline 2>/dev/null | tr '\\0' '\\n' | grep -qxF ${WatchdogScript.FILE} && kill -9 \$p; done;"))
         assertFalse(stop.contains("< /proc/"))
+    }
+
+    @Test fun theWatchdogCountsOnlyTheSettingsItPutBack() {
+        val s = WatchdogScript.build("p.kg", listOf("settings put x y z", "[ \"\$(settings get a b)\" = \"1\" ] && { settings put a b 0; }"))
+        val lines = s.lines().map { it.trim() }
+        val start = lines.indexOf("n=0")
+        assertEquals("{ settings put x y z; } && n=\$((n + 1))", lines[start + 1])
+        // A conditional restore that skipped its write returns 1 and is not counted.
+        assertEquals("{ [ \"\$(settings get a b)\" = \"1\" ] && { settings put a b 0; }; } && n=\$((n + 1))", lines[start + 2])
+        assertTrue(lines[start + 3].contains("put back \$n of 2 setting(s)"))
     }
 }

@@ -55,7 +55,8 @@ interface Guarded {
     fun describeText(context: Context, value: String): String = context.getString(describe(value))
 }
 
-data class SafetyRow(@StringRes val label: Int, val now: String, val was: String)
+/** [held]: another app holds the setting for now; [now] is then the value Hinge set. */
+data class SafetyRow(@StringRes val label: Int, val now: String, val was: String, val held: Boolean = false)
 
 data class SafetyState(
     /** Settings that differ from the value Hinge found before changing them. */
@@ -204,6 +205,12 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         val changed = ledger.ids().mapNotNull { id ->
             val g = byId(id) ?: return@mapNotNull null
             val before = ledger.before(id) ?: return@mapNotNull null
+            // Held by another app: the setting reads its value, but Hinge's change is still the one kept.
+            if (g.held()) {
+                val set = ledger.set(id) ?: g.current()
+                return@mapNotNull if (set == before) null
+                else SafetyRow(g.label, g.describeText(context, set), g.describeText(context, before), held = true)
+            }
             val now = g.current()
             if (g.gone(before, ledger.set(id), now)) {
                 ledger.forget(id)

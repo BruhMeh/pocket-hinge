@@ -82,8 +82,8 @@ the bottom while the top is off.
 
 If something does not work, Settings › About › **Report on GitHub** opens the issue form with your model, Hinge's
 version and the diagnostics filled in (versions, access, the screens' ids and power, the last screen commands). When
-they are too long for the link, they go to the clipboard: paste them into the form. **Copy diagnostics** copies the same
-text. Issues are public: the diagnostics hold nothing personal, and any path in your storage is replaced by
+they are too long for the link, they go to the clipboard: paste them into the form. Sending it needs a GitHub account.
+**Copy diagnostics** copies the same text. Issues are public: the diagnostics hold nothing personal, and any path in your storage is replaced by
 "<user path>", but read them before you submit.
 
 ## Safety: everything can be put back

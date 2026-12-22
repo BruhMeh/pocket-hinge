@@ -75,7 +75,7 @@
     <string name="about_source">Source code and releases</string>
     <string name="about_family">Part of Pocket Hardware</string>
     <string name="about_github">Report on GitHub</string>
-    <string name="about_github_public">Opens the issue form on GitHub with the diagnostics filled in. Issues are public: read them before you submit.</string>
+    <string name="about_github_public">Opens the issue form on GitHub with the diagnostics filled in; sending it needs a GitHub account. Issues are public: read them before you submit.</string>
     <string name="about_github_clipboard">Too long for the link: the diagnostics are on the clipboard. Paste them into the form.</string>
     <string name="about_diag">Copy diagnostics</string>
     <string name="about_diag_done">Diagnostics copied: paste them into your report.</string>
@@ -158,6 +158,7 @@
     <string name="safe_noroot">Without root, Hinge puts these back the next time it starts. Before uninstalling, use Put everything back.</string>
     <string name="safe_changed">What Hinge changed, and what it goes back to</string>
     <string name="safe_row">%1$s: %2$s · was %3$s</string>
+    <string name="safe_row_held">%1$s: %2$s · was %3$s. Pocket Nuts holds it for now.</string>
     <string name="safe_nochange">Hinge hasn\'t changed any setting.</string>
     <string name="safe_put_back">Put everything back</string>
     <plurals name="safe_confirm">

@@ -2,6 +2,10 @@
 
 package com.brumeh.pockethinge.ui
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,6 +24,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brumeh.pockethinge.R
@@ -58,6 +63,15 @@ private fun FixesCard(vm: HomeViewModel) {
         if (s.fixFailed) WarnLine(stringResource(R.string.fix_failed))
 
         Label(stringResource(R.string.fix_refresh_title))
+        // Follows a change made while the card is shown (Pocket Nuts' pin, its release, the shell).
+        val resolver = LocalContext.current.contentResolver
+        DisposableEffect(resolver) {
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) = vm.refreshRateChanged()
+            }
+            TopRefresh.KEYS.forEach { resolver.registerContentObserver(Settings.System.getUriFor(it), false, observer) }
+            onDispose { resolver.unregisterContentObserver(observer) }
+        }
         val refresh = s.topRefresh?.let { TopRefresh.of(it) }
         when {
             // Nuts' pin is the reason for the rate: no "below 120 Hz" nudge, nothing to set or undo meanwhile.

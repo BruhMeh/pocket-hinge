@@ -62,7 +62,7 @@
     <string name="about_source">Código fuente y versiones</string>
     <string name="about_family">Parte de Pocket Hardware</string>
     <string name="about_github">Reportar en GitHub</string>
-    <string name="about_github_public">Abre el formulario de issue en GitHub con el diagnóstico ya escrito. Las issues son públicas: léelo antes de enviar.</string>
+    <string name="about_github_public">Abre el formulario de issue en GitHub con el diagnóstico ya escrito; para enviarlo hace falta una cuenta de GitHub. Las issues son públicas: léelo antes de enviar.</string>
     <string name="about_github_clipboard">Demasiado largo para el enlace: el diagnóstico está en el portapapeles. Pégalo en el formulario.</string>
     <string name="about_diag">Copiar diagnóstico</string>
     <string name="about_diag_done">Diagnóstico copiado: pégalo en tu reporte.</string>
@@ -140,6 +140,7 @@
     <string name="safe_noroot">Sin root, Hinge restaura estos ajustes la próxima vez que se abra. Antes de desinstalar, usa Restaurar todo.</string>
     <string name="safe_changed">Qué cambió Hinge y a qué vuelve</string>
     <string name="safe_row">%1$s: %2$s · era %3$s</string>
+    <string name="safe_row_held">%1$s: %2$s · era %3$s. Pocket Nuts la mantiene por ahora.</string>
     <string name="safe_nochange">Hinge no ha cambiado ningún ajuste.</string>
     <string name="safe_put_back">Restaurar todo</string>
     <plurals name="safe_confirm">

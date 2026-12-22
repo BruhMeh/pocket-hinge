@@ -85,7 +85,7 @@ fun SafetyCard(vm: HomeViewModel) {
         } else {
             s.changed.forEach { r ->
                 Text(
-                    stringResource(R.string.safe_row, stringResource(r.label), r.now, r.was),
+                    stringResource(if (r.held) R.string.safe_row_held else R.string.safe_row, stringResource(r.label), r.now, r.was),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }

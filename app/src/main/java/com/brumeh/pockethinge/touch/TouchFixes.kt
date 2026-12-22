@@ -65,6 +65,8 @@ data class TopRefresh(val min: Float?, val peak: Float?) {
     companion object {
         const val FAST = 120f
         const val FAST_VALUE = "120,120"
+        /** Settings.System keys, in the order of the stored "min,peak" value. */
+        val KEYS = listOf("min_refresh_rate", "peak_refresh_rate")
 
         fun of(value: String) = value.split(',').let { TopRefresh(it.getOrNull(0)?.toFloatOrNull(), it.getOrNull(1)?.toFloatOrNull()) }
     }
@@ -145,7 +147,7 @@ class SettingsFix(
         /** Shared with Pocket Nuts: its pin ([held]) sits on top of the user's lasting rate set here. */
         fun topRefresh(context: Context, shell: ShellManager, safety: Safety, held: suspend () -> Boolean) = SettingsFix(
             context, shell, safety, "top_refresh", R.string.fix_refresh_title,
-            SettingKeys("system", listOf("min_refresh_rate", "peak_refresh_rate")),
+            SettingKeys("system", TopRefresh.KEYS),
             { v -> if (TopRefresh.of(v).fast) R.string.fix_refresh_fast else R.string.fix_refresh_slow },
             held,
         )

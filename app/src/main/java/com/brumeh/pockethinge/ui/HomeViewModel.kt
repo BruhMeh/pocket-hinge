@@ -233,6 +233,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun undoTopRefresh() = fix { deps.safety.putBack(deps.topRefresh) }
 
+    /** The top refresh rate changed while the Touch page is on screen: another app or the shell set it. */
+    fun refreshRateChanged() {
+        viewModelScope.launch {
+            deps.safety.refresh()
+            readFixes()
+        }
+    }
+
     fun setEdgeBack(e: EdgeBack) = fix { deps.edgeBack.set("${e.scale},${e.scale}") }
 
     val touchLocked = deps.touchLock.locked
