@@ -176,6 +176,9 @@ object ScreenModes {
     fun brief(cmd: String): String =
         Regex("""PanelPowerCli (\w+ \w+(?: \d+)?)""").find(cmd)?.let { "panel ${it.groupValues[1]}" } ?: cmd.take(100)
 
+    /** At start, both screens on: a kept entry whose value to go back to is both on is a screen off that already ended. */
+    fun endedAtStart(before: String?) = before != null && modeOf(before) == ScreenOffMode.NONE
+
     /** The screen a ledger value turns off: AYANEO's mode, or a panel powered off. */
     fun modeOf(value: String?) = when (value?.trim()) {
         POWER_BOTTOM -> ScreenOffMode.BOTTOM
@@ -298,12 +301,15 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     /**
      * Reads the mode now (AYANEO's panel may have changed it). At [start], after Safety ended what a
-     * process that is gone left: a panel kept as powered off but found on gets its touch back.
+     * process that is gone left: a panel kept as powered off but found on gets its touch back, and an
+     * entry whose value to go back to is both on has nothing left to put back (the watchdog or the start
+     * already did), so it goes, and with it the Safety row and the uninstall watchdog.
      */
     suspend fun refresh(start: Boolean = false) {
         val m = ScreenModes.modeOf(current())
         // Its touch may still be off: the power-on (harmless on a lit panel) also forgets it.
         if (start && m == ScreenOffMode.NONE && powered != null) write(ScreenOffMode.NONE.value)
+        if (start && m == ScreenOffMode.NONE && ScreenModes.endedAtStart(safety.ledger.before(ID))) safety.putBack(this)
         _state.update { if (m == ScreenOffMode.NONE) ScreenOffState() else it.copy(mode = m) }
     }
 

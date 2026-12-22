@@ -111,4 +111,14 @@ class ScreenModesTest {
         assertEquals("settings put global dual_display_mode 3", ScreenModes.brief(ScreenModes.set(ScreenOffMode.BOTTOM)))
         assertEquals(100, ScreenModes.brief(ScreenModes.bothOn()).length)
     }
+
+    @Test
+    fun aScreenOffEntryLeftByAProcessThatIsGoneEndsAtStart() {
+        // Kept from before the screen went off: both on ("1", or unset). Nothing kept: nothing to end.
+        assertTrue(ScreenModes.endedAtStart("1"))
+        assertTrue(ScreenModes.endedAtStart(""))
+        assertTrue(!ScreenModes.endedAtStart(null))
+        // AYANEO's own bottom off was there before Hinge's: that one is the user's, it stays.
+        assertTrue(!ScreenModes.endedAtStart("3"))
+    }
 }
