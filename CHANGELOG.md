@@ -1,13 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.9.6 (beta)
 
 ### New
 - **Pocket Hardware.** Pocket Hinge is now part of Pocket Hardware, with Pocket Nuts and Pocket Bolts. Settings › About links to the other two apps.
 - **Settings › About › Report on GitHub** opens the issue form with the model, Hinge's version and the diagnostics filled in; when they are too long for the link they go to the clipboard to paste. Paths in your storage never appear in the diagnostics.
 
 ### Fixes
-- **The top refresh rate and Pocket Nuts no longer undo each other.** While a Pocket Nuts profile holds the rate, Hinge neither sets nor puts it back and says so on the Touch page; Put everything back keeps it for later, and if Hinge is uninstalled meanwhile, the rate it set stays. Needs a Pocket Nuts that reports its hold.
+- **The top refresh rate and Pocket Nuts no longer undo each other.** While a Pocket Nuts profile holds the rate, Hinge neither sets nor puts it back and says so on the Touch page; Put everything back keeps it for later, and if Hinge is uninstalled meanwhile, the rate it set stays. Needs Pocket Nuts 0.9.12 or later.
 - After Hinge was stopped with a screen off, Settings › Safety no longer lists that screen off once both screens are back on.
 
 ## 0.9.5 (beta)
