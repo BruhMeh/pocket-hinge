@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in Pocket Hinge does not work or works wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Issues are public. The diagnostics have no personal data (no accounts, networks, installed apps or
+        files; paths in your storage are replaced by "<user path>"), but read them before you submit.
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: AYANEO Pocket DS
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pocket Hinge version
+      description: Settings › About, at the top.
+      placeholder: "0.9.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: System access
+      options:
+        - Root (AYANEO's xsu)
+        - Root (Magisk)
+        - Shizuku
+        - None
+        - Not sure
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Hinge does not open
+        - Screen off and brightness
+        - Bottom panel
+        - Controller
+        - Apps on their screen
+        - Guides
+        - Keyboard
+        - Touch and touchpad
+        - Safety (Put everything back)
+        - App update
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you pressed, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostics
+      description: Filled in by Settings › About › Report on GitHub, or pasted from the clipboard when they are too long for the link.
+  - type: textarea
+    id: files
+    attributes:
+      label: Screenshots
+      description: Drag them here.

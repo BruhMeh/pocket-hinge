@@ -17,7 +17,9 @@ import java.io.File
 object Diagnostics {
     const val FILE = "diagnostics.txt"
 
-    suspend fun build(app: PocketHingeApp): String = withContext(Dispatchers.IO) {
+    suspend fun build(app: PocketHingeApp): String = withContext(Dispatchers.IO) { scrub(text(app)) }
+
+    private suspend fun text(app: PocketHingeApp): String = withContext(Dispatchers.IO) {
         val shell = app.shell
         val s = shell.status.value
         suspend fun run(cmd: String) = if (!s.hasShell) "(no shell access)"
@@ -43,6 +45,48 @@ object Diagnostics {
             appendLine("Last screen commands (newest first):")
             append(app.screenOff.lastRun ?: "(none)")
         }
+    }
+
+    /**
+     * The text goes into a public issue: any path in the user's storage (and so any file or folder name in it) or a
+     * content link becomes "<user path>". Command output is the only part that could carry one.
+     */
+    fun scrub(text: String): String = USER_PATH.replace(text, "<user path>")
+
+    private val USER_PATH = Regex("""(?:/storage|/sdcard|/mnt/user|/mnt/media_rw|/data/media|/data/user(?:_de)?|content:/)/\S*""")
+
+    private const val ISSUE_FORM = "https://github.com/BruhMeh/pocket-hinge/issues/new?template="
+
+    /**
+     * Signed out, GitHub sends the link through its sign-in page, which drops (or fails on) links past
+     * about 5000 characters; a longer report goes through the clipboard instead.
+     */
+    const val MAX_ISSUE_URL = 4000
+
+    /** The GitHub bug form with title, model, version and the report filled in; the report left out past [MAX_ISSUE_URL]. */
+    fun issueUrl(model: String, version: String, report: String): String {
+        fun q(s: String) = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+        val base = "${ISSUE_FORM}bug_report.yml&title=${q("Problem on $model")}&model=${q(model)}&version=${q(version)}"
+        return "$base&report=${q("```\n${report.trimEnd()}\n```")}".takeIf { it.length <= MAX_ISSUE_URL } ?: base
+    }
+
+    /** Whether an app (a browser) can open the GitHub form; with none the button is hidden. */
+    fun canOpenIssue(context: android.content.Context) =
+        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(ISSUE_FORM)).resolveActivity(context.packageManager) != null
+
+    /**
+     * Opens the GitHub form filled in. True when the diagnostics are in the link; false when they were too long
+     * and went to the clipboard instead, for the user to paste.
+     */
+    suspend fun openIssue(app: PocketHingeApp): Boolean {
+        val report = build(app)
+        val url = issueUrl("${Build.MANUFACTURER} ${Build.MODEL}", BuildConfig.VERSION_NAME, report)
+        val inLink = "&report=" in url
+        withContext(Dispatchers.Main) {
+            if (!inLink) app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Pocket Hinge diagnostics", report))
+            app.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        return inLink
     }
 
     /** Builds the text, copies it and keeps it in Hinge's files. */

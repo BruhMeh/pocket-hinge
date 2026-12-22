@@ -40,7 +40,7 @@ permission back.
   lasting fixes (top refresh rate, the edge-Back strip). While a Pocket Nuts profile holds the refresh rate, Hinge
   leaves it alone and says so; Put everything back keeps it for later.
 - **Panel:** the bottom panel's settings.
-- **Settings:** access, Safety, extras, automation, updates, and Copy diagnostics in About.
+- **Settings:** access, Safety, extras, automation, updates, and Report on GitHub and Copy diagnostics in About.
 
 <p align="center">
   <img src="screenshots/apps.png" width="49%" alt="Apps: RetroArch on top now, playing Raposa do Sol, then Pocket Bolts and Pocket Nuts">
@@ -80,8 +80,11 @@ wakes, the bottom panel may light up for a moment before Hinge turns it off agai
 panel off does not work on your unit, Hinge switches the mode, as AYANEO's own panel does; then the top's apps move to
 the bottom while the top is off.
 
-If a screen does not turn off, Settings › About › **Copy diagnostics** copies what a report needs (versions, access,
-the screens' ids and power, the last screen command): paste it into your issue. It holds nothing personal.
+If something does not work, Settings › About › **Report on GitHub** opens the issue form with your model, Hinge's
+version and the diagnostics filled in (versions, access, the screens' ids and power, the last screen commands). When
+they are too long for the link, they go to the clipboard: paste them into the form. **Copy diagnostics** copies the same
+text. Issues are public: the diagnostics hold nothing personal, and any path in your storage is replaced by
+"<user path>", but read them before you submit.
 
 ## Safety: everything can be put back
 

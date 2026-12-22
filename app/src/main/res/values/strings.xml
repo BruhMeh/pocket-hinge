@@ -3,6 +3,12 @@
     <string name="app_name">Pocket Hinge</string>
     <string name="device_name">AYANEO Pocket DS</string>
     <string name="repo_url" translatable="false">https://github.com/BruhMeh/pocket-hinge</string>
+    <!-- The same in every language, as the brand asks. -->
+    <string name="about_joke" translatable="false">Totally unhinged.</string>
+    <string name="app_nuts" translatable="false">Pocket Nuts</string>
+    <string name="app_bolts" translatable="false">Pocket Bolts</string>
+    <string name="repo_nuts" translatable="false">https://github.com/BruhMeh/pocket-nuts</string>
+    <string name="repo_bolts" translatable="false">https://github.com/BruhMeh/pocket-bolts</string>
 
     <string name="hint_bar">Ⓐ Select\u00A0\u00A0\u00A0 Ⓑ Back\u00A0\u00A0\u00A0 L1/R1 Sections</string>
     <string name="hint_bar_page">Ⓐ Select\u00A0\u00A0\u00A0 Ⓑ %1$s\u00A0\u00A0\u00A0 L1/R1 Sections</string>
@@ -64,8 +70,12 @@
     <string name="section_about">About</string>
     <string name="about_name_version">Pocket Hinge %1$s</string>
     <string name="about_slogan">Two screens, one device.</string>
-    <string name="about_disclaimer">Unofficial community tool for the AYANEO Pocket DS. Not affiliated with or endorsed by AYANEO. Free software under GPL-3.0; use it at your own risk.</string>
+    <string name="about_disclaimer">Unofficial community tool. Not affiliated with or endorsed by AYANEO or Konkr. Made for the AYANEO Pocket DS. Free software under GPL-3.0; use it at your own risk.</string>
     <string name="about_source">Source code and releases</string>
+    <string name="about_family">Part of Pocket Hardware</string>
+    <string name="about_github">Report on GitHub</string>
+    <string name="about_github_public">Opens the issue form on GitHub with the diagnostics filled in. Issues are public: read them before you submit.</string>
+    <string name="about_github_clipboard">Too long for the link: the diagnostics are on the clipboard. Paste them into the form.</string>
     <string name="about_diag">Copy diagnostics</string>
     <string name="about_diag_done">Diagnostics copied: paste them into your report.</string>
 
