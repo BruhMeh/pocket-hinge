@@ -27,6 +27,11 @@
 
     <!-- To detect whether Shizuku and Pocket Nuts are installed. -->
     <queries>
+        <!-- A browser for the GitHub issue form: without one the Report on GitHub button is hidden. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="${nutsPackage}" />
         <!-- The names of the apps on each screen, and their launcher activity to reopen one on the other screen. -->

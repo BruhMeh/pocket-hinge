@@ -444,6 +444,22 @@ private fun AboutCard() {
         }) { Text(stringResource(R.string.about_source)) }
         // For a report about the screens: versions, access, the panels and the last screen command (nothing personal).
         val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val github = androidx.compose.runtime.remember { com.brumeh.pockethinge.Diagnostics.canOpenIssue(context) }
+        var pasteNote by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        if (github) {
+            Button(modifier = Modifier.control(), onClick = {
+                scope.launch {
+                    pasteNote = runCatching {
+                        !com.brumeh.pockethinge.Diagnostics.openIssue(context.applicationContext as com.brumeh.pockethinge.PocketHingeApp)
+                    }.getOrDefault(false)
+                }
+            }) { Text(stringResource(R.string.about_github)) }
+            Text(
+                stringResource(if (pasteNote) R.string.about_github_clipboard else R.string.about_github_public),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         val copied = stringResource(R.string.about_diag_done)
         OutlinedButton(modifier = Modifier.control(), onClick = {
             scope.launch {

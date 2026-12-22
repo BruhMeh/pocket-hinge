@@ -59,6 +59,9 @@
     <string name="about_slogan">Duas telas, um aparelho.</string>
     <string name="about_disclaimer">Ferramenta não oficial da comunidade para o AYANEO Pocket DS. Sem vínculo nem aprovação da AYANEO. Software livre sob GPL-3.0; use por sua conta e risco.</string>
     <string name="about_source">Código-fonte e versões</string>
+    <string name="about_github">Relatar no GitHub</string>
+    <string name="about_github_public">Abre o formulário de issue no GitHub com o diagnóstico preenchido. Issues são públicas: leia antes de enviar.</string>
+    <string name="about_github_clipboard">Longo demais para o link: o diagnóstico está na área de transferência. Cole no formulário.</string>
     <string name="about_diag">Copiar diagnóstico</string>
     <string name="about_diag_done">Diagnóstico copiado: cole no seu relato.</string>
 
