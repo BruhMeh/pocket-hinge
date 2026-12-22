@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Screen off works again without the controller reset in the release build.** The release build lost the command that powers a panel off, so 0.9.3 said "That change did not take" and 0.9.4 always fell back to AYANEO's mode switch, which reconnects the controllers.
+
 ## 0.9.4 (beta)
 
 ### Fixes
