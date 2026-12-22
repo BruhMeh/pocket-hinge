@@ -12,7 +12,7 @@
 # that has not been set to keep or give up the bottom in Hinge's Apps, and a dual-screen emulator
 # (WatermelonDS or melonDS). Hinge's panel and helper must be set up (or use --fresh).
 # It changes settings only through Hinge, reads every value it touches first and reports any that differ at
-# the end. It never touches the volume. Screenshots of each failure go to $OUT (default ./qa-out).
+# the end. It never touches the volume. Screenshots and the log of each failure go to $OUT (default ./qa-out).
 # RELEASE_APK=<path>: also install that release build once at the end, open it and check it starts and still has
 # the root commands run by class name (R8 shrinks the release, the rest of the run uses the debug build).
 # Not covered: physical buttons reaching a game, and how touch feels.
@@ -37,7 +37,7 @@ A() { adb -s "$SERIAL" "$@"; }
 S() { adb -s "$SERIAL" shell "$@" | tr -d '\r'; }
 pass=0; fail=0; FAILS=""
 ok() { echo "  PASS: $1"; pass=$((pass+1)); }
-no() { echo "  FAIL: $1"; fail=$((fail+1)); FAILS="$FAILS\n  $AREA: $1"; shot "fail-$fail"; }
+no() { echo "  FAIL: $1"; fail=$((fail+1)); FAILS="$FAILS\n  $AREA: $1"; shot "fail-$fail"; S logcat -d -v time -t 4000 > "$OUT/fail-$fail.log" 2>/dev/null; }
 check() { if [ "$1" = "$2" ]; then ok "$3"; else no "$3 (got '$1', want '$2')"; fi; }
 area() { AREA="$1"; echo "== $1"; }
 
