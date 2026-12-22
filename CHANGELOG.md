@@ -20,7 +20,7 @@
 
 ### Fixes
 - **Screen off keeps the game's controller connected, now also in the published app** (with root). The release builds of 0.9.3 and 0.9.4 had lost the command that powers a panel off: 0.9.3 said "That change did not take", and 0.9.4 always fell back to AYANEO's mode switch, which reconnects every controller.
-- Hinge opens again by itself after an update installed from its Update card, if "Show over other apps" is allowed for it.
+- Hinge opens again by itself after an update installed from its Update card.
 - A crash while Hinge is starting now also puts the settings it changed back.
 
 ### For contributors
