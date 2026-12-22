@@ -9,6 +9,7 @@
 ### Fixes
 - **The top refresh rate and Pocket Nuts no longer undo each other.** While a Pocket Nuts profile holds the rate, Hinge neither sets nor puts it back and says so on the Touch page; Put everything back keeps it for later, and if Hinge is uninstalled meanwhile, the rate it set stays. Needs Pocket Nuts 0.9.12 or later.
 - After Hinge was stopped with a screen off, Settings › Safety no longer lists that screen off once both screens are back on.
+- Warnings and confirm questions carry the same icon everywhere, their buttons stack when a label is long, and the hint bar says "Ⓑ Cancel" while a question is open.
 
 ## 0.9.5 (beta)
 
