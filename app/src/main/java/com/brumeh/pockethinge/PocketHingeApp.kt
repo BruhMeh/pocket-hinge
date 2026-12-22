@@ -86,6 +86,8 @@ class PocketHingeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // First: a throw in any of the constructors below must reach it too.
+        onCrash()
         shell = ShellManager(this)
         shizukuInstaller = ShizukuInstaller(this, shell)
         updater = AppUpdater(this, shell)
@@ -117,14 +119,18 @@ class PocketHingeApp : Application() {
     /**
      * A crash puts the system settings changed here back as they were before Hinge, so a broken app
      * never leaves the screens in a state the user did not pick through it; the next start offers
-     * them again. With root a watchdog also covers Hinge's removal (see [Safety]).
+     * them again. With root a watchdog also covers Hinge's removal (see [Safety]). Installed before
+     * anything else is made: a crash before [safety] exists has nothing to put back.
      */
-    private fun guard() {
+    private fun onCrash() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            runCatching { safety.onCrash() }
+            if (::safety.isInitialized) runCatching { safety.onCrash() }
             previous?.uncaughtException(t, e)
         }
+    }
+
+    private fun guard() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope.launch {
             safety.onStart()

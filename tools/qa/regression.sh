@@ -13,6 +13,8 @@
 # (WatermelonDS or melonDS). Hinge's panel and helper must be set up (or use --fresh).
 # It changes settings only through Hinge, reads every value it touches first and reports any that differ at
 # the end. It never touches the volume. Screenshots of each failure go to $OUT (default ./qa-out).
+# RELEASE_APK=<path>: also install that release build once at the end, open it and check it starts and still has
+# the root commands run by class name (R8 shrinks the release, the rest of the run uses the debug build).
 # Not covered: physical buttons reaching a game, and how touch feels.
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*" PYTHONIOENCODING=utf-8 2>/dev/null || true
@@ -468,6 +470,25 @@ S am force-stop "$RA"; S input -d 0 keyevent HOME
 before > "$TMP/after.txt"
 DIFF=$(diff "$TMP/before.txt" "$TMP/after.txt" | grep '^[<>]')
 [ -z "$DIFF" ] && ok "every value read at the start is the same" || no "values changed by the run: $(echo "$DIFF" | tr '\n' ' ')"
+
+# ---------------------------------------------------------------------------------------------------------------
+if [ -n "${RELEASE_APK:-}" ]; then
+area "Release build"
+  REL=com.brumeh.pockethinge
+  RINST=$($T adb -s "$SERIAL" install -r "$(NATIVE "$RELEASE_APK")" 2>&1)
+  echo "$RINST" | grep -q Success && ok "release APK installs" || no "release APK installs: $RINST"
+  S logcat -c
+  S am start -W --display 0 -n "$REL/.MainActivity" >/dev/null; sleep 6
+  S dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "$REL/.MainActivity" &&
+    ok "release build opens" || { no "release build opens"; }
+  S logcat -d | grep -A2 "FATAL EXCEPTION" | grep -q "Process: $REL," && no "release build: a crash in logcat" || ok "release build: no crash in logcat"
+  # Run by app_process through their class names: R8 must keep them (no arguments: each only prints its usage).
+  RPATH=$(S pm path "$REL" | head -1 | cut -d: -f2 | tr -d '\r')
+  for cli in com.brumeh.pockethinge.screens.PanelPowerCli com.brumeh.pockethinge.touch.TouchLockCli; do
+    S "xsu -c 'CLASSPATH=$RPATH app_process /system/bin $cli 2>&1'" | grep -q "^usage:" && ok "release build keeps $cli" || no "release build keeps $cli"
+  done
+  S input -d 0 keyevent HOME
+fi
 
 echo "== $pass passed, $fail failed =="
 [ $fail -gt 0 ] && printf "Failed:$FAILS\n"
