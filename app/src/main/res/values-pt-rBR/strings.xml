@@ -57,8 +57,9 @@
     <string name="section_about">Sobre</string>
     <string name="about_name_version">Pocket Hinge %1$s</string>
     <string name="about_slogan">Duas telas, um aparelho.</string>
-    <string name="about_disclaimer">Ferramenta não oficial da comunidade para o AYANEO Pocket DS. Sem vínculo nem aprovação da AYANEO. Software livre sob GPL-3.0; use por sua conta e risco.</string>
+    <string name="about_disclaimer">Ferramenta não oficial da comunidade. Sem vínculo nem aprovação da AYANEO ou da Konkr. Feita para o AYANEO Pocket DS. Software livre sob GPL-3.0; use por sua conta e risco.</string>
     <string name="about_source">Código-fonte e versões</string>
+    <string name="about_family">Parte do Pocket Hardware</string>
     <string name="about_github">Relatar no GitHub</string>
     <string name="about_github_public">Abre o formulário de issue no GitHub com o diagnóstico preenchido. Issues são públicas: leia antes de enviar.</string>
     <string name="about_github_clipboard">Longo demais para o link: o diagnóstico está na área de transferência. Cole no formulário.</string>

@@ -11,6 +11,8 @@
 
 <h1 align="center">Pocket Hinge</h1>
 
+<p align="center"><i>Totally unhinged.</i></p>
+
 Pocket Hinge makes the **AYANEO Pocket DS**'s two screens and its controls work as one device, then adds tools for
 the bottom screen while you play. It runs only on the Pocket DS.
 
@@ -115,7 +117,8 @@ card (and `SD_CARD` if the device has more than one card). Run it on the release
 Pocket Hinge is free software under the GNU General Public License v3.0: see [LICENSE](LICENSE). Third-party work
 included in the app is listed in [NOTICE](NOTICE).
 
-Pocket Hinge is not affiliated with AYANEO. Game guides belong to their authors and sites.
+Unofficial community tool. Not affiliated with or endorsed by AYANEO or Konkr. Game guides belong to their authors and
+sites.
 
 ## Like my work?
 
@@ -125,3 +128,12 @@ new features coming.
 <p align="center">
   <a href="https://www.buymeacoffee.com/Brumeh" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy Me A Coffee" height="60" width="217"></a>
 </p>
+
+## Pocket Hardware
+
+<p align="center"><img src="docs/pocket-hardware.svg" alt="Part of Pocket Hardware"></p>
+
+Pocket Hinge is part of Pocket Hardware, free and open-source apps for AYANEO and Konkr handhelds:
+
+- [Pocket Nuts](https://github.com/BruhMeh/pocket-nuts): debloat and tune your handheld
+- [Pocket Bolts](https://github.com/BruhMeh/pocket-bolts): emulators, set up for you

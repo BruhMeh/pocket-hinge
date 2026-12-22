@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### New
+- **Pocket Hardware.** Pocket Hinge is now part of Pocket Hardware, with Pocket Nuts and Pocket Bolts. Settings › About links to the other two apps.
 - **Settings › About › Report on GitHub** opens the issue form with the model, Hinge's version and the diagnostics filled in; when they are too long for the link they go to the clipboard to paste. Paths in your storage never appear in the diagnostics.
 
 ## 0.9.5 (beta)

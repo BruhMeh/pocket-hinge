@@ -431,9 +431,10 @@ private fun AboutCard() {
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Text(stringResource(R.string.about_slogan), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.about_joke), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        Text(stringResource(R.string.about_slogan), style = MaterialTheme.typography.bodyMedium)
         Text(
             stringResource(R.string.about_disclaimer),
             style = MaterialTheme.typography.bodySmall,
@@ -442,6 +443,15 @@ private fun AboutCard() {
         OutlinedButton(modifier = Modifier.control(), onClick = {
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repo))) }
         }) { Text(stringResource(R.string.about_source)) }
+        Text(stringResource(R.string.about_family), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        ButtonGroup {
+            for ((name, url) in listOf(R.string.app_nuts to R.string.repo_nuts, R.string.app_bolts to R.string.repo_bolts)) {
+                val link = stringResource(url)
+                OutlinedButton(modifier = Modifier.control().weight(1f), onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+                }) { Text(stringResource(name)) }
+            }
+        }
         // For a report about the screens: versions, access, the panels and the last screen command (nothing personal).
         val scope = androidx.compose.runtime.rememberCoroutineScope()
         val github = androidx.compose.runtime.remember { com.brumeh.pockethinge.Diagnostics.canOpenIssue(context) }
