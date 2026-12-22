@@ -150,6 +150,7 @@
     <string name="safe_confirm_detail">Cada uno vuelve al valor que tenía antes de que Hinge lo cambiara.</string>
     <string name="safe_put_back_do">Restaurar</string>
     <string name="safe_failed">Algunos ajustes no se pudieron restaurar. Revisa el Acceso al sistema y vuelve a intentarlo.</string>
+    <string name="safe_held_left">Todo lo demás ha vuelto. Pocket Nuts mantiene por ahora la frecuencia de actualización de la pantalla de arriba: inténtalo de nuevo cuando la suelte.</string>
     <string name="safe_wake">Al despertar, aplicar las pantallas de nuevo</string>
     <string name="safe_wake_desc">Modo de pantallas, bloqueo táctil de abajo y brillo de abajo, cuando Hinge los ajustó.</string>
     <string name="safe_last_wake">Último despertar %1$s.</string>

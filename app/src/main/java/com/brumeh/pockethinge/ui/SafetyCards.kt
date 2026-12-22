@@ -91,6 +91,7 @@ fun SafetyCard(vm: HomeViewModel) {
             }
         }
         if (s.failed) WarnLine(stringResource(R.string.safe_failed))
+        else if (s.heldLeft) Desc(stringResource(R.string.safe_held_left))
         if (confirm.open) {
             ConfirmBlock(
                 confirm,

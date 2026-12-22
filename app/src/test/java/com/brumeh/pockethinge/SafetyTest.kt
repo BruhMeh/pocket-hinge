@@ -1,6 +1,7 @@
 package com.brumeh.pockethinge
 
 import com.brumeh.pockethinge.safety.Ledger
+import com.brumeh.pockethinge.safety.PutBack
 import com.brumeh.pockethinge.safety.Store
 import com.brumeh.pockethinge.safety.WatchdogScript
 import org.junit.Assert.assertEquals
@@ -140,5 +141,15 @@ class SafetyTest {
         // A conditional restore that skipped its write returns 1 and is not counted.
         assertEquals("{ [ \"\$(settings get a b)\" = \"1\" ] && { settings put a b 0; }; } && n=\$((n + 1))", lines[start + 2])
         assertTrue(lines[start + 3].contains("put back \$n of 2 setting(s)"))
+    }
+
+    @Test fun aHeldSettingIsNotAFailureButAFailureStillShows() {
+        val (done, held, failed) = listOf(PutBack.DONE, PutBack.HELD, PutBack.FAILED)
+        assertEquals(PutBack.DONE, PutBack.overall(emptyList()))
+        assertEquals(PutBack.DONE, PutBack.overall(listOf(done, done)))
+        // Only held entries left: "everything else is back", not "could not be put back".
+        assertEquals(PutBack.HELD, PutBack.overall(listOf(done, held)))
+        // Anything else failed as well: the failure text stays.
+        assertEquals(PutBack.FAILED, PutBack.overall(listOf(held, failed, done)))
     }
 }

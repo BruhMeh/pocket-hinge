@@ -168,6 +168,7 @@
     <string name="safe_confirm_detail">Each one goes back to the value it had before Hinge changed it.</string>
     <string name="safe_put_back_do">Put back</string>
     <string name="safe_failed">Some settings could not be put back. Check System access and try again.</string>
+    <string name="safe_held_left">Everything else is back. Pocket Nuts holds the top refresh rate for now: try again once it lets go.</string>
     <string name="safe_wake">After waking, apply the screens again</string>
     <string name="safe_wake_desc">Screen mode, bottom touch lock and bottom brightness, when Hinge has set them.</string>
     <string name="safe_last_wake">Last wake %1$s.</string>

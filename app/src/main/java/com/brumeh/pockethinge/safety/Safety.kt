@@ -70,7 +70,23 @@ data class SafetyState(
     val lastWake: String? = null,
     /** The last Put back / Apply again left something undone. */
     val failed: Boolean = false,
+    /** The last Put back did everything else, but another app holds a setting for now: not a failure. */
+    val heldLeft: Boolean = false,
 )
+
+/** How putting settings back went. */
+enum class PutBack {
+    DONE, HELD, FAILED;
+
+    companion object {
+        /** One failure outweighs a held setting, which outweighs done. */
+        fun overall(results: Collection<PutBack>): PutBack = when {
+            FAILED in results -> FAILED
+            HELD in results -> HELD
+            else -> DONE
+        }
+    }
+}
 
 /**
  * Keeps every system setting Hinge changes recoverable: the value found before the first change
@@ -128,26 +144,26 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         temporary().forEach { runCatching { shell.exec(shell.readPrivilege, it) } }
         prefs.edit(commit = true) { prefs.all.keys.filter { it.startsWith(TEMP) }.forEach { remove(it) } }
         val pending = ledger.pending
-        if (pending.isNotEmpty()) ledger.pending = pending.filterNot { id -> putBack(id) }
+        if (pending.isNotEmpty()) ledger.pending = pending.filterNot { id -> putBack(id) == PutBack.DONE }
         syncWatchdog()
         refresh()
     }
 
     /** Settings › Safety: every setting back to its before value. True when all of them took. */
     suspend fun putEverythingBack(): Boolean {
-        val ok = ledger.ids().map { putBack(it) }.all { it }
+        val r = PutBack.overall(ledger.ids().map { putBack(it) })
         ledger.crashed = emptyList()
         syncWatchdog()
-        refresh(failed = !ok)
-        return ok
+        refresh(failed = r == PutBack.FAILED, heldLeft = r == PutBack.HELD)
+        return r == PutBack.DONE
     }
 
     /** One setting back to its before value (a fix's own Undo). */
     suspend fun putBack(g: Guarded): Boolean {
-        val ok = putBack(g.id)
+        val r = putBack(g.id)
         syncWatchdog()
-        refresh(failed = !ok)
-        return ok
+        refresh(failed = r == PutBack.FAILED, heldLeft = r == PutBack.HELD)
+        return r == PutBack.DONE
     }
 
     /** Hinge no longer keeps a value to put [g] back to. */
@@ -169,7 +185,7 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         }.all { it }
         ledger.crashed = emptyList()
         syncWatchdog()
-        refresh(failed = !ok)
+        refresh(failed = !ok, heldLeft = false)
         return ok
     }
 
@@ -200,7 +216,7 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         _state.value = _state.value.copy(lastWake = line)
     }
 
-    suspend fun refresh(failed: Boolean = _state.value.failed) {
+    suspend fun refresh(failed: Boolean = _state.value.failed, heldLeft: Boolean = _state.value.heldLeft) {
         var dropped = false
         val changed = ledger.ids().mapNotNull { id ->
             val g = byId(id) ?: return@mapNotNull null
@@ -228,17 +244,19 @@ class Safety(private val context: Context, private val shell: ShellManager) {
             crashed = ledger.crashed.mapNotNull { byId(it)?.label },
             watchdog = watchdog,
             failed = failed,
+            // Gone once no held entry is left.
+            heldLeft = heldLeft && changed.any { it.held },
         )
     }
 
-    private suspend fun putBack(id: String): Boolean {
-        val g = byId(id) ?: return true
-        val before = ledger.before(id) ?: return true
+    private suspend fun putBack(id: String): PutBack {
+        val g = byId(id) ?: return PutBack.DONE
+        val before = ledger.before(id) ?: return PutBack.DONE
         // Held by another app: the entry stays, to be put back once it lets go.
-        if (g.held()) return false
-        if (g.current() != before && !g.write(before)) return false
+        if (g.held()) return PutBack.HELD
+        if (g.current() != before && !g.write(before)) return PutBack.FAILED
         ledger.forget(id)
-        return true
+        return PutBack.DONE
     }
 
     /**

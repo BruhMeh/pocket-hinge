@@ -150,6 +150,7 @@
     <string name="safe_confirm_detail">Cada um volta ao valor que tinha antes do Hinge mudar.</string>
     <string name="safe_put_back_do">Voltar</string>
     <string name="safe_failed">Alguns ajustes não voltaram. Confira o Acesso ao sistema e tente de novo.</string>
+    <string name="safe_held_left">Todo o resto voltou. O Pocket Nuts está segurando a taxa de atualização da tela de cima por enquanto: tente de novo quando ele soltar.</string>
     <string name="safe_wake">Ao acordar, aplicar as telas de novo</string>
     <string name="safe_wake_desc">Modo das telas, bloqueio do toque de baixo e brilho de baixo, quando o Hinge os ajustou.</string>
     <string name="safe_last_wake">Último despertar %1$s.</string>
