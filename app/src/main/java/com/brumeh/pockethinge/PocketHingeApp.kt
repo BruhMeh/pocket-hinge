@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Manual DI: one instance of each service for the whole app. */
 class PocketHingeApp : Application() {
@@ -170,6 +171,16 @@ class PocketHingeApp : Application() {
 class PackageReplacedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        (context.applicationContext as PocketHingeApp).updater.onReplaced()
+        val updater = (context.applicationContext as PocketHingeApp).updater
+        if (!updater.onReplaced()) return
+        // The shell may take a moment in this fresh process: goAsync allows about 10 s.
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                withTimeoutOrNull(9_000) { updater.reopen() }
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }

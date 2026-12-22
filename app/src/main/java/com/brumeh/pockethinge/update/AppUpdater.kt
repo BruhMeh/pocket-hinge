@@ -1,12 +1,20 @@
 package com.brumeh.pockethinge.update
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
 import com.brumeh.pockethinge.BuildConfig
 import com.brumeh.pockethinge.MainActivity
+import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.apps.HingeHelper
 import com.brumeh.pockethinge.shell.Apk
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
@@ -15,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -46,6 +55,9 @@ data class Release(val version: String, val page: String, val apk: String)
  * a tampered or older file is never installed (Android would also refuse another signer).
  */
 class AppUpdater(private val context: Context, private val shell: ShellManager) {
+    /** How [reopen] opens the app again after an in-app update. */
+    enum class Reopen { OWN, SHELL, NOTIFY, NONE }
+
     private val prefs = context.getSharedPreferences("update", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -125,14 +137,52 @@ class AppUpdater(private val context: Context, private val shell: ShellManager) 
         }
     }
 
-    /** After the update replaced the app: open it again if the user started the update here. */
-    fun onReplaced() {
+    /**
+     * After the update replaced the app: whether to open it again ([reopen]), true only if the user
+     * started the update here. The mark goes either way, so it happens once.
+     */
+    fun onReplaced(): Boolean {
         apkFile.delete()
         prefs.edit { remove(KEY_RELEASE) }
-        if (!prefs.getBoolean(KEY_REOPEN, false)) return
+        if (!prefs.getBoolean(KEY_REOPEN, false)) return false
         prefs.edit { remove(KEY_REOPEN) }
-        // Allowed from the background because the overlay permission is granted; else the user opens it.
-        runCatching { context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        return true
+    }
+
+    /**
+     * Opens the app again from the package-replaced broadcast. Android 10+ refuses an activity start
+     * from a background receiver ("Abort background activity starts") unless "Show over other apps" is
+     * allowed or the helper (an accessibility service) is bound, which it may not be yet in this fresh
+     * process. A shell's `am start` is not refused, so with root or Shizuku that opens it; else a
+     * notification to tap. Without the notification permission (Android 13+) nothing can be shown.
+     */
+    suspend fun reopen() {
+        val own = Settings.canDrawOverlays(context) || HingeHelper.instance != null
+        val notify = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val hasShell = !own && withTimeoutOrNull(SHELL_WAIT_MS) { shell.refresh().hasShell } == true
+        var way = reopenWay(own, hasShell, notify)
+        if (way == Reopen.OWN) runCatching { context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        if (way == Reopen.SHELL) {
+            val r = runCatching { shell.exec(Privilege.SHELL, "am start -n ${context.packageName}/${MainActivity::class.java.name}") }.getOrNull()
+            if (r?.ok != true || "Error" in r.output) way = reopenWay(own = false, shell = false, notifications = notify)
+        }
+        if (way == Reopen.NOTIFY) runCatching { notifyUpdated() }
+    }
+
+    private fun notifyUpdated() {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(UPDATE_CHANNEL, context.getString(R.string.update_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        val open = PendingIntent.getActivity(
+            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = Notification.Builder(context, UPDATE_CHANNEL)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentText(context.getString(R.string.update_reopen, BuildConfig.VERSION_NAME))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        nm.notify(UPDATE_NOTIFICATION, n)
     }
 
     private fun cached(): Release? = prefs.getString(KEY_RELEASE, null)
@@ -156,6 +206,20 @@ class AppUpdater(private val context: Context, private val shell: ShellManager) 
         private const val KEY_CHECKED_AT = "checked_at"
         private const val KEY_RELEASE = "release"
         private const val KEY_REOPEN = "reopen"
+
+        /** The first way that can work: its own start ([own] allowed), a shell's `am start`, a notification, else nothing. */
+        fun reopenWay(own: Boolean, shell: Boolean, notifications: Boolean): Reopen = when {
+            own -> Reopen.OWN
+            shell -> Reopen.SHELL
+            notifications -> Reopen.NOTIFY
+            else -> Reopen.NONE
+        }
+
+        /** A fresh process inside a receiver: how long the shell may take to answer. */
+        private const val SHELL_WAIT_MS = 5_000L
+        private const val UPDATE_CHANNEL = "updates"
+        /** Apart from the foreground services' 1-3. */
+        private const val UPDATE_NOTIFICATION = 4
 
         /** Whether an install result leaves the reopen mark for the package-replaced broadcast: only success. */
         fun keepsReopen(status: Int) = status == PackageInstaller.STATUS_SUCCESS

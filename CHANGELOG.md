@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Hinge opens again after an update from its Update card, also without "Show over other apps".** Android blocks an app from opening itself in the background, so 0.9.5 and 0.9.6 reopened only with that permission. Now, with root or Shizuku, Hinge is opened through the shell; without either, a notification "Updated to X.Y.Z. Tap to open" appears.
+
 ## 0.9.6 (beta)
 
 ### New
@@ -15,7 +20,7 @@
 
 ### Fixes
 - **Screen off keeps the game's controller connected, now also in the published app** (with root). The release builds of 0.9.3 and 0.9.4 had lost the command that powers a panel off: 0.9.3 said "That change did not take", and 0.9.4 always fell back to AYANEO's mode switch, which reconnects every controller.
-- Hinge opens again by itself after an update installed from its Update card.
+- Hinge opens again by itself after an update installed from its Update card, if "Show over other apps" is allowed for it.
 - A crash while Hinge is starting now also puts the settings it changed back.
 
 ### For contributors

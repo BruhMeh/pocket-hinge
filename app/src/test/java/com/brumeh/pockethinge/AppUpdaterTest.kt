@@ -59,4 +59,12 @@ class AppUpdaterTest {
         assertFalse(AppUpdater.keepsReopen(android.content.pm.PackageInstaller.STATUS_FAILURE))
         assertFalse(AppUpdater.keepsReopen(android.content.pm.PackageInstaller.STATUS_FAILURE_CONFLICT))
     }
+
+    @Test fun reopensTheFirstWayThatCanWork() {
+        // Its own start needs the overlay permission or the bound helper; then a shell's am start; then a notification.
+        assertEquals(AppUpdater.Reopen.OWN, AppUpdater.reopenWay(own = true, shell = true, notifications = true))
+        assertEquals(AppUpdater.Reopen.SHELL, AppUpdater.reopenWay(own = false, shell = true, notifications = true))
+        assertEquals(AppUpdater.Reopen.NOTIFY, AppUpdater.reopenWay(own = false, shell = false, notifications = true))
+        assertEquals(AppUpdater.Reopen.NONE, AppUpdater.reopenWay(own = false, shell = false, notifications = false))
+    }
 }

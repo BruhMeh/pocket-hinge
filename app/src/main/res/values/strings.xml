@@ -66,6 +66,8 @@
     <string name="update_notes">What\'s new</string>
     <string name="update_downloading">Downloading the update…</string>
     <string name="update_installing">Installing. Pocket Hinge closes and opens again by itself.</string>
+    <string name="update_channel">Updates</string>
+    <string name="update_reopen">Updated to %1$s. Tap to open.</string>
     <string name="update_failed">Update failed: %1$s</string>
     <string name="update_rejected">Not installed: the downloaded file is not a newer Pocket Hinge signed like this one.</string>
     <string name="section_about">About</string>
