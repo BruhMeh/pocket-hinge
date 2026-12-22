@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.9.5 (beta)
 
 ### Fixes
-- **Screen off works again without the controller reset in the release build.** The release build lost the command that powers a panel off, so 0.9.3 said "That change did not take" and 0.9.4 always fell back to AYANEO's mode switch, which reconnects the controllers.
-- Hinge opens again by itself after an update installed from Settings › Updates.
+- **Screen off keeps the game's controller connected, now also in the published app** (with root). The release builds of 0.9.3 and 0.9.4 had lost the command that powers a panel off: 0.9.3 said "That change did not take", and 0.9.4 always fell back to AYANEO's mode switch, which reconnects every controller.
+- Hinge opens again by itself after an update installed from its Update card.
+- A crash while Hinge is starting now also puts the settings it changed back.
+
+### For contributors
+- With `RELEASE_APK` set, the regression suite also installs and opens the release build and checks that the commands run as root by class name are still in it.
 
 ## 0.9.4 (beta)
 
