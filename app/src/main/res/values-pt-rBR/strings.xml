@@ -3,6 +3,7 @@
     <string name="hint_bar">Ⓐ Selecionar\u00A0\u00A0\u00A0 Ⓑ Voltar\u00A0\u00A0\u00A0 L1/R1 Seções</string>
     <string name="hint_bar_page">Ⓐ Selecionar\u00A0\u00A0\u00A0 Ⓑ %1$s\u00A0\u00A0\u00A0 L1/R1 Seções</string>
     <string name="hint_bar_setup">Ⓐ Selecionar</string>
+    <string name="hint_bar_confirm">Ⓐ Selecionar\u00A0\u00A0\u00A0 Ⓑ Cancelar\u00A0\u00A0\u00A0 L1/R1 Seções</string>
     <string name="nav_home">Início</string>
     <string name="nav_settings">Configurações</string>
     <string name="back">Voltar</string>
