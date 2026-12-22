@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalFocusManager
 import com.brumeh.pockethinge.ui.HintBar
+import com.brumeh.pockethinge.ui.openConfirms
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -308,7 +309,13 @@ class MainActivity : ComponentActivity() {
                                             }
                                             .focusGroup(),
                                     ) { CompositionLocalProvider(LocalPageStart provides pageStart, LocalRailShown provides true, content = content) }
-                                    HintBar(backLabel?.let { stringResource(R.string.hint_bar_page, it) } ?: stringResource(R.string.hint_bar))
+                                    HintBar(
+                                        when {
+                                            openConfirms.intValue > 0 -> stringResource(R.string.hint_bar_confirm)
+                                            backLabel != null -> stringResource(R.string.hint_bar_page, backLabel.orEmpty())
+                                            else -> stringResource(R.string.hint_bar)
+                                        },
+                                    )
                                 }
                             }
                             // The open rail draws over the page, which never reflows; the scrim says so.
@@ -329,6 +336,7 @@ class MainActivity : ComponentActivity() {
                             Box(Modifier.weight(1f)) { content() }
                             HintBar(
                                 when {
+                                    openConfirms.intValue > 0 -> stringResource(R.string.hint_bar_confirm)
                                     screen == Screen.SETUP -> stringResource(R.string.hint_bar_setup)
                                     backLabel != null -> stringResource(R.string.hint_bar_page, backLabel.orEmpty())
                                     else -> stringResource(R.string.hint_bar)

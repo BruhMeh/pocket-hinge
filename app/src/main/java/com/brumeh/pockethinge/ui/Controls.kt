@@ -14,6 +14,8 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import com.brumeh.pockethinge.ui.theme.ChipRipple
 import androidx.activity.compose.BackHandler
@@ -200,6 +202,9 @@ private fun SideOrStacked(content: @Composable () -> Unit) {
     }
 }
 
+/** How many [ConfirmBlock]s are open: the hint bar then says that B cancels. */
+val openConfirms = mutableIntStateOf(0)
+
 /** Buttons that belong together: equal widths, two a row, a lone last one takes the whole row. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -257,6 +262,11 @@ fun ConfirmTrigger(c: Confirm, text: String, enabled: Boolean, modifier: Modifie
 @Composable
 fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConfirm: () -> Unit, keep: String = stringResource(R.string.cancel)) {
     BackHandler { c.cancel() }
+    // While it is open, B cancels it: the hint bar says so.
+    DisposableEffect(Unit) {
+        openConfirms.intValue++
+        onDispose { openConfirms.intValue-- }
+    }
     val cancel = remember { FocusRequester() }
     // The whole block in view, question included: focusing Cancel only brought the buttons in.
     val block = remember { BringIntoViewRequester() }
