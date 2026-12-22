@@ -37,7 +37,8 @@ permission back.
   page holds its saved guides, guide links, a note, a checklist and your own files, and links to its app's screen
   settings.
 - **Touch:** tests for the bottom touch screen (latency, accuracy, ghost touches), the bottom touch lock, and two
-  lasting fixes (top refresh rate, the edge-Back strip).
+  lasting fixes (top refresh rate, the edge-Back strip). While a Pocket Nuts profile holds the refresh rate, Hinge
+  leaves it alone and says so; Put everything back keeps it for later.
 - **Panel:** the bottom panel's settings.
 - **Settings:** access, Safety, extras, automation, updates, and Copy diagnostics in About.
 

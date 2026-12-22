@@ -22,6 +22,12 @@ data class SettingKeys(val table: String, val keys: List<String>) {
 
     fun split(value: String): List<String> = value.split(',').let { v -> keys.indices.map { v.getOrElse(it) { "" } } }
 
+    /** The keys' values as [join] gives them, read in a shell (an absent key reads "null"). */
+    fun read() = keys.joinToString(",") { "\$(settings get $table $it)" }
+
+    /** [command] for [before], only while the keys still hold [set]: a value written since by another app stays. */
+    fun restoreIf(before: String, set: String) = "[ \"${read()}\" = \"$set\" ] && { ${command(before)}; }"
+
     /** Writes [value] from a shell; an empty part deletes its key. */
     fun command(value: String) = keys.zip(split(value)).joinToString("; ") { (k, v) ->
         if (v.isEmpty()) "settings delete $table $k" else "settings put $table $k $v"
@@ -43,6 +49,12 @@ enum class EdgeBack(val scale: String) {
             }
         }
     }
+}
+
+/** Pure rules of a setting another app can hold, checked in tests. */
+object PinRules {
+    /** After a set: a hold found now that was not there with no entry before means the entry may keep the hold's value. */
+    fun forgetBefore(hadEntry: Boolean, heldNow: Boolean) = !hadEntry && heldNow
 }
 
 /** `min,peak` of the top screen's refresh rate settings; Hz as numbers, null when unset. */
@@ -70,6 +82,8 @@ class SettingsFix(
     @StringRes override val label: Int,
     private val setting: SettingKeys,
     private val describeValue: (String) -> Int,
+    /** Another app holds the keys now (Pocket Nuts' refresh pin): not set, not put back, the watchdog checks first. */
+    private val heldBy: (suspend () -> Boolean)? = null,
 ) : Guarded {
     private val cr = context.contentResolver
     override val reapplyOnWake = false
@@ -106,29 +120,46 @@ class SettingsFix(
 
     override fun describe(value: String) = describeValue(value)
 
-    /** Sets [value], keeping the value found first so it can be put back. */
+    override suspend fun held() = heldBy?.invoke() == true
+
+    /**
+     * Uninstalled while another app may hold the keys: the value found first goes back only if the keys still
+     * read what Hinge wrote. Accepted cost: uninstalled during a hold, the value Hinge set stays.
+     */
+    override fun restoreCommand(before: String, set: String?) =
+        if (heldBy != null && set != null) setting.restoreIf(before, set) else shellCommand(before)
+
+    /** Sets [value], keeping the value found first so it can be put back; not while another app holds the keys. */
     suspend fun set(value: String): Boolean {
+        if (held()) return false
+        val had = safety.changed(this)
         safety.beforeWrite(this)
         val ok = write(value) && current() == value
         if (ok) safety.wrote(this, value)
+        // A hold that began in between may have been read as the value to go back to: never kept as Hinge's.
+        if (PinRules.forgetBefore(had, held())) safety.forget(this)
         return ok
     }
 
     companion object {
-        fun topRefresh(context: Context, shell: ShellManager, safety: Safety) = SettingsFix(
+        /** Shared with Pocket Nuts: its pin ([held]) sits on top of the user's lasting rate set here. */
+        fun topRefresh(context: Context, shell: ShellManager, safety: Safety, held: suspend () -> Boolean) = SettingsFix(
             context, shell, safety, "top_refresh", R.string.fix_refresh_title,
             SettingKeys("system", listOf("min_refresh_rate", "peak_refresh_rate")),
-        ) { v -> if (TopRefresh.of(v).fast) R.string.fix_refresh_fast else R.string.fix_refresh_slow }
+            { v -> if (TopRefresh.of(v).fast) R.string.fix_refresh_fast else R.string.fix_refresh_slow },
+            held,
+        )
 
         fun edgeBack(context: Context, shell: ShellManager, safety: Safety) = SettingsFix(
             context, shell, safety, "edge_back", R.string.fix_edge_title,
             SettingKeys("secure", listOf("back_gesture_inset_scale_left", "back_gesture_inset_scale_right")),
-        ) { v ->
-            when (EdgeBack.of(v)) {
-                EdgeBack.NORMAL -> R.string.fix_edge_normal
-                EdgeBack.NARROW -> R.string.fix_edge_narrow
-                EdgeBack.OFF -> R.string.fix_edge_off
-            }
-        }
+            describeValue = { v ->
+                when (EdgeBack.of(v)) {
+                    EdgeBack.NORMAL -> R.string.fix_edge_normal
+                    EdgeBack.NARROW -> R.string.fix_edge_narrow
+                    EdgeBack.OFF -> R.string.fix_edge_off
+                }
+            },
+        )
     }
 }

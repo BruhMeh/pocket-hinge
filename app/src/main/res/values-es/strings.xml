@@ -176,6 +176,7 @@
     <string name="fix_refresh_fast_desc">La pantalla de arriba va a 120 Hz o más, así que un toque abajo se ve en unos 12 ms.</string>
     <string name="fix_refresh_slow_desc">La pantalla de arriba va a menos de 120 Hz. La de abajo sigue el ritmo de la de arriba, así que un toque abajo se ve un fotograma (17 ms) más tarde. 120 Hz gasta un poco más de batería.</string>
     <string name="fix_refresh_set">Poner la pantalla de arriba a 120 Hz</string>
+    <string name="fix_refresh_held">Pocket Nuts mantiene ahora la frecuencia de actualización de la pantalla de arriba. Hinge no la toca hasta que Pocket Nuts la suelte.</string>
     <string name="fix_edge_title">Atrás desde el borde abajo</string>
     <string name="fix_edge_desc">Un deslizamiento que empieza cerca del borde izquierdo o derecho de la pantalla de abajo va Atrás en vez de llegar al juego. Estrecho reduce esa franja a la mitad.</string>
     <string name="fix_edge_normal">Normal</string>

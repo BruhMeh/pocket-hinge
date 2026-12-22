@@ -135,4 +135,24 @@ class NutsClientTest {
         // Only the released one installed: counted, and it gives the debug build no answer, so Home says to update it.
         assertEquals(NutsState.NoAccess, NutsClient(FakeNuts(live = null)) { true }.live())
     }
+
+    @Test fun nutsHoldsTheRefreshRateWheneverItsPinColumnHasAValue() {
+        // No column: an older Nuts, as before (not held). Null: no pin. Any number: held, 0 = rate unknown.
+        assertFalse(NutsLive.from(row()).refreshHeld)
+        assertFalse(NutsLive.from(row() + ("refresh_held_hz" to null)).refreshHeld)
+        assertTrue(NutsLive.from(row() + ("refresh_held_hz" to 60L)).refreshHeld)
+        assertTrue(NutsLive.from(row() + ("refresh_held_hz" to 0L)).refreshHeld)
+        // Also when Nuts' loop is not running (a crash, a reboot): the pin is still Nuts'.
+        assertTrue(NutsLive.from(row(running = 0) + ("refresh_held_hz" to 60L)).refreshHeld)
+    }
+
+    @Test fun theRefreshPinNeverFailsHinge() {
+        val held = row() + ("refresh_held_hz" to 60L)
+        assertTrue(NutsClient(FakeNuts(live = held)) { true }.refreshHeld())
+        // Not installed, no provider, no access, a broken binder: not held, no exception.
+        assertFalse(NutsClient(FakeNuts(live = held)) { false }.refreshHeld())
+        assertFalse(NutsClient(FakeNuts(live = null)) { true }.refreshHeld())
+        assertFalse(NutsClient(FakeNuts(live = held, denied = true)) { true }.refreshHeld())
+        assertFalse(NutsClient(FakeNuts(broken = true)) { true }.refreshHeld())
+    }
 }

@@ -45,6 +45,12 @@ interface Guarded {
      */
     fun gone(before: String, set: String?, now: String): Boolean = false
 
+    /** Another app holds the setting right now: Hinge neither writes nor puts it back meanwhile. */
+    suspend fun held(): Boolean = false
+
+    /** The uninstall watchdog's command that puts [before] back; [set] is what Hinge last wrote, if known. */
+    fun restoreCommand(before: String, set: String?): String = shellCommand(before)
+
     /** [value] for the Safety list; a setting whose value is a number formats it here. */
     fun describeText(context: Context, value: String): String = context.getString(describe(value))
 }
@@ -143,6 +149,13 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         return ok
     }
 
+    /** Hinge no longer keeps a value to put [g] back to. */
+    suspend fun forget(g: Guarded) {
+        ledger.forget(g.id)
+        syncWatchdog()
+        refresh()
+    }
+
     /** Hinge changed [g] and its before value is kept. */
     fun changed(g: Guarded) = ledger.before(g.id) != null
 
@@ -214,6 +227,8 @@ class Safety(private val context: Context, private val shell: ShellManager) {
     private suspend fun putBack(id: String): Boolean {
         val g = byId(id) ?: return true
         val before = ledger.before(id) ?: return true
+        // Held by another app: the entry stays, to be put back once it lets go.
+        if (g.held()) return false
         if (g.current() != before && !g.write(before)) return false
         ledger.forget(id)
         return true
@@ -229,7 +244,7 @@ class Safety(private val context: Context, private val shell: ShellManager) {
 
     private suspend fun sync() {
         if (!shell.status.value.hasRoot) return
-        val restores = ledger.ids().mapNotNull { id -> ledger.before(id)?.let { b -> byId(id)?.shellCommand(b) } }
+        val restores = ledger.ids().mapNotNull { id -> ledger.before(id)?.let { b -> byId(id)?.restoreCommand(b, ledger.set(id)) } }
         val temp = temporary()
         runCatching {
             if (restores.isEmpty() && temp.isEmpty()) {

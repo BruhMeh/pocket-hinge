@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **The top refresh rate and Pocket Nuts no longer undo each other.** While a Pocket Nuts profile holds the rate, Hinge neither sets nor puts it back and says so on the Touch page; Put everything back keeps it for later, and if Hinge is uninstalled meanwhile, the rate it set stays. Needs a Pocket Nuts that reports its hold.
+
 ## 0.9.5 (beta)
 
 ### Fixes
