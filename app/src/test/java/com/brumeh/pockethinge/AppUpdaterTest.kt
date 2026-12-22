@@ -51,4 +51,12 @@ class AppUpdaterTest {
             ),
         )
     }
+
+    @Test fun onlyASuccessfulInstallKeepsTheReopenMark() {
+        // Success arrives just before the package-replaced broadcast, which reopens the app.
+        assertTrue(AppUpdater.keepsReopen(android.content.pm.PackageInstaller.STATUS_SUCCESS))
+        assertFalse(AppUpdater.keepsReopen(android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED))
+        assertFalse(AppUpdater.keepsReopen(android.content.pm.PackageInstaller.STATUS_FAILURE))
+        assertFalse(AppUpdater.keepsReopen(android.content.pm.PackageInstaller.STATUS_FAILURE_CONFLICT))
+    }
 }

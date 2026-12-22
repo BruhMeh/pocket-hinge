@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- Hinge opens again by itself after an update installed from Settings › Updates.
+
 ## 0.9.4 (beta)
 
 ### Fixes
