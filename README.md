@@ -59,8 +59,8 @@ The full guide: [docs/GUIDE.md](docs/GUIDE.md).
 - AYANEO Pocket DS. On any other device Hinge says that most features will not work there.
 - Optional: [Shizuku](https://shizuku.rikka.app/) or root (AYANEO's own root daemon, or Magisk) for the features that
   change system settings.
-- Optional: [Pocket Nuts](https://github.com/BruhMeh/pocket-nuts) Pocket Nuts 0.9.8 or later for FPS, AutoTDP and fan controls in the
-  bottom panel.
+- Optional: [Pocket Nuts](https://github.com/BruhMeh/pocket-nuts) 0.9.8 or later for FPS, AutoTDP and fan controls in the
+  bottom panel; 0.9.12 or later so that both apps agree on the top refresh rate.
 
 <p align="center"><img src="docs/media/both-screens-performance.png" width="480" alt="Pocket DS with Pocket Nuts' full overlay over Raposa do Sol on top, and the panel's Performance tab on the bottom: FPS target 60, Balanced mode, AYANEO fan, Nuts overlay Full"></p>
 

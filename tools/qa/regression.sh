@@ -87,7 +87,8 @@ lock() { echo "$(g global locked_focus_display_id)/$(S getprop persist.tc.locked
 echo "== Pocket Hinge regression on $(S getprop ro.product.model), $PKG from $(basename "$APK") =="
 # Values this run may touch, read first and compared at the end.
 KEYS="global:locked_focus_display_id global:dual_display_mode system:screen_brightness system:screen_brightness_mode secure:enabled_accessibility_services secure:default_input_method secure:enabled_input_methods secure:back_gesture_inset_scale_left secure:back_gesture_inset_scale_right"
-before() { local k; for k in $KEYS; do echo "$k=$(g "${k%%:*}" "${k#*:}")"; done; echo "locales=$(S cmd locale get-app-locales "$PKG" 2>/dev/null)"; }
+# Android may rewrite an accessibility entry as pkg/.Class: always spelled pkg/pkg.Class here.
+before() { local k; for k in $KEYS; do echo "$k=$(g "${k%%:*}" "${k#*:}")"; done | sed -E '/enabled_accessibility/s#([=:])([^/:]+)/\.#\1\2/\2.#g'; echo "locales=$(S cmd locale get-app-locales "$PKG" 2>/dev/null)"; }
 before > "$TMP/before.txt"
 A logcat -c
 
@@ -199,7 +200,7 @@ if installed $FE; then
   # Its first list, then its first game: how many presses depends on where RetroHRAI opens and how long its list takes.
   # RetroHRAI opens its bottom window after the top one, which takes the key focus for a while: a key then goes to
   # the bottom, so each press waits for the top screen to have the focus again.
-  for i in 1 2 3 4; do
+  for i in 1 2 3 4 5 6; do
     for w in $(seq 1 10); do S dumpsys input | grep -m1 -q "FocusedDisplayId: 0" && break; sleep 1; done
     S input -d 0 keyevent BUTTON_A; started=0
     # A game can take several seconds to come up: wait for it before the next press, which would go to the frontend.
@@ -477,6 +478,7 @@ area "Release build"
   REL=com.brumeh.pockethinge
   RINST=$($T adb -s "$SERIAL" install -r "$(NATIVE "$RELEASE_APK")" 2>&1)
   echo "$RINST" | grep -q Success && ok "release APK installs" || no "release APK installs: $RINST"
+  S pm enable "$REL" >/dev/null   # disabled for the run when it was installed beside a debug build
   S logcat -c
   S am start -W --display 0 -n "$REL/.MainActivity" >/dev/null; sleep 6
   S dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "$REL/.MainActivity" &&
