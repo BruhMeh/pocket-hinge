@@ -190,6 +190,7 @@
     <string name="fix_refresh_fast_desc">The top runs at 120 Hz or more, so a touch on the bottom shows in about 12 ms.</string>
     <string name="fix_refresh_slow_desc">The top runs below 120 Hz. The bottom screen follows the top\'s rhythm, so a touch on the bottom shows about one frame (17 ms) later. 120 Hz uses a little more battery.</string>
     <string name="fix_refresh_set">Set the top to 120 Hz</string>
+    <string name="fix_refresh_held">Pocket Nuts holds the top refresh rate right now. Hinge leaves it alone until Pocket Nuts lets go.</string>
     <string name="fix_edge_title">Edge Back on the bottom</string>
     <string name="fix_edge_desc">A swipe that starts near the left or right edge of the bottom screen goes Back instead of reaching the game. Narrow halves that strip.</string>
     <string name="fix_edge_normal">Normal</string>

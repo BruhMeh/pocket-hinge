@@ -35,6 +35,11 @@ data class NutsLive(
     val overlay: String? = null,
     /** Nuts' clock control (`control`): AutoTDP and the fan act only while it is on; null when this Nuts does not say. */
     val control: Boolean? = null,
+    /**
+     * Nuts holds the top refresh rate (`refresh_held_hz` not null: the pinned Hz, 0 when unknown), also when its loop is
+     * not running (a crash, a reboot). False without a pin and with an older Nuts that has no such column.
+     */
+    val refreshHeld: Boolean = false,
 ) {
     /** Nuts' loop runs and the sample is fresh: older than 6 s means it stopped measuring. */
     val measuring: Boolean get() = running && ageMs != null && ageMs <= MAX_AGE_MS
@@ -66,6 +71,7 @@ data class NutsLive(
                 fan = str("fan"),
                 overlay = str("overlay"),
                 control = num("control")?.toInt()?.let { it == 1 },
+                refreshHeld = row["refresh_held_hz"] is Number,
             )
         }
     }
@@ -102,6 +108,13 @@ interface NutsSource {
  */
 class NutsClient(private val source: NutsSource, private val installed: () -> Boolean) {
     data class Reply(val ok: Boolean, val error: String? = null)
+
+    /**
+     * Whether Nuts holds the top refresh rate now (see [NutsLive.refreshHeld]). No Nuts, no access or no answer: not
+     * held. A pin left by a Nuts that stopped clears at its next start, which this query triggers.
+     */
+    fun refreshHeld(): Boolean =
+        installed() && runCatching { source.query("live")?.firstOrNull()?.let { NutsLive.from(it).refreshHeld } }.getOrNull() == true
 
     fun live(): NutsState {
         if (!installed()) return NutsState.NotInstalled

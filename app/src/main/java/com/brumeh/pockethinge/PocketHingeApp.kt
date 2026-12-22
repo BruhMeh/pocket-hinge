@@ -32,6 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Manual DI: one instance of each service for the whole app. */
 class PocketHingeApp : Application() {
@@ -95,7 +96,7 @@ class PocketHingeApp : Application() {
         controller = ControllerLock(this, shell, safety).also(safety::register)
         nuts = NutsClient(NutsProvider(this)) { NutsProvider.installed(this) }
         placement = AppPlacement(this, shell)
-        topRefresh = SettingsFix.topRefresh(this, shell, safety).also(safety::register)
+        topRefresh = SettingsFix.topRefresh(this, shell, safety) { withContext(Dispatchers.IO) { nuts.refreshHeld() } }.also(safety::register)
         edgeBack = SettingsFix.edgeBack(this, shell, safety).also(safety::register)
         touchLock = TouchLock(this, shell, safety)
         touchTests = TouchTests(this)

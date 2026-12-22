@@ -176,6 +176,7 @@
     <string name="fix_refresh_fast_desc">A tela de cima roda a 120 Hz ou mais, então um toque embaixo aparece em cerca de 12 ms.</string>
     <string name="fix_refresh_slow_desc">A tela de cima roda abaixo de 120 Hz. A tela de baixo segue o ritmo da de cima, então um toque embaixo aparece cerca de um quadro (17 ms) depois. 120 Hz gasta um pouco mais de bateria.</string>
     <string name="fix_refresh_set">Pôr a tela de cima em 120 Hz</string>
+    <string name="fix_refresh_held">O Pocket Nuts está segurando a taxa de atualização da tela de cima agora. O Hinge não mexe nela até o Pocket Nuts soltar.</string>
     <string name="fix_edge_title">Voltar pela borda embaixo</string>
     <string name="fix_edge_desc">Um deslize que começa perto da borda esquerda ou direita da tela de baixo vira Voltar em vez de chegar ao jogo. Estreito reduz essa faixa à metade.</string>
     <string name="fix_edge_normal">Normal</string>

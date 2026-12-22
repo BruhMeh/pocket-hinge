@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixes
+- **The top refresh rate and Pocket Nuts no longer undo each other.** While a Pocket Nuts profile holds the rate, Hinge neither sets nor puts it back and says so on the Touch page; Put everything back keeps it for later, and if Hinge is uninstalled meanwhile, the rate it set stays. Needs a Pocket Nuts that reports its hold.
 - **Screen off works again without the controller reset in the release build.** The release build lost the command that powers a panel off, so 0.9.3 said "That change did not take" and 0.9.4 always fell back to AYANEO's mode switch, which reconnects the controllers.
 - Hinge opens again by itself after an update installed from Settings › Updates.
 

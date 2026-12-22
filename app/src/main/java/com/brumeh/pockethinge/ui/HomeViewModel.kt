@@ -59,6 +59,8 @@ data class HomeState(
     val placeFailed: Boolean = false,
     /** Touch fixes: the settings' values as the ledger keeps them ("min,peak", "left,right"); null until read. */
     val topRefresh: String? = null,
+    /** Pocket Nuts holds the top refresh rate now: Hinge neither sets nor undoes it. */
+    val refreshHeld: Boolean = false,
     val edgeBack: String? = null,
     /** Hinge changed them (their before values are kept). */
     val refreshChanged: Boolean = false,
@@ -217,6 +219,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.copy(
                 topRefresh = deps.topRefresh.current(),
+                refreshHeld = deps.topRefresh.held(),
                 edgeBack = deps.edgeBack.current(),
                 refreshChanged = deps.safety.changed(deps.topRefresh),
                 edgeChanged = deps.safety.changed(deps.edgeBack),

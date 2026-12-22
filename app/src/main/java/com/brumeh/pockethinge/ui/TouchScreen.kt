@@ -59,12 +59,17 @@ private fun FixesCard(vm: HomeViewModel) {
 
         Label(stringResource(R.string.fix_refresh_title))
         val refresh = s.topRefresh?.let { TopRefresh.of(it) }
-        if (refresh != null) Desc(stringResource(if (refresh.fast) R.string.fix_refresh_fast_desc else R.string.fix_refresh_slow_desc))
+        when {
+            // Nuts' pin is the reason for the rate: no "below 120 Hz" nudge, nothing to set or undo meanwhile.
+            s.refreshHeld -> Desc(stringResource(R.string.fix_refresh_held))
+            refresh != null -> Desc(stringResource(if (refresh.fast) R.string.fix_refresh_fast_desc else R.string.fix_refresh_slow_desc))
+        }
         // Set and Undo take turns in one place: focus stays there when one replaces the other.
         val action = remember { FocusRequester() }
         val actionFocused = remember { booleanArrayOf(false) }
         val m = Modifier.control().focusRequester(action).onFocusChanged { actionFocused[0] = it.isFocused }
         when {
+            s.refreshHeld -> Unit
             s.refreshChanged -> OutlinedButton(onClick = vm::undoTopRefresh, enabled = shell, modifier = m) {
                 Text(stringResource(R.string.fix_undo))
             }
