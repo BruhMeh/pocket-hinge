@@ -38,7 +38,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.text.TextStyle
@@ -171,9 +173,30 @@ fun HintBar(text: String) =
 /** A warning: always with its icon, so it never reads as the accent's "set" or "selected". */
 @Composable
 fun WarnLine(text: String, style: TextStyle = MaterialTheme.typography.bodySmall) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(Icons.Default.Warning, null, tint = WarnColor, modifier = Modifier.padding(top = 2.dp).size(16.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(Icons.Rounded.WarningAmber, null, tint = WarnColor, modifier = Modifier.padding(top = 1.dp).size(18.dp))
         Text(text, style = style, color = WarnColor)
+    }
+}
+
+/**
+ * Two buttons side by side at equal widths, or stacked at full width when either label would not fit on
+ * one line in half the row (a long translation). A plain layout: it answers intrinsic measures.
+ */
+@Composable
+private fun SideOrStacked(content: @Composable () -> Unit) {
+    Layout(content, Modifier.fillMaxWidth()) { buttons, c ->
+        val gap = FocusGap.roundToPx()
+        val half = (c.maxWidth - gap) / 2
+        val side = buttons.all { it.maxIntrinsicWidth(Constraints.Infinity) <= half }
+        val placed = buttons.map { it.measure(Constraints.fixedWidth(if (side) half else c.maxWidth)) }
+        val height = if (side) placed.maxOf { it.height } else placed.sumOf { it.height } + gap * (placed.size - 1)
+        layout(c.maxWidth, height) {
+            var y = 0
+            placed.forEachIndexed { i, p ->
+                if (side) p.place(i * (half + gap), 0) else { p.place(0, y); y += p.height + gap }
+            }
+        }
     }
 }
 
@@ -240,14 +263,14 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
     val error = MaterialTheme.colorScheme.error
     // The band: moving focus between the buttons keeps the question in view too.
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(block).focusBand(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(ask, style = MaterialTheme.typography.titleSmall, color = WarnColor)
+        WarnLine(ask, MaterialTheme.typography.titleSmall)
         // In full: a narrow column (Debloat's 260 dp side on the DS) cut it after three lines.
         Text(detail, style = MaterialTheme.typography.bodyMedium)
-        ButtonGroup {
-            OutlinedButton(c::cancel, Modifier.control().weight(1f).focusRequester(cancel)) { Text(keep) }
+        SideOrStacked {
+            OutlinedButton(c::cancel, Modifier.control().focusRequester(cancel)) { Text(keep) }
             OutlinedButton(
                 { c.confirm(onConfirm) },
-                Modifier.control().weight(1f),
+                Modifier.control(),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = error),
                 border = BorderStroke(1.dp, error),
             ) { Text(action) }
