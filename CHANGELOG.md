@@ -8,7 +8,7 @@
 - The Touch page no longer states how many milliseconds a touch on the bottom takes to show: that was never measured on the bottom screen. It now says that a top below 120 Hz can delay it.
 - Settings › Safety: Put everything back is greyed out when the only change left is held by Pocket Nuts, its question counts only what can go back now, and the message about a held setting is shorter and goes away once you leave the page.
 - Spanish: a wrong pronoun in the Report on GitHub note.
-- The touchpad takes each finger move as the bottom screen reports it, instead of waiting for the next frame.
+- With the top screen at 120 Hz or more, the touchpad takes each finger move as the bottom screen reports it, instead of waiting for the next frame.
 - Touchpad in Mouse mode: lifting one finger of a two-finger scroll no longer turns the wheel by itself.
 
 ## 0.9.7 (beta)

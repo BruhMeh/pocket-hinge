@@ -48,6 +48,7 @@ class PadSession(
 ) {
     private var bottom: Pair<WindowManager, View>? = null
     private var top: Pair<WindowManager, CursorView>? = null
+    private var topDisplay: Display? = null
     private var w = 1920
     private var h = 1080
     private var x = 0f
@@ -61,6 +62,7 @@ class PadSession(
         val dm = service.getSystemService(DisplayManager::class.java)
         val topDisplay = dm.getDisplay(Display.DEFAULT_DISPLAY) ?: return false
         val bottomDisplay = dm.getDisplay(BOTTOM) ?: return false
+        this.topDisplay = topDisplay
         DisplayMetrics().also { topDisplay.getRealMetrics(it); w = it.widthPixels; h = it.heightPixels }
         x = w / 2f
         y = h / 2f
@@ -229,8 +231,9 @@ class PadSession(
             val gain = pad.speed.value.gain
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    // Every sample of this gesture (second finger included) as it arrives, not batched and resampled for the next frame.
-                    v.requestUnbufferedDispatch(e)
+                    // Every sample of this gesture (second finger included) as it arrives, not batched and resampled for the next
+                    // frame; only on a fast top. The mode is the top's physical rate now, read at each down since it can change.
+                    if ((topDisplay?.mode?.refreshRate ?: 0f) > UNBUFFERED_ABOVE_HZ) v.requestUnbufferedDispatch(e)
                     downAt = SystemClock.uptimeMillis()
                     lastX = e.x
                     lastY = e.y
@@ -318,5 +321,10 @@ class PadSession(
         const val SCROLL_MS = 200L
         /** Finger travel on the pad for one wheel notch. */
         const val WHEEL_PX = 40f
+        /**
+         * The bottom panel reports 100 times a second. A top at or below that gets one report or more per frame, and
+         * Android's resampling moves the cursor more evenly for less work; above it, unbatched moves arrive sooner.
+         */
+        const val UNBUFFERED_ABOVE_HZ = 100f
     }
 }
