@@ -27,6 +27,31 @@ class ClickGuard {
     }
 }
 
+/**
+ * A click that took its own control away (a button swapped, a card closed): Compose clears the focus and Android
+ * puts it back on the page's first control at once, where a quick second A would press it unseen. True from
+ * [pageFocus] when the page got the focus back after losing it while the last key pressed was a click key; any
+ * other key (a D-pad move) clears that, so focus it moves never arms.
+ */
+class RefocusWatch {
+    private var clickKey = false
+    private var lost = false
+
+    /** Every key down. */
+    fun key(keyCode: Int) {
+        clickKey = keyCode in ClickGuard.CLICK_KEYS
+        if (!clickKey) lost = false
+    }
+
+    /** The page's focus changed; true: arm the guard now. */
+    fun pageFocus(has: Boolean): Boolean {
+        if (!has) { lost = clickKey; return false }
+        return lost.also { lost = false }
+    }
+}
+
+val refocusWatch = RefocusWatch()
+
 /** The app's one guard: armed where focus is placed for the user, read in MainActivity.dispatchKeyEvent. */
 val clickGuard = ClickGuard()
 

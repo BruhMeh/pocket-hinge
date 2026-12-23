@@ -293,7 +293,10 @@ class MainActivity : ComponentActivity() {
                                 Spacer(Modifier.width(RAIL_WIDTH))
                                 Column(Modifier.weight(1f)) {
                                     Box(
-                                        Modifier.weight(1f).focusRequester(page).onFocusChanged { pageHasFocus[0] = it.hasFocus }
+                                        Modifier.weight(1f).focusRequester(page).onFocusChanged {
+                                            pageHasFocus[0] = it.hasFocus
+                                            if (com.brumeh.pockethinge.ui.refocusWatch.pageFocus(it.hasFocus)) com.brumeh.pockethinge.ui.armClickGuard()
+                                        }
                                             .onGloballyPositioned { pageCoords[0] = it }
                                             .onPreviewKeyEvent { placed[0] = false; false }
                                             .onFocusedBoundsChanged { focusedInPage[0] = it }
@@ -362,6 +365,7 @@ class MainActivity : ComponentActivity() {
         // During a recorder round only the pad's B stops it: the bottom's edge swipe is one of the touches it records.
         if (event.keyCode == KeyEvent.KEYCODE_BACK && com.brumeh.pockethinge.ui.roundHold.value && !com.brumeh.pockethinge.touch.GhostGate.backStops(event.deviceId)) return true
         // A on Stop while a recorder round or a timed touch test runs acts at once.
+        if (event.action == KeyEvent.ACTION_DOWN) com.brumeh.pockethinge.ui.refocusWatch.key(event.keyCode)
         val timed = com.brumeh.pockethinge.ui.roundHold.value || (application as PocketHingeApp).touchTests.active.value
         if (!timed && com.brumeh.pockethinge.ui.clickGuard.drops(event.keyCode, event.downTime)) return true
         val step = when (event.keyCode) {
