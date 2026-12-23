@@ -757,40 +757,68 @@ private fun WebPage(url: String, g: GuideState, a: PanelActions) {
     var found by remember { androidx.compose.runtime.mutableStateOf<GuidePage.Found?>(null) }
     // A map's picture is being read inside the page.
     var reading by remember { androidx.compose.runtime.mutableStateOf(false) }
+    // Why the page can't show (Android's WebView off or missing, or its page process gone): the message instead.
+    var broken by remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    fun measure(v: android.webkit.WebView, at: String) =
-        v.evaluateJavascript(GuidePage.MEASURE) { r -> if (page == at) found = r?.let(GuidePage::parse)?.let(GuidePage::kind) }
+    fun measure(v: android.webkit.WebView, at: String) {
+        if (broken == null) v.evaluateJavascript(GuidePage.MEASURE) { r -> if (page == at) found = r?.let(GuidePage::parse)?.let(GuidePage::kind) }
+    }
+    fun web(ctx: android.content.Context) = android.webkit.WebView(ctx).apply {
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        // A first visit (no cookies yet) can get the site's default page instead of the
+        // one asked for (GameFAQs' search does): loaded once more.
+        // The second load drops the first from history, so Back doesn't land on the same page.
+        var again = android.webkit.CookieManager.getInstance().getCookie(url) == null
+        var forget = false
+        webViewClient = object : android.webkit.WebViewClient() {
+            override fun onPageStarted(v: android.webkit.WebView, started: String, icon: android.graphics.Bitmap?) {
+                page = started
+                found = null
+            }
+
+            override fun onPageFinished(v: android.webkit.WebView, got: String) {
+                page = got
+                if (again) { again = false; forget = true; v.loadUrl(url) } else if (forget) { forget = false; v.clearHistory() }
+                // Measured again a moment later: some pages fill in their text after loading.
+                measure(v, got)
+                scope.launch { kotlinx.coroutines.delay(1_500); if (page == got) measure(v, got) }
+            }
+
+            // The page's process died or was ended to free memory: this view can't be used any more, so it goes.
+            override fun onRenderProcessGone(v: android.webkit.WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                view = null
+                found = null
+                broken = R.string.guide_web_gone
+                return true
+            }
+        }
+        loadUrl(url)
+        view = this
+    }
+    broken?.let { why ->
+        Column(Modifier.fillMaxSize().padding(start = Side, end = Side, top = 48.dp, bottom = 16.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth().background(Tile)) {
+                Text(stringResource(why), color = TouchHi, fontSize = 16.sp, modifier = Modifier.padding(16.dp))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                SheetButton(stringResource(R.string.comp_close), Modifier.weight(1f)) { a.guideWeb(null) }
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().padding(start = Side, end = Side, top = 48.dp, bottom = 16.dp)) {
         androidx.compose.ui.viewinterop.AndroidView(
             factory = { ctx ->
-                android.webkit.WebView(ctx).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    // A first visit (no cookies yet) can get the site's default page instead of the
-                    // one asked for (GameFAQs' search does): loaded once more.
-                    // The second load drops the first from history, so Back doesn't land on the same page.
-                    var again = android.webkit.CookieManager.getInstance().getCookie(url) == null
-                    var forget = false
-                    webViewClient = object : android.webkit.WebViewClient() {
-                        override fun onPageStarted(v: android.webkit.WebView, started: String, icon: android.graphics.Bitmap?) {
-                            page = started
-                            found = null
-                        }
-
-                        override fun onPageFinished(v: android.webkit.WebView, got: String) {
-                            page = got
-                            if (again) { again = false; forget = true; v.loadUrl(url) } else if (forget) { forget = false; v.clearHistory() }
-                            // Measured again a moment later: some pages fill in their text after loading.
-                            measure(v, got)
-                            scope.launch { kotlinx.coroutines.delay(1_500); if (page == got) measure(v, got) }
-                        }
-                    }
-                    loadUrl(url)
-                    view = this
+                // With Android's WebView turned off or missing, making one (or the cookie store) throws.
+                try { web(ctx) } catch (e: Exception) {
+                    android.util.Log.w("PocketHinge", "No WebView: $e")
+                    broken = R.string.guide_web_off
+                    android.view.View(ctx)
                 }
             },
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            onRelease = { it.destroy() },
+            onRelease = { (it as? android.webkit.WebView)?.destroy() },
         )
         val f = found
         val state = when {
@@ -830,6 +858,7 @@ private fun WebPage(url: String, g: GuideState, a: PanelActions) {
                     var got: String? = null
                     for (i in 0 until 100) {
                         kotlinx.coroutines.delay(200)
+                        if (broken != null) break
                         got = kotlinx.coroutines.suspendCancellableCoroutine { c -> v.evaluateJavascript(GuideImage.POLL) { r -> c.resumeWith(Result.success(GuidePage.unquote(r))) } }
                         if (got != null) break
                     }

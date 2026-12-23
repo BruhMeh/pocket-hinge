@@ -598,6 +598,8 @@
     <string name="comp_file_no_app">Nenhum app deste aparelho abre este arquivo.</string>
     <string name="guide_open_top">Abrir na tela de cima</string>
     <string name="guide_file_gone">Este arquivo não existe mais ou não pode ser lido.</string>
+    <string name="guide_web_off">Esta página não abre: o WebView do Android está desligado ou não está instalado.</string>
+    <string name="guide_web_gone">Esta página fechou. Abra o link de novo para carregá-la.</string>
     <string name="guide_prev">Anterior</string>
     <string name="guide_next">Próxima</string>
     <string name="guide_page">%1$d / %2$d</string>

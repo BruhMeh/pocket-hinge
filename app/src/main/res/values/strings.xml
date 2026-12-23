@@ -621,6 +621,8 @@
     <string name="comp_file_no_app">No app on this device opens this file.</string>
     <string name="guide_open_top">Open on the top screen</string>
     <string name="guide_file_gone">This file is gone or can\'t be read any more.</string>
+    <string name="guide_web_off">This page can\'t open: Android\'s WebView is turned off or missing.</string>
+    <string name="guide_web_gone">This page closed. Open the link again to load it.</string>
     <string name="guide_prev">Previous</string>
     <string name="guide_next">Next</string>
     <string name="guide_page">%1$d / %2$d</string>
