@@ -89,13 +89,15 @@ private fun KeyboardCard(vm: HomeViewModel) {
                     Button(
                         onClick = {
                             vm.turnOnKeyboard { ok ->
+                                // The buttons go away and the focus with them: a quick second A must not land.
+                                armClickGuard()
                                 asking = false
                                 if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                             }
                         },
                         modifier = Modifier.control().weight(1f),
                     ) { Text(stringResource(R.string.kbd_agree)) }
-                    OutlinedButton(onClick = { asking = false }, modifier = Modifier.control().weight(1f).focusRequester(notNow)) { Text(stringResource(R.string.helper_not_now)) }
+                    OutlinedButton(onClick = { armClickGuard(); asking = false }, modifier = Modifier.control().weight(1f).focusRequester(notNow)) { Text(stringResource(R.string.helper_not_now)) }
                 }
                 // Not now, not Agree: a quick second A never makes this the keyboard unread.
                 LaunchedEffect(Unit) { runCatching { notNow.requestFocus() }; armClickGuard() }

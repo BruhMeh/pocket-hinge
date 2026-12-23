@@ -343,6 +343,8 @@ private fun HelperRow(vm: HomeViewModel, onChanged: () -> Unit, focus: FocusRequ
 internal fun HelperDisclosure(vm: HomeViewModel, takeFocus: Boolean = true, onDone: () -> Unit) {
     val context = LocalContext.current
     val notNow = remember { FocusRequester() }
+    // Its buttons go away and the focus moves (back to the panel switch, or nowhere): a quick second A must not land.
+    val done = { if (takeFocus) armClickGuard(); onDone() }
     // The whole block in view, title included: a zero-size marker below the buttons scrolled Home to its top.
     val block = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     androidx.compose.foundation.layout.Column(
@@ -356,12 +358,12 @@ internal fun HelperDisclosure(vm: HomeViewModel, takeFocus: Boolean = true, onDo
                 onClick = {
                     vm.turnOnHelper { ok ->
                         if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        onDone()
+                        done()
                     }
                 },
                 modifier = Modifier.control().weight(1f),
             ) { Text(stringResource(R.string.helper_agree)) }
-            OutlinedButton(onClick = onDone, modifier = Modifier.control().weight(1f).focusRequester(notNow)) { Text(stringResource(R.string.helper_not_now)) }
+            OutlinedButton(onClick = done, modifier = Modifier.control().weight(1f).focusRequester(notNow)) { Text(stringResource(R.string.helper_not_now)) }
         }
     }
     androidx.compose.runtime.LaunchedEffect(Unit) {
