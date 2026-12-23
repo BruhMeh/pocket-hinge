@@ -709,7 +709,7 @@
     <string name="ghost_svc_on">Apps com um serviço de acessibilidade ligado podem fazer toques na tela. Ligados agora:</string>
     <string name="ghost_svc_keep">deixe ligado</string>
     <string name="ghost_svc_hinge">toca só em cima, com o touchpad ligado</string>
-    <string name="ghost_svc_how">Desligue os outros nas configurações de Acessibilidade do Android, grave esta rodada e depois ligue-os de novo. Deixe os serviços da AYANEO ligados: os botões e as telas precisam deles. O Hinge nunca os desliga por você.</string>
+    <string name="ghost_svc_how">Desligue os outros na Acessibilidade do Android, grave esta rodada e ligue-os de novo. Deixe os da AYANEO ligados: os botões e as telas precisam deles. O Hinge nunca os desliga por você.</string>
     <string name="ghost_svc_open">Abrir configurações de Acessibilidade</string>
     <string name="ghost_len_round">60 s</string>
     <string name="ghost_len_long">10 min</string>
@@ -741,6 +741,7 @@
         <item quantity="one">%1$d foi três contatos de uma vez, como o gesto de trocar telas da AYANEO.</item>
         <item quantity="other">%1$d foram três contatos de uma vez, como o gesto de trocar telas da AYANEO.</item>
     </plurals>
+    <string name="ghost_few_taps">Toques na tela de cima: %1$d, poucos para dizer. Toque uma vez cada vez que a caixa acender e grave a rodada 2 de novo.</string>
     <string name="ghost_too_often">Você tocou a tela de cima vezes demais para dizer (os toques cobriram %1$d %% da rodada). Toque só quando a caixa acender e grave a rodada 2 de novo.</string>
     <string name="ghost_bad">Rodada %1$d: o serviço de outro app estava ligado no início ou no fim (%2$s), então esta rodada não descarta nada sobre os serviços. Os toques dela ainda contam.</string>
     <string name="ghost_bad_plain">Rodada %1$d: o serviço de outro app estava ligado no início ou no fim, então esta rodada não descarta nada sobre os serviços. Os toques dela ainda contam.</string>
@@ -764,6 +765,7 @@
     <string name="ghost_look_edges">Perto das bordas (%1$d)</string>
     <string name="ghost_look_none">Sem padrão</string>
     <string name="ghost_look_none_taps">Sem padrão (%1$d até 0,5 s)</string>
+    <string name="ghost_look_few_taps">Poucos toques em cima para dizer</string>
     <string name="ghost_look_often">Toques demais para dizer</string>
     <string name="ghost_look_bad">%1$s (um serviço estava ligado)</string>
     <string name="ghost_cmp_charger_gone">Sem o carregador: 0, depois de %1$d com ele. Uma rodada limpa pode ser sorte: conecte o carregador de novo e grave outra vez para ver se eles voltam.</string>

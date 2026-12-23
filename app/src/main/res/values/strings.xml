@@ -764,6 +764,7 @@
         <item quantity="one">%1$d was three contacts at once, like AYANEO\'s swap-screens gesture.</item>
         <item quantity="other">%1$d were three contacts at once, like AYANEO\'s swap-screens gesture.</item>
     </plurals>
+    <string name="ghost_few_taps">Taps on the top screen: %1$d, too few to tell. Tap once each time the box lights up, and record round 2 again.</string>
     <string name="ghost_too_often">You tapped the top screen too often to tell (the taps covered %1$d %% of the round). Tap only when the box lights up, and record round 2 again.</string>
     <string name="ghost_bad">Round %1$d: another app\'s service was on at the start or at the end (%2$s), so this round rules nothing out about services. Its touches still count.</string>
     <string name="ghost_bad_plain">Round %1$d: another app\'s service was on at the start or at the end, so this round rules nothing out about services. Its touches still count.</string>
@@ -787,6 +788,7 @@
     <string name="ghost_look_edges">Near the edges (%1$d)</string>
     <string name="ghost_look_none">No pattern</string>
     <string name="ghost_look_none_taps">No pattern (%1$d within 0.5 s)</string>
+    <string name="ghost_look_few_taps">Too few taps on top to tell</string>
     <string name="ghost_look_often">Tapped too often to tell</string>
     <string name="ghost_look_bad">%1$s (a service was on)</string>
     <string name="ghost_cmp_charger_gone">Without the charger: 0, after %1$d with it. One clean round can be luck: plug the charger back in and record again to see if they come back.</string>

@@ -30,6 +30,9 @@ object GhostRules {
     /** ...which counts only while the windows cover at most this share of the round. */
     const val MAX_COVER_PCT = 25
 
+    /** Round 2 needs this many taps on top (it cues 20 in 60 s) to tell anything, unless "after a top tap" showed anyway. */
+    const val MIN_TOP_TAPS = 10
+
     /** Round 2's tap cue: the box lights up for [CUE_LIT_MS] every [CUE_EVERY_MS]. */
     const val CUE_EVERY_MS = 3_000L
     const val CUE_LIT_MS = 1_000L
@@ -218,6 +221,8 @@ data class GhostResult(
     val coverPct: Int? = null,
     val tooOften: Boolean = false,
     val afterTaps: Int? = null,
+    /** Round 2 with too few taps on top to tell anything: how many there were. */
+    val fewTaps: Int? = null,
 ) {
     /** Touches left out of the pattern as gesture-shaped. */
     val gestures get() = touches - (pattern?.of ?: touches)
@@ -281,9 +286,11 @@ object GhostRead {
         val tooOften = cover != null && cover * 100 > r.lengthMs * GhostRules.MAX_COVER_PCT
         val counted = cover != null && !tooOften
         val base = GhostResult(GhostVerdict.NOTHING, all.size, coverPct = coverPct, tooOften = tooOften, afterTaps = if (counted) all.count { afterTap(it, r.topTaps) } else null)
-        if (all.isEmpty()) return base
+        // The "after a top tap" pattern is evidence even with few taps; without it, too few taps tell nothing about tapping.
+        val fewTaps = r.topTaps.size.takeIf { r.kind == GhostKind.TOP_ONLY && it < GhostRules.MIN_TOP_TAPS }
+        if (all.isEmpty()) return base.copy(fewTaps = fewTaps)
         val singles = all.all { it.fingers == 1 && !it.moved }
-        if (all.size <= GhostRules.TOO_FEW_MAX) return base.copy(verdict = GhostVerdict.TOO_FEW, singles = singles)
+        if (all.size <= GhostRules.TOO_FEW_MAX) return base.copy(verdict = GhostVerdict.TOO_FEW, singles = singles, fewTaps = fewTaps)
         val swapGroups = all.filter { it.fingers >= GhostRules.SWAP_FINGERS }.map { it.group }.toSet()
         val (backs, others) = all.filter { it.group !in swapGroups }.partition { backSwipe(it, r.widthDp) }
         val n = others.size
@@ -298,7 +305,7 @@ object GhostRead {
         }
         return base.copy(
             verdict = GhostVerdict.SEEN, backSwipes = backs.size, swaps = swapGroups.size, pattern = pattern, singles = singles,
-            afterTaps = if (counted) afterTaps else null,
+            afterTaps = if (counted) afterTaps else null, fewTaps = fewTaps.takeIf { pattern !is GhostPattern.AfterTopTap },
         )
     }
 
@@ -368,4 +375,11 @@ object GhostGate {
      * bottom screen sends its Back from the virtual keyboard device: that one is a touch to record, not a stop.
      */
     fun backStops(deviceId: Int) = deviceId != android.view.KeyCharacterMap.VIRTUAL_KEYBOARD
+
+    /**
+     * Something of Hinge's lies over the round's window on the bottom and takes the touches, so the round would read 0:
+     * the touchpad or the keyboard at any time, the panel once the countdown is over (it steps aside when a test starts,
+     * a moment later).
+     */
+    fun covered(touchpad: Boolean, keyboard: Boolean, panel: Boolean, recording: Boolean) = touchpad || keyboard || (panel && recording)
 }

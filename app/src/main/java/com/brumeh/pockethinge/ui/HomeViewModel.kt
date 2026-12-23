@@ -342,9 +342,18 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun startTest(test: TouchTest) {
         viewModelScope.launch {
-            val ok = ensureOverlay(getApplication(), deps.shell) && deps.touchTests.start(test) { o -> onOutcome(o) }
+            val ok = readyBottom() && deps.touchTests.start(test) { o -> onOutcome(o) }
             _state.update { it.copy(testing = if (ok) test else null, testFailed = !ok) }
         }
+    }
+
+    /**
+     * Before any touch test: the touchpad off (it lies over the test's window and would take every touch), and the
+     * overlay allowed.
+     */
+    private suspend fun readyBottom(): Boolean {
+        deps.touchpad.stop()
+        return ensureOverlay(getApplication(), deps.shell)
     }
 
     /** Leaving the page or Hinge ends a test; a Ghost recorder round then reads "Hinge left the screen". */
@@ -385,10 +394,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val length = if (long) com.brumeh.pockethinge.touch.GhostRules.LONG_MS else com.brumeh.pockethinge.touch.GhostRules.ROUND_MS
         viewModelScope.launch {
             _state.update { it.copy(ghostStopped = null, ghostChosen = null) }
-            val ok = ensureOverlay(getApplication(), deps.shell) && deps.touchTests.startGhost(kind, length, asked, { l ->
+            val ok = readyBottom() && deps.touchTests.startGhost(kind, length, asked, { l ->
                 _state.update { it.copy(ghostLive = l) }
-                // A lock or a dark bottom during the round would read as 0 touches: it ends without a result.
-                if (com.brumeh.pockethinge.touch.GhostGate.ends(ghostBlock(kind, charging = false))) stopGhost(left = false)
+                // A lock, a dark bottom or one of Hinge's windows over the test would read as 0 touches: it ends without a result.
+                val covered = com.brumeh.pockethinge.touch.GhostGate.covered(
+                    deps.touchpad.active.value, com.brumeh.pockethinge.keyboard.HingeIme.showing.value,
+                    com.brumeh.pockethinge.panel.PanelService.onBottom.value, recording = l.countdown == null,
+                )
+                if (covered || com.brumeh.pockethinge.touch.GhostGate.ends(ghostBlock(kind, charging = false))) stopGhost(left = false)
             }) { round ->
                 val rounds = com.brumeh.pockethinge.touch.GhostStore.add(_state.value.ghostRounds, round)
                 _state.update { it.copy(testing = null, ghostLive = null, ghostRounds = rounds) }

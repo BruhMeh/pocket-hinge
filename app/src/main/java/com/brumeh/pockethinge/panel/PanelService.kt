@@ -504,6 +504,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         )
         if (runCatching { wm.addView(view, lp) }.isFailure) return
         window = wm to view
+        onBottom.value = displayId == PanelLogic.BOTTOM
         windowType = type
         windowHelper = helper
         windowLocales = appLocales()
@@ -518,6 +519,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         nutsJob = null
         window?.let { (wm, v) -> runCatching { wm.removeView(v) } }
         window = null
+        onBottom.value = false
         if (registry.currentState.isAtLeast(Lifecycle.State.STARTED)) registry.currentState = Lifecycle.State.CREATED
     }
 
@@ -928,6 +930,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     }
 
     companion object {
+        /** The panel's window is on the bottom screen now (as the helper's overlay it sits above a touch test's window). */
+        val onBottom = MutableStateFlow(false)
+
         const val ACTION_SHOW = "show"
         const val ACTION_HIDE = "hide"
         private const val CHANNEL = "panel"

@@ -587,6 +587,7 @@ private fun ResultDetail(r: GhostRound) {
         }
         else -> Unit
     }
+    res.fewTaps?.let { Text(stringResource(R.string.ghost_few_taps, it), style = MaterialTheme.typography.bodyMedium) }
     if (res.tooOften) Text(stringResource(R.string.ghost_too_often, res.coverPct ?: 0), style = MaterialTheme.typography.bodyMedium)
 }
 
@@ -661,6 +662,7 @@ private fun look(r: GhostRound): String {
     val res = remember(r) { GhostRead.read(r) }
     val spots = stringArrayResource(R.array.ghost_spot)
     val text = when {
+        res.fewTaps != null -> stringResource(R.string.ghost_look_few_taps)
         res.tooOften -> stringResource(R.string.ghost_look_often)
         res.verdict == GhostVerdict.NOTHING -> stringResource(R.string.ghost_look_nothing)
         res.verdict == GhostVerdict.TOO_FEW -> stringResource(R.string.ghost_look_few)

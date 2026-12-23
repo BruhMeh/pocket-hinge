@@ -49,6 +49,30 @@ class GhostStepsTest {
     private fun row(vararg rounds: GhostRound) = GhostSteps.soFar(rounds.toList()).step.row
 
     @Test
+    fun roundTwoWithTooFewTapsOnTopIsNoRoundTwo() {
+        val few = { n: Int -> List(n) { it * 3_000L } }
+        // 0 or 9 taps: round 2 again; 10: a round 2.
+        assertEquals(4, row(r(STILL, 9), r(TOP_ONLY, 6, taps = few(0))))
+        assertEquals(4, row(r(STILL, 9), r(TOP_ONLY, 6, taps = few(9))))
+        assertEquals(9, GhostSteps.soFar(listOf(r(STILL, 9), appSign())).step.row)
+        assertTrue(row(r(STILL, 9), r(TOP_ONLY, 6, taps = few(10))) > 4)
+        // Few taps, but the "after a top tap" pattern: that is evidence, so it counts.
+        val sign = r(TOP_ONLY, list = List(4) { i -> Contact(i * 3_000L + 100, 100f + i * 150f, 300f, 40, group = i + 1) }, taps = few(4))
+        assertEquals(9, row(r(STILL, 9), sign))
+        // Its touches and row stay; the report says why it tells nothing.
+        assertEquals(6, GhostSteps.soFar(listOf(r(STILL, 0), r(TOP_ONLY, 6, taps = few(3)))).seenTouches)
+        assertTrue(GhostReport.round(r(TOP_ONLY, 6, taps = few(3))).contains("too few taps on top (3)"))
+    }
+
+    @Test
+    fun aRoundTwoWithoutTapsGivesNoGone() {
+        // 5 with the charger in round 2, then round 2 without it and 0 taps: 0 touches there says nothing.
+        val f = GhostSteps.soFar(listOf(r(STILL, 5, charging = true), r(TOP_ONLY, 5, charging = true), r(TOP_ONLY, 0, taps = emptyList())))
+        assertTrue(f.maybe.none { it.factor == GhostFactor.CHARGER })
+        assertTrue(f.step.next != GhostNext.CHARGER_BACK_IN)
+    }
+
+    @Test
     fun beforeTouchesTheFirstRoundsAndTheLongRun() {
         assertEquals(1, row())
         assertEquals(1, row(r(STILL, 9, stop = GhostStop.USER)))

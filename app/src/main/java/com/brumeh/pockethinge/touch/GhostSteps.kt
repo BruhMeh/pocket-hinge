@@ -84,7 +84,9 @@ object GhostSteps {
 
     fun soFar(rounds: List<GhostRound>): GhostSoFar {
         val done = rounds.withIndex().filter { !it.value.stopped }
-        val (tappingRs, stillRs) = done.partition { it.value.tapping }
+        // A round 2 with too few taps on top is no round 2: left out of the tapping side (its touches and row stay).
+        val (allTapping, stillRs) = done.partition { it.value.tapping }
+        val tappingRs = allTapping.filter { GhostRead.read(it.value).fewTaps == null }
         val still = stillRs.map { it.value }
         val valid2 = tappingRs.map { it.value }.filter { !GhostRead.read(it).tooOften }
         val minutes = (done.sumOf { it.value.lengthMs } / 60_000).toInt()
@@ -119,7 +121,7 @@ object GhostSteps {
         )
         val all = done.map { it.value }
         val seen = all.lastOrNull { it.n == all.maxOfOrNull { r -> r.n } && it.n > 0 }
-        val step = step(all, still, tappingRs.map { it.value }, valid2, minutes, charger, services, clean?.first, protector?.first)
+        val step = step(all, still, allTapping.map { it.value }, valid2, minutes, charger, services, clean?.first, protector?.first)
         return GhostSoFar(all.size, minutes, seen?.n ?: 0, seen?.kind, ruledOut, maybe, step, all.any { it.n >= 1 })
     }
 
@@ -154,7 +156,7 @@ object GhostSteps {
             !enough && !long -> s(7, GhostNext.TOO_FEW_SHORT)
             !enough -> s(8, GhostNext.TOO_FEW_LONG)
             appSign && valid2.none { it.servicesOff } -> s(9, GhostNext.ROUND_2_NO_SERVICES)
-            tapping.any { it.n >= ENOUGH } && !stillTouched && valid2.size == 1 -> s(10, GhostNext.ONLY_WHILE_TAPPING)
+            valid2.any { it.n >= ENOUGH } && !stillTouched && valid2.size == 1 -> s(10, GhostNext.ONLY_WHILE_TAPPING)
             charger is Change.Gone -> s(11, GhostNext.CHARGER_BACK_IN)
             services is Change.Gone -> s(12, GhostNext.SERVICES_BACK_ON)
             charger is Change.CameBack -> s(13, GhostNext.OTHER_CHARGER)
@@ -242,7 +244,8 @@ object GhostReport {
                 }
             }
             if (res.verdict != GhostVerdict.STOPPED) {
-                if (res.tooOften) add("tapped too often (taps covered ${res.coverPct}%)")
+                if (res.fewTaps != null) add("too few taps on top (${res.fewTaps})")
+                else if (res.tooOften) add("tapped too often (taps covered ${res.coverPct}%)")
                 else res.afterTaps?.takeIf { it > 0 }?.let { add("$it <0.5 s after a top tap (taps covered ${res.coverPct}%)") }
             }
         }.joinToString(", ")

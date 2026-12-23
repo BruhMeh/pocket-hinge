@@ -80,6 +80,32 @@ class GhostTest {
     }
 
     @Test
+    fun hingesOwnWindowsOverTheTestEndARound() {
+        val g = com.brumeh.pockethinge.touch.GhostGate
+        assertTrue(g.covered(touchpad = true, keyboard = false, panel = false, recording = false))
+        assertTrue(g.covered(touchpad = false, keyboard = true, panel = false, recording = true))
+        // The panel steps aside a moment after the start: only still there once recording runs.
+        assertFalse(g.covered(touchpad = false, keyboard = false, panel = true, recording = false))
+        assertTrue(g.covered(touchpad = false, keyboard = false, panel = true, recording = true))
+        assertFalse(g.covered(touchpad = false, keyboard = false, panel = false, recording = true))
+    }
+
+    @Test
+    fun roundTwoReadsTooFewTaps() {
+        fun taps(n: Int) = List(n) { it * 3_000L }
+        assertEquals(0, GhostRead.read(round(emptyList(), GhostKind.TOP_ONLY, taps(0))).fewTaps)
+        assertEquals(9, GhostRead.read(round(spread(6, from = 31_001), GhostKind.TOP_ONLY, taps(9))).fewTaps)
+        assertNull(GhostRead.read(round(spread(6, from = 31_001), GhostKind.TOP_ONLY, taps(10))).fewTaps)
+        // Round 1 has no taps to count.
+        assertNull(GhostRead.read(round(spread(6))).fewTaps)
+        // Few taps with the "after a top tap" pattern: not too few.
+        val after = List(4) { i -> touch(i * 3_000L + 200, 100f + i * 150f, 300f) }
+        val r = GhostRead.read(round(after, GhostKind.TOP_ONLY, taps(4)))
+        assertTrue(r.pattern is GhostPattern.AfterTopTap)
+        assertNull(r.fewTaps)
+    }
+
+    @Test
     fun onlyThePadsBackStopsARound() {
         // The edge swipe's Back comes from the virtual keyboard device (-1); the pad's B from the pad.
         assertFalse(com.brumeh.pockethinge.touch.GhostGate.backStops(-1))

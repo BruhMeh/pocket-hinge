@@ -709,7 +709,7 @@
     <string name="ghost_svc_on">Las apps con un servicio de accesibilidad encendido pueden hacer toques en la pantalla. Encendidos ahora:</string>
     <string name="ghost_svc_keep">déjalo encendido</string>
     <string name="ghost_svc_hinge">toca solo arriba, con el touchpad encendido</string>
-    <string name="ghost_svc_how">Apaga los demás en los ajustes de Accesibilidad de Android, graba esta ronda y luego vuelve a encenderlos. Deja encendidos los servicios de AYANEO: los botones y las pantallas los necesitan. Hinge nunca los apaga por ti.</string>
+    <string name="ghost_svc_how">Apaga los demás en Accesibilidad de Android, graba esta ronda y vuelve a encenderlos. Deja encendidos los de AYANEO: los botones y las pantallas los necesitan. Hinge nunca los apaga por ti.</string>
     <string name="ghost_svc_open">Abrir ajustes de Accesibilidad</string>
     <string name="ghost_len_round">60 s</string>
     <string name="ghost_len_long">10 min</string>
@@ -741,6 +741,7 @@
         <item quantity="one">%1$d fue tres contactos a la vez, como el gesto de AYANEO para cambiar las pantallas.</item>
         <item quantity="other">%1$d fueron tres contactos a la vez, como el gesto de AYANEO para cambiar las pantallas.</item>
     </plurals>
+    <string name="ghost_few_taps">Toques en la pantalla de arriba: %1$d, muy pocos para saberlo. Toca una vez cada vez que la caja se ilumine y graba la ronda 2 otra vez.</string>
     <string name="ghost_too_often">Tocaste la pantalla de arriba demasiadas veces para saberlo (los toques cubrieron el %1$d %% de la ronda). Toca solo cuando la caja se ilumine y graba la ronda 2 otra vez.</string>
     <string name="ghost_bad">Ronda %1$d: el servicio de otra app estaba encendido al inicio o al final (%2$s), así que esta ronda no descarta nada sobre los servicios. Sus toques siguen contando.</string>
     <string name="ghost_bad_plain">Ronda %1$d: el servicio de otra app estaba encendido al inicio o al final, así que esta ronda no descarta nada sobre los servicios. Sus toques siguen contando.</string>
@@ -764,6 +765,7 @@
     <string name="ghost_look_edges">Cerca de los bordes (%1$d)</string>
     <string name="ghost_look_none">Sin patrón</string>
     <string name="ghost_look_none_taps">Sin patrón (%1$d hasta 0,5 s)</string>
+    <string name="ghost_look_few_taps">Pocos toques arriba para saberlo</string>
     <string name="ghost_look_often">Demasiados toques para saberlo</string>
     <string name="ghost_look_bad">%1$s (un servicio estaba encendido)</string>
     <string name="ghost_cmp_charger_gone">Sin el cargador: 0, después de %1$d con él. Una ronda limpia puede ser suerte: vuelve a enchufar el cargador y graba otra vez para ver si vuelven.</string>
