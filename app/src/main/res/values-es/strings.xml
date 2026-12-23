@@ -152,7 +152,7 @@
     <string name="safe_confirm_detail">Cada uno vuelve al valor que tenía antes de que Hinge lo cambiara.</string>
     <string name="safe_put_back_do">Restaurar</string>
     <string name="safe_failed">Algunos ajustes no se pudieron restaurar. Revisa el Acceso al sistema y vuelve a intentarlo.</string>
-    <string name="safe_held_left">Todo lo demás ha vuelto. Inténtalo de nuevo cuando Pocket Nuts la suelte.</string>
+    <string name="safe_held_left">Todo lo demás ha vuelto. Inténtalo de nuevo cuando Pocket Nuts suelte la frecuencia de actualización.</string>
     <string name="safe_wake">Al despertar, aplicar las pantallas de nuevo</string>
     <string name="safe_wake_desc">Modo de pantallas, bloqueo táctil de abajo y brillo de abajo, cuando Hinge los ajustó.</string>
     <string name="safe_last_wake">Último despertar %1$s.</string>
@@ -182,7 +182,7 @@
     <string name="fix_refresh_title">Frecuencia de la pantalla de arriba</string>
     <string name="fix_refresh_fast">120 Hz o más</string>
     <string name="fix_refresh_slow">menos de 120 Hz</string>
-    <string name="fix_refresh_fast_desc">La pantalla de arriba va a 120 Hz o más. La de abajo sigue el ritmo de la de arriba, así que los toques en ella no esperan a una pantalla de arriba más lenta.</string>
+    <string name="fix_refresh_fast_desc">La pantalla de arriba va a 120 Hz o más. La de abajo sigue el ritmo de la de arriba, así que una pantalla de arriba más lenta podría retrasar lo que muestra.</string>
     <string name="fix_refresh_slow_desc">La pantalla de arriba va a menos de 120 Hz. La de abajo sigue el ritmo de la de arriba, así que los toques en ella pueden verse un poco más tarde. 120 Hz gasta un poco más de batería.</string>
     <string name="fix_refresh_set">Poner la pantalla de arriba a 120 Hz</string>
     <string name="fix_refresh_held">Pocket Nuts mantiene ahora la frecuencia de actualización de la pantalla de arriba. Hinge no la toca hasta que Pocket Nuts la suelte.</string>

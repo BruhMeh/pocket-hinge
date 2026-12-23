@@ -10,7 +10,7 @@ class TouchStatsTest {
     @Test fun checkNamesTheFirstCauseTheUserCanActOn() {
         val fast = List(20) { 2L }
         assertEquals(CheckVerdict.GOOD, TouchStats.check(fast, 0, 20, topFast = true).verdict)
-        // A missed tap outranks everything; a slow top outranks slow delivery.
+        // A missed tap outranks everything, then a slow delivery; the top's rate is only a note.
         assertEquals(CheckVerdict.MISSED, TouchStats.check(fast.drop(1), 1, 20, topFast = false).verdict)
         // Below 120 Hz a good delivery stays good, with the top's rate as a note; a slow delivery is measured, so it wins.
         val good60 = TouchStats.check(fast, 0, 20, topFast = false)

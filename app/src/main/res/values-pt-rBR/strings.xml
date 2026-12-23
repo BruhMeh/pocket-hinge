@@ -182,7 +182,7 @@
     <string name="fix_refresh_title">Taxa da tela de cima</string>
     <string name="fix_refresh_fast">120 Hz ou mais</string>
     <string name="fix_refresh_slow">abaixo de 120 Hz</string>
-    <string name="fix_refresh_fast_desc">A tela de cima roda a 120 Hz ou mais. A tela de baixo segue o ritmo da de cima, então os toques nela não esperam por uma tela de cima mais lenta.</string>
+    <string name="fix_refresh_fast_desc">A tela de cima roda a 120 Hz ou mais. A tela de baixo segue o ritmo da de cima, então uma tela de cima mais lenta poderia atrasar o que ela mostra.</string>
     <string name="fix_refresh_slow_desc">A tela de cima roda abaixo de 120 Hz. A tela de baixo segue o ritmo da de cima, então os toques nela podem aparecer um pouco depois. 120 Hz gasta um pouco mais de bateria.</string>
     <string name="fix_refresh_set">Pôr a tela de cima em 120 Hz</string>
     <string name="fix_refresh_held">O Pocket Nuts está segurando a taxa de atualização da tela de cima agora. O Hinge não mexe nela até o Pocket Nuts soltar.</string>
