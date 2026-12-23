@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.platform.LocalView
@@ -243,10 +244,20 @@ class MainActivity : ComponentActivity() {
                         // Not in touch mode: then only a text field can take focus, so a section's first focus
                         // landed in Input's "Try it here" and opened the keyboard. L1/R1 and A keep touch mode
                         // (Android leaves it only for navigation keys); the first D-pad press places focus below.
+                        val focusScope = androidx.compose.runtime.rememberCoroutineScope()
                         val focusPage = {
                             if (!view.isInTouchMode) {
+                                val before = focusedInPage[0]
                                 runCatching { (pageStart.value ?: page).requestFocus() }
-                                com.brumeh.pockethinge.ui.armClickGuard()
+                                val at = android.os.SystemClock.uptimeMillis()
+                                val previous = com.brumeh.pockethinge.ui.clickGuard.arm(at)
+                                // Placed again on the control that has it (a page start named late): the guard must not
+                                // start over. Focus events arrive after the next apply, so look two frames later.
+                                if (before != null) focusScope.launch {
+                                    withFrameNanos { }
+                                    withFrameNanos { }
+                                    if (focusedInPage[0] === before) com.brumeh.pockethinge.ui.clickGuard.takeBack(previous, at)
+                                }
                             }
                         }
                         // Focus is still where it was placed: no key pressed since. Only then may a start the page

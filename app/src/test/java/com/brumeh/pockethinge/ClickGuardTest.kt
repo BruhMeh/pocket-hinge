@@ -50,6 +50,22 @@ class ClickGuardTest {
     }
 
     @Test
+    fun anArmingTakenBackLeavesThePreviousWindow() {
+        val g = ClickGuard()
+        g.arm(1_000)
+        // Placed again on the same control at 1 300: taken back, the window still ends at 1 350.
+        val previous = g.arm(1_300)
+        g.takeBack(previous, 1_300)
+        assertTrue(g.drops(a, downTime = 1_000 + w - 1))
+        assertFalse(g.drops(a, downTime = 1_000 + w))
+        // Not when something armed since: that arming stays.
+        val p2 = g.arm(2_000)
+        g.arm(2_100)
+        g.takeBack(p2, 2_000)
+        assertTrue(g.drops(a, downTime = 2_100 + w - 1))
+    }
+
+    @Test
     fun otherKeysActAtOnce() {
         val g = ClickGuard()
         g.arm(1_000)

@@ -13,7 +13,13 @@ import android.view.KeyEvent
 class ClickGuard {
     private var armedAt = Long.MIN_VALUE / 2
 
-    fun arm(at: Long) { armedAt = at }
+    /** Arms at [at]; returns the arming it replaced, for [takeBack]. */
+    fun arm(at: Long): Long = armedAt.also { armedAt = at }
+
+    /** The arming made at [at] was not needed: [previous] again, unless something armed since. */
+    fun takeBack(previous: Long, at: Long) {
+        if (armedAt == at) armedAt = previous
+    }
 
     /** True: the event goes nowhere. [downTime] is when its press began ([KeyEvent.getDownTime]). */
     fun drops(keyCode: Int, downTime: Long): Boolean = keyCode in CLICK_KEYS && downTime - armedAt < WINDOW_MS
@@ -56,4 +62,4 @@ val refocusWatch = RefocusWatch()
 val clickGuard = ClickGuard()
 
 /** Arms [clickGuard] now. */
-fun armClickGuard() = clickGuard.arm(android.os.SystemClock.uptimeMillis())
+fun armClickGuard() { clickGuard.arm(android.os.SystemClock.uptimeMillis()) }
