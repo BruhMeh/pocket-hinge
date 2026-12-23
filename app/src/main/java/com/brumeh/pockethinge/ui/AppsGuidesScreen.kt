@@ -336,13 +336,13 @@ private fun HelperRow(vm: HomeViewModel, onChanged: () -> Unit, focus: FocusRequ
 /**
  * Google's prominent disclosure, in place: what the helper reads and what it doesn't, then Agree and
  * turn on (Android's own screen when Hinge can't do it) / Not now. [onDone] runs after either.
- * [takeFocus]: Agree takes focus, for the pad; not after a tap, where the page's first focus would
- * scroll it back to its top.
+ * [takeFocus]: Not now takes focus, for the pad, so a quick second A never agrees unread; not after a
+ * tap, where the page's first focus would scroll it back to its top.
  */
 @Composable
 internal fun HelperDisclosure(vm: HomeViewModel, takeFocus: Boolean = true, onDone: () -> Unit) {
     val context = LocalContext.current
-    val agree = remember { FocusRequester() }
+    val notNow = remember { FocusRequester() }
     // The whole block in view, title included: a zero-size marker below the buttons scrolled Home to its top.
     val block = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     androidx.compose.foundation.layout.Column(
@@ -359,13 +359,13 @@ internal fun HelperDisclosure(vm: HomeViewModel, takeFocus: Boolean = true, onDo
                         onDone()
                     }
                 },
-                modifier = Modifier.control().weight(1f).focusRequester(agree),
+                modifier = Modifier.control().weight(1f),
             ) { Text(stringResource(R.string.helper_agree)) }
-            OutlinedButton(onClick = onDone, modifier = Modifier.control().weight(1f)) { Text(stringResource(R.string.helper_not_now)) }
+            OutlinedButton(onClick = onDone, modifier = Modifier.control().weight(1f).focusRequester(notNow)) { Text(stringResource(R.string.helper_not_now)) }
         }
     }
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        if (takeFocus) runCatching { agree.requestFocus() }
+        if (takeFocus) { runCatching { notNow.requestFocus() }; armClickGuard() }
         androidx.compose.runtime.withFrameNanos { }
         block.bringIntoView()
     }

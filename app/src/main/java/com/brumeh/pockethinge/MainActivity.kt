@@ -243,7 +243,12 @@ class MainActivity : ComponentActivity() {
                         // Not in touch mode: then only a text field can take focus, so a section's first focus
                         // landed in Input's "Try it here" and opened the keyboard. L1/R1 and A keep touch mode
                         // (Android leaves it only for navigation keys); the first D-pad press places focus below.
-                        val focusPage = { if (!view.isInTouchMode) runCatching { (pageStart.value ?: page).requestFocus() } }
+                        val focusPage = {
+                            if (!view.isInTouchMode) {
+                                runCatching { (pageStart.value ?: page).requestFocus() }
+                                com.brumeh.pockethinge.ui.armClickGuard()
+                            }
+                        }
                         // Focus is still where it was placed: no key pressed since. Only then may a start the page
                         // names later (with its data) move it; a reload that names it again must not move a user's focus.
                         val placed = remember { booleanArrayOf(false) }
@@ -356,6 +361,9 @@ class MainActivity : ComponentActivity() {
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_START) return true
         // During a recorder round only the pad's B stops it: the bottom's edge swipe is one of the touches it records.
         if (event.keyCode == KeyEvent.KEYCODE_BACK && com.brumeh.pockethinge.ui.roundHold.value && !com.brumeh.pockethinge.touch.GhostGate.backStops(event.deviceId)) return true
+        // A on Stop while a recorder round or a timed touch test runs acts at once.
+        val timed = com.brumeh.pockethinge.ui.roundHold.value || (application as PocketHingeApp).touchTests.active.value
+        if (!timed && com.brumeh.pockethinge.ui.clickGuard.drops(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, event.eventTime)) return true
         val step = when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_L1 -> -1
             KeyEvent.KEYCODE_BUTTON_R1 -> 1

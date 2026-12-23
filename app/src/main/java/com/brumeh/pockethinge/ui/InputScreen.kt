@@ -84,7 +84,7 @@ private fun KeyboardCard(vm: HomeViewModel) {
             asking -> {
                 Text(stringResource(R.string.kbd_disclosure_title), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(R.string.kbd_disclosure), style = MaterialTheme.typography.bodyMedium)
-                val agree = remember { FocusRequester() }
+                val notNow = remember { FocusRequester() }
                 ButtonGroup {
                     Button(
                         onClick = {
@@ -93,11 +93,12 @@ private fun KeyboardCard(vm: HomeViewModel) {
                                 if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                             }
                         },
-                        modifier = Modifier.control().weight(1f).focusRequester(agree),
+                        modifier = Modifier.control().weight(1f),
                     ) { Text(stringResource(R.string.kbd_agree)) }
-                    OutlinedButton(onClick = { asking = false }, modifier = Modifier.control().weight(1f)) { Text(stringResource(R.string.helper_not_now)) }
+                    OutlinedButton(onClick = { asking = false }, modifier = Modifier.control().weight(1f).focusRequester(notNow)) { Text(stringResource(R.string.helper_not_now)) }
                 }
-                LaunchedEffect(Unit) { runCatching { agree.requestFocus() } }
+                // Not now, not Agree: a quick second A never makes this the keyboard unread.
+                LaunchedEffect(Unit) { runCatching { notNow.requestFocus() }; armClickGuard() }
             }
             else -> Button(onClick = { asking = true }, modifier = Modifier.control().focusRequester(turnOn)) { Text(stringResource(R.string.kbd_turn_on)) }
         }
