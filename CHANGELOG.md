@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.7 (beta)
 
 ### Fixes
 - **Hinge opens again after an update from its Update card, also without "Show over other apps".** Android blocks an app from opening itself in the background, so 0.9.5 and 0.9.6 reopened only with that permission. Now, with root or Shizuku, Hinge is opened through the shell; without either, a notification "Updated to X.Y.Z. Tap to open" appears.

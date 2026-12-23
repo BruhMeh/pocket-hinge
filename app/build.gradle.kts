@@ -22,8 +22,8 @@ android {
         // The Pocket DS ships Android 13.
         minSdk = 33
         targetSdk = 35
-        versionCode = 15
-        versionName = "0.9.6"
+        versionCode = 16
+        versionName = "0.9.7"
     }
 
     signingConfigs {
