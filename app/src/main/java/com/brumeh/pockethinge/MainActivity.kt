@@ -477,6 +477,8 @@ private fun SideRail(
                     .background(if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent)
                     // The ring alone marks focus: an accent fill under the accent ring hides it.
                     .clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) {
+                        // From this A on: a new page can take longer to compose than a quick second A takes to come.
+                        if (inputMode.inputMode == InputMode.Keyboard) com.brumeh.pockethinge.ui.armClickGuard()
                         // The open section does not change, so nothing would reset [chosen]: move now.
                         if (on) enterPage() else {
                             chosen = true
