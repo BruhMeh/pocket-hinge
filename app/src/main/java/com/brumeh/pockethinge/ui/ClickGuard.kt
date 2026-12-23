@@ -4,25 +4,19 @@ import android.view.KeyEvent
 
 /**
  * Focus placed for the user (a section opened, a notice or confirm opened in place) lands about a frame after the A
- * that asked for it, so the second A of a quick double press would click a control nobody has seen yet. For
- * [WINDOW_MS] after [arm], a new press of a click key does nothing, its down and its up; a press already down when
- * the guard was armed still gets its up. Other keys and touch act at once. Times are [KeyEvent] uptime ms.
+ * that asked for it, so the second A of a quick double press would click a control nobody has seen yet. A click key
+ * press that began less than [WINDOW_MS] after [arm], or before it, does nothing: its down, repeats and up are all
+ * judged by when the press began, because a click fires on the release alone, on whatever has the focus by then.
+ * The press that asked for the focus has ended before anything arms. Other keys and touch act at once. Times are
+ * [KeyEvent] uptime ms.
  */
 class ClickGuard {
     private var armedAt = Long.MIN_VALUE / 2
-    private val dropped = mutableSetOf<Int>()
 
     fun arm(at: Long) { armedAt = at }
 
-    /** True: the event goes nowhere. */
-    fun drops(keyCode: Int, down: Boolean, repeat: Int, at: Long): Boolean {
-        if (keyCode !in CLICK_KEYS) return false
-        if (!down) return dropped.remove(keyCode)
-        if (repeat > 0) return keyCode in dropped
-        if (at - armedAt < WINDOW_MS) { dropped += keyCode; return true }
-        dropped -= keyCode
-        return false
-    }
+    /** True: the event goes nowhere. [downTime] is when its press began ([KeyEvent.getDownTime]). */
+    fun drops(keyCode: Int, downTime: Long): Boolean = keyCode in CLICK_KEYS && downTime - armedAt < WINDOW_MS
 
     companion object {
         const val WINDOW_MS = 350L

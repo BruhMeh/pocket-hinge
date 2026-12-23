@@ -363,7 +363,7 @@ class MainActivity : ComponentActivity() {
         if (event.keyCode == KeyEvent.KEYCODE_BACK && com.brumeh.pockethinge.ui.roundHold.value && !com.brumeh.pockethinge.touch.GhostGate.backStops(event.deviceId)) return true
         // A on Stop while a recorder round or a timed touch test runs acts at once.
         val timed = com.brumeh.pockethinge.ui.roundHold.value || (application as PocketHingeApp).touchTests.active.value
-        if (!timed && com.brumeh.pockethinge.ui.clickGuard.drops(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount, event.eventTime)) return true
+        if (!timed && com.brumeh.pockethinge.ui.clickGuard.drops(event.keyCode, event.downTime)) return true
         val step = when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_L1 -> -1
             KeyEvent.KEYCODE_BUTTON_R1 -> 1

@@ -11,31 +11,42 @@ class ClickGuardTest {
     private val w = ClickGuard.WINDOW_MS
 
     @Test
-    fun aNewClickJustAfterFocusWasPlacedGoesNowhereDownAndUp() {
+    fun aClickBegunJustAfterFocusWasPlacedGoesNowhere() {
         val g = ClickGuard()
         g.arm(1_000)
-        assertTrue(g.drops(a, down = true, repeat = 0, at = 1_100))
-        assertTrue(g.drops(a, down = true, repeat = 1, at = 1_150))
-        // Its up too, even after the window.
-        assertTrue(g.drops(a, down = false, repeat = 0, at = 1_000 + w + 50))
-        // Every click key.
-        for (k in ClickGuard.CLICK_KEYS) {
-            g.arm(2_000)
-            assertTrue(g.drops(k, true, 0, 2_000 + w - 1))
-            assertTrue(g.drops(k, false, 0, 2_000 + w + 10))
-        }
+        // Down, repeats and up carry the press's own down time: all of it goes nowhere, the up also after the window.
+        assertTrue(g.drops(a, downTime = 1_100))
+        // Every click key, up to the last ms of the window.
+        for (k in ClickGuard.CLICK_KEYS) assertTrue(g.drops(k, downTime = 1_000 + w - 1))
     }
 
     @Test
-    fun aPressAlreadyDownGetsItsUpAndLaterPressesAct() {
+    fun aPressDownBeforeTheArmIsDroppedWholeAlsoWhenItArrivesAfter() {
         val g = ClickGuard()
-        // The A that opened the section: down before the guard, its up inside it.
-        assertFalse(g.drops(a, down = true, repeat = 0, at = 990))
+        // Down reached the old control before the arm, its up comes after focus was placed: the up would click the
+        // new control on its own, so it goes nowhere.
         g.arm(1_000)
-        assertFalse(g.drops(a, down = false, repeat = 0, at = 1_020))
-        // Once the window is over, a press acts.
-        assertFalse(g.drops(a, down = true, repeat = 0, at = 1_000 + w))
-        assertFalse(g.drops(a, down = false, repeat = 0, at = 1_000 + w + 80))
+        assertTrue(g.drops(a, downTime = 960))
+        // A down begun before the arm but delivered after it: the same.
+        assertTrue(g.drops(a, downTime = 999))
+    }
+
+    @Test
+    fun aPressBegunAfterTheWindowActs() {
+        val g = ClickGuard()
+        g.arm(1_000)
+        assertFalse(g.drops(a, downTime = 1_000 + w))
+        assertFalse(g.drops(a, downTime = 1_000 + w + 500))
+    }
+
+    @Test
+    fun thePressThatAskedForTheFocusIsJudgedBeforeTheArm() {
+        val g = ClickGuard()
+        // Its down and up go through while the guard is still unarmed; its click then arms.
+        assertFalse(g.drops(a, downTime = 990))
+        g.arm(1_010)
+        // A second press 100 ms after the first began.
+        assertTrue(g.drops(a, downTime = 1_090))
     }
 
     @Test
@@ -43,15 +54,14 @@ class ClickGuardTest {
         val g = ClickGuard()
         g.arm(1_000)
         for (k in listOf(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1)) {
-            assertFalse(g.drops(k, true, 0, 1_010))
-            assertFalse(g.drops(k, false, 0, 1_050))
+            assertFalse(g.drops(k, downTime = 1_010))
         }
     }
 
     @Test
     fun neverArmedNothingIsDropped() {
         val g = ClickGuard()
-        assertFalse(g.drops(a, true, 0, 0))
-        assertFalse(g.drops(a, false, 0, 50))
+        assertFalse(g.drops(a, downTime = 0))
+        assertFalse(g.drops(a, downTime = 50))
     }
 }

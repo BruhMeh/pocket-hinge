@@ -520,6 +520,8 @@ fun PanelSwitchCard(vm: HomeViewModel) {
                     vm.setPanel(it)
                     asking = com.brumeh.pockethinge.panel.PanelLogic.askHelper(it, vm.helperOn())
                     padFocus = switchFocused
+                    // The notice can open below: from this A on, not from when its Not now takes the focus.
+                    if (switchFocused) com.brumeh.pockethinge.ui.armClickGuard()
                     tick++
                 }
             }) {
