@@ -308,7 +308,7 @@ class GhostStepsTest {
                 "1 still, charging 31C: 9 touches, 7 same spot (left edge, low), 1 service on",
                 "2 top only, charging: 8 touches, no pattern, 2 <0.5 s after a top tap (taps covered 17%), 1 service on",
                 "3 no charger, battery 30C: 0 touches, 2 services on",
-                "Next step shown: again with the charger (11)",
+                "Next step shown: again with the charger",
             ),
             GhostReport.lines(listOf(one, two, three), TimeZone.getTimeZone("UTC")),
         )

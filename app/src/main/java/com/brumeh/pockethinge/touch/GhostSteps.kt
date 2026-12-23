@@ -253,6 +253,6 @@ object GhostReport {
         val step = GhostSteps.soFar(rounds).step
         return listOf("Ghost recorder: ${rounds.size} round${if (rounds.size == 1) "" else "s"}, $span") +
             rounds.takeLast(4).map(::round) +
-            "Next step shown: ${next(step.next)} (${step.row})"
+            "Next step shown: ${next(step.next)}"
     }
 }
