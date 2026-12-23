@@ -66,4 +66,4 @@ body:
     id: files
     attributes:
       label: Screenshots
-      description: Drag them here.
+      description: Drag them here. If Hinge crashed, also Downloads/PocketHinge-crash.txt (where in Hinge's code it failed, the last three crashes).

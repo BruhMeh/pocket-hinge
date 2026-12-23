@@ -128,6 +128,8 @@ class PocketHingeApp : Application() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             if (::safety.isInitialized) runCatching { safety.onCrash() }
+            // Downloads/PocketHinge-crash.txt, for a report; bounded in time, swallows its own failures.
+            com.brumeh.pockethinge.safety.CrashFile.write(this, e)
             previous?.uncaughtException(t, e)
         }
     }

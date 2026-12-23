@@ -97,6 +97,9 @@ Hinge remembers the value of every system setting it finds before changing it.
   changed and what it goes back to.
 - **If Hinge crashes,** it puts back everything except what you chose to keep (brightness, keyboard, fixes). It
   offers "Apply my settings again" the next time it starts.
+  It also writes the error to Downloads/PocketHinge-crash.txt: the time, the Hinge, Android and firmware versions,
+  and where in Hinge's code it failed (no messages, nothing else). It keeps the last three crashes; attach the file
+  to a bug report.
 - **If you uninstall Hinge** with root, a small watchdog restores everything within two minutes. Without root nothing
   can run after an uninstall: use Put everything back first.
 - **After waking** the device, Hinge can apply the screen mode, touch lock and bottom brightness again (on by
