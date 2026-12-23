@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- While Pocket Nuts holds the top refresh rate, Settings › Safety lists the rate Hinge set and says Pocket Nuts holds it, instead of "Hinge hasn't changed any setting". Put everything back then says everything else is back, instead of "Some settings could not be put back".
+- The top refresh rate on the Touch page follows a change made while the page is on screen.
+- Report on GitHub says that sending the issue needs a GitHub account.
+- The uninstall watchdog logs how many settings it really put back.
+
 ## 0.9.6 (beta)
 
 ### New

@@ -62,7 +62,7 @@
     <string name="about_source">Código-fonte e versões</string>
     <string name="about_family">Parte do Pocket Hardware</string>
     <string name="about_github">Relatar no GitHub</string>
-    <string name="about_github_public">Abre o formulário de issue no GitHub com o diagnóstico preenchido. Issues são públicas: leia antes de enviar.</string>
+    <string name="about_github_public">Abre o formulário de issue no GitHub com o diagnóstico preenchido; para enviar, é preciso uma conta no GitHub. Issues são públicas: leia antes de enviar.</string>
     <string name="about_github_clipboard">Longo demais para o link: o diagnóstico está na área de transferência. Cole no formulário.</string>
     <string name="about_diag">Copiar diagnóstico</string>
     <string name="about_diag_done">Diagnóstico copiado: cole no seu relato.</string>
@@ -140,6 +140,7 @@
     <string name="safe_noroot">Sem root, o Hinge volta estes ajustes na próxima vez que abrir. Antes de desinstalar, use Voltar tudo.</string>
     <string name="safe_changed">O que o Hinge mudou, e para onde volta</string>
     <string name="safe_row">%1$s: %2$s · era %3$s</string>
+    <string name="safe_row_held">%1$s: %2$s · era %3$s. O Pocket Nuts está segurando por enquanto.</string>
     <string name="safe_nochange">O Hinge não mudou nenhum ajuste.</string>
     <string name="safe_put_back">Voltar tudo</string>
     <plurals name="safe_confirm">
@@ -149,6 +150,7 @@
     <string name="safe_confirm_detail">Cada um volta ao valor que tinha antes do Hinge mudar.</string>
     <string name="safe_put_back_do">Voltar</string>
     <string name="safe_failed">Alguns ajustes não voltaram. Confira o Acesso ao sistema e tente de novo.</string>
+    <string name="safe_held_left">Todo o resto voltou. O Pocket Nuts está segurando a taxa de atualização da tela de cima por enquanto: tente de novo quando ele soltar.</string>
     <string name="safe_wake">Ao acordar, aplicar as telas de novo</string>
     <string name="safe_wake_desc">Modo das telas, bloqueio do toque de baixo e brilho de baixo, quando o Hinge os ajustou.</string>
     <string name="safe_last_wake">Último despertar %1$s.</string>

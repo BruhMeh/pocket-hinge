@@ -87,8 +87,10 @@ object WatchdogScript {
         appendLine("  if pm path $pkg >/dev/null 2>&1; then miss=0; continue; fi")
         appendLine("  miss=\$((miss + 1))")
         appendLine("  [ \$miss -lt 2 ] && continue")
-        restores.forEach { appendLine("  $it") }
-        appendLine("  log -t PocketHingeWatchdog \"$pkg removed: put back ${restores.size} setting(s)\"")
+        // Counted only when the command succeeded: a conditional restore that found another app's value skips.
+        appendLine("  n=0")
+        restores.forEach { appendLine("  { $it; } && n=\$((n + 1))") }
+        appendLine("  log -t PocketHingeWatchdog \"$pkg removed: put back \$n of ${restores.size} setting(s)\"")
         appendLine("  rm -f $FILE $PID")
         appendLine("  exit 0")
         appendLine("done")
