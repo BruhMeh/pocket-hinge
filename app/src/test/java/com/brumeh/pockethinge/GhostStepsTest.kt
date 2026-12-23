@@ -185,6 +185,63 @@ class GhostStepsTest {
         assertEquals(12, kept.size)
     }
 
+    private fun describe(rs: List<GhostRound>) = rs.joinToString(" | ") {
+        "${it.kind} n=${it.touches.size}${if (it.charging) " ch" else ""}${if (!it.servicesOff) " svc" else ""}${if (it.long) " 10min" else ""}" +
+            if (it.kind == TOP_ONLY) " cover=${com.brumeh.pockethinge.touch.GhostRead.read(it).coverPct}" else ""
+    }
+
+    /** Random walks: kinds, touch counts, power, services, round 2's taps, up to 12 rounds. */
+    private fun walks(): Sequence<List<GhostRound>> {
+        val rnd = kotlin.random.Random(89)
+        return generateSequence {
+            List(rnd.nextInt(1, 13)) {
+                val kind = GhostKind.entries.random(rnd)
+                val n = listOf(0, 0, 1, 2, 4, 7).random(rnd)
+                val svc = rnd.nextInt(3)
+                val base = r(
+                    kind, n, charging = rnd.nextBoolean(), services = if (svc == 1) 1 else 0, servicesEnd = if (svc == 2) 1 else 0,
+                    long = kind == STILL && rnd.nextInt(4) == 0,
+                    taps = if (kind == TOP_ONLY && rnd.nextInt(4) == 0) tooOften else if (kind == TOP_ONLY) cues else emptyList(),
+                )
+                if (kind == TOP_ONLY && n >= 4 && rnd.nextBoolean()) appSign(base.charging).copy(servicesStart = base.servicesStart, servicesEnd = base.servicesEnd) else base
+            }
+        }.take(20_000)
+    }
+
+    /** The shortest walk for each kind of finding, as text. */
+    private fun shortest(find: (List<GhostRound>, com.brumeh.pockethinge.touch.GhostSoFar) -> List<String>): String {
+        val found = sortedMapOf<String, List<GhostRound>>()
+        walks().forEach { rounds ->
+            find(rounds, GhostSteps.soFar(rounds)).forEach { found.merge(it, rounds) { a, b -> if (b.size < a.size) b else a } }
+        }
+        return found.entries.joinToString("\n") { (k, v) -> "$k: ${describe(v)}" }
+    }
+
+    @Test
+    fun aStepNeverAsksForARoundAlreadyAnswered() {
+        val found = shortest { rounds, s ->
+            fun has(k: GhostKind) = rounds.any { it.kind == k }
+            val again = when (s.step.row) {
+                1, 2 -> has(STILL)
+                3 -> has(TOP_ONLY)
+                18 -> rounds.any { it.unplugged }
+                19 -> rounds.any { it.servicesOff }
+                21 -> has(CLEAN_DRY)
+                22 -> has(NO_PROTECTOR)
+                else -> false
+            }
+            if (again) listOf("row ${s.step.row} asks again") else emptyList()
+        }
+        assertEquals("", found)
+    }
+
+    @org.junit.Ignore("Open: a factor ruled out by an earlier round can also be gone in a later one; which wins is not decided")
+    @Test
+    fun nothingIsBothRuledOutAndAMaybe() {
+        val found = shortest { _, s -> s.maybe.map { it.factor }.filter { it in s.ruledOut }.map { "$it ruled out and maybe" } }
+        assertEquals("", found)
+    }
+
     @Test
     fun theReportLines() {
         val at = java.time.Instant.parse("2026-12-22T20:14:00Z").toEpochMilli()
