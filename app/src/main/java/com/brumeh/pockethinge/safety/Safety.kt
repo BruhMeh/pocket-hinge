@@ -26,6 +26,7 @@ interface Guarded {
     /** A fix the user chose to keep: a crash does not put it back (Put everything back and the watchdog do). */
     val lasting: Boolean get() = false
 
+    /** Throws [Unreadable] when the setting can't be read. */
     suspend fun current(): String
 
     /** Without the shell and blocking: for the crash handler. False when it cannot. */
@@ -110,8 +111,14 @@ class Safety(private val context: Context, private val shell: ShellManager) {
 
     private fun byId(id: String) = guarded.firstOrNull { it.id == id }
 
-    /** Before [g] is written: keeps the value it has now, unless one is kept already. */
-    suspend fun beforeWrite(g: Guarded) = ledger.beforeWrite(g.id, g.current())
+    /**
+     * Before [g] is written: keeps the value it has now, unless one is kept already. False when its setting could not be
+     * read: with nothing to go back to, [g] must not be written.
+     */
+    suspend fun beforeWrite(g: Guarded): Boolean {
+        val now = if (ledger.before(g.id) == null) g.currentOrNull() else null
+        return ledger.keepBefore(g.id) { now }
+    }
 
     /** After [g] took [value]: remembered for "Apply my settings again", and the watchdog learns it. */
     suspend fun wrote(g: Guarded, value: String) {
@@ -211,7 +218,8 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         val again = ledger.ids().mapNotNull { id ->
             val g = byId(id)?.takeIf { it.reapplyOnWake } ?: return@mapNotNull null
             val v = ledger.set(id) ?: return@mapNotNull null
-            if (g.current() != v && g.write(v)) context.getString(g.label) else null
+            val now = g.currentOrNull() ?: return@mapNotNull null
+            if (now != v && g.write(v)) context.getString(g.label) else null
         }
         if (again.isEmpty()) return
         val line = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()) + ": " + again.joinToString(", ")
@@ -231,11 +239,12 @@ class Safety(private val context: Context, private val shell: ShellManager) {
             val before = ledger.before(id) ?: return@mapNotNull null
             // Held by another app: the setting reads its value, but Hinge's change is still the one kept.
             if (g.held()) {
-                val set = ledger.set(id) ?: g.current()
+                val set = ledger.set(id) ?: g.currentOrNull() ?: return@mapNotNull null
                 return@mapNotNull if (set == before) null
                 else SafetyRow(g.label, g.describeText(context, set), g.describeText(context, before), held = true)
             }
-            val now = g.current()
+            // Unreadable now: no row, and the entry stays (it can't be told whether it is gone).
+            val now = g.currentOrNull() ?: return@mapNotNull null
             if (g.gone(before, ledger.set(id), now)) {
                 ledger.forget(id)
                 dropped = true
@@ -262,7 +271,8 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         val before = ledger.before(id) ?: return PutBack.DONE
         // Held by another app: the entry stays, to be put back once it lets go.
         if (g.held()) return PutBack.HELD
-        if (g.current() != before && !g.write(before)) return PutBack.FAILED
+        // Unreadable now: write the kept value anyway, it was read before Hinge's change.
+        if (g.currentOrNull() != before && !g.write(before)) return PutBack.FAILED
         ledger.forget(id)
         return PutBack.DONE
     }

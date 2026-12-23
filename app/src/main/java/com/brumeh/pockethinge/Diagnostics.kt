@@ -1,5 +1,6 @@
 package com.brumeh.pockethinge
 
+import com.brumeh.pockethinge.safety.currentOrNull
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
@@ -35,7 +36,8 @@ object Diagnostics {
             appendLine("Shell used: ${runCatching { shell.shellFor(shell.readPrivilege)?.kind }.getOrNull()}")
             // Which root ran, as what: two root tools (AYANEO's xsu, Magisk's su) can run commands differently.
             appendLine(run("id; id -Z 2>/dev/null; echo mnt=\$(readlink /proc/self/ns/mnt); for b in xsu su; do echo \"\$b: \$(command -v \$b)\"; done; su -v 2>/dev/null; su -V 2>/dev/null"))
-            appendLine("dual_display_mode: ${Settings.Global.getString(app.contentResolver, ScreenModes.KEY)} (prop ${run("getprop persist.tc.dual_display_mode")})")
+            val mode = com.brumeh.pockethinge.safety.SettingRead.get(app, shell, "global", ScreenModes.KEY)
+            appendLine("dual_display_mode: ${mode?.let { it.value } ?: "(could not read)"} (prop ${run("getprop persist.tc.dual_display_mode")})")
             val panels = run(ScreenModes.PANELS)
             appendLine("Panels (top, bottom): ${ScreenModes.panelIds(panels) ?: "not found"}")
             appendLine("SurfaceFlinger:")
@@ -43,7 +45,9 @@ object Diagnostics {
             appendLine(run("dumpsys SurfaceFlinger --display-id"))
             appendLine("Logical displays (logical id, physical):")
             appendLine(run("dumpsys display | grep 'mBaseDisplayInfo=' | grep -oE 'displayId [0-9]+|uniqueId \"[^\"]*\"' | paste -d ' ' - -"))
-            appendLine("Screen off: state ${app.screenOff.state.value.mode}, now ${app.screenOff.current()}")
+            appendLine("Screen off: state ${app.screenOff.state.value.mode}, now ${app.screenOff.currentOrNull() ?: "(could not read)"}")
+            // Hidden settings the framework refused Hinge's own read of (read through the shell when there is one).
+            appendLine("Settings Hinge could not read itself: ${com.brumeh.pockethinge.safety.SettingRead.unreadable.sorted().joinToString().ifEmpty { "none" }}")
             appendLine("Last screen commands (newest first):")
             append(app.screenOff.lastRun ?: "(none)")
         }

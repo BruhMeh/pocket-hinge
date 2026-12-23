@@ -18,6 +18,7 @@ import com.brumeh.pockethinge.PocketHingeApp
 import com.brumeh.pockethinge.R
 import com.brumeh.pockethinge.safety.Guarded
 import com.brumeh.pockethinge.safety.Safety
+import com.brumeh.pockethinge.safety.currentOrNull
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
 import kotlinx.coroutines.CoroutineScope
@@ -205,7 +206,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
     val state: StateFlow<ScreenOffState> = _state.asStateFlow()
 
     override suspend fun current(): String = withContext(Dispatchers.IO) {
-        val mode = Settings.Global.getString(context.contentResolver, ScreenModes.KEY).orEmpty()
+        val mode = (com.brumeh.pockethinge.safety.SettingRead.get(context, shell, "global", ScreenModes.KEY) ?: throw com.brumeh.pockethinge.safety.Unreadable("global ${ScreenModes.KEY}")).value.orEmpty()
         val p = powered
         val off = p != null && shell.status.value.hasRoot && ScreenModes.stillOff(mode) {
             // During the hold after a wake the framework has the panel on for a moment: still Hinge's off.
@@ -306,7 +307,8 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
      * already did), so it goes, and with it the Safety row and the uninstall watchdog.
      */
     suspend fun refresh(start: Boolean = false) {
-        val m = ScreenModes.modeOf(current())
+        // Unreadable: nothing is known, so nothing is changed or put back.
+        val m = ScreenModes.modeOf(currentOrNull() ?: return)
         // Its touch may still be off: the power-on (harmless on a lit panel) also forgets it.
         if (start && m == ScreenOffMode.NONE && powered != null) write(ScreenOffMode.NONE.value)
         if (start && m == ScreenOffMode.NONE && ScreenModes.endedAtStart(safety.ledger.before(ID))) safety.putBack(this)
@@ -315,7 +317,7 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
 
     suspend fun turnOff(mode: ScreenOffMode): Boolean {
         if (mode == ScreenOffMode.NONE || !shell.status.value.hasShell) return false
-        safety.beforeWrite(this)
+        if (!safety.beforeWrite(this)) return false
         // With root the panel's power first; if that does not take (ids not found, the command failed), AYANEO's
         // mode switch as without root. The ledger keeps the value of the route that took.
         var value = mode.value
@@ -323,10 +325,10 @@ class ScreenOff(private val context: Context, private val shell: ShellManager, p
         if (read != null) {
             ids = read
             val power = ScreenModes.powerValue(mode)
-            if (write(power) && current() == power) value = power
+            if (write(power) && currentOrNull() == power) value = power
             else if (powered != null) write(ScreenOffMode.NONE.value)
         }
-        if (value == mode.value && !(write(value) && current() == value)) return false
+        if (value == mode.value && !(write(value) && currentOrNull() == value)) return false
         safety.wrote(this, value)
         safety.setTemporary(ID, shellCommand(ScreenOffMode.NONE.value))
         _state.value = ScreenOffState(mode, ScreenModes.SECONDS)

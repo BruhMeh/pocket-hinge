@@ -10,6 +10,7 @@ import androidx.core.content.edit
 import com.brumeh.pockethinge.R
 import com.brumeh.pockethinge.safety.Guarded
 import com.brumeh.pockethinge.safety.Safety
+import com.brumeh.pockethinge.safety.currentOrNull
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
 import kotlinx.coroutines.Dispatchers
@@ -104,7 +105,7 @@ class BottomBrightness(private val context: Context, private val shell: ShellMan
         val node = if (shell.status.value.hasRoot) {
             runCatching { shell.exec(Privilege.ROOT, "cat $NODE") }.getOrNull()?.takeIf { it.ok }?.output?.trim()?.takeIf { it.toIntOrNull() != null }
         } else null
-        node ?: Settings.Global.getString(context.contentResolver, KEY).orEmpty()
+        node ?: (com.brumeh.pockethinge.safety.SettingRead.get(context, shell, "global", KEY) ?: throw com.brumeh.pockethinge.safety.Unreadable("global $KEY")).value.orEmpty()
     }
 
     override fun writeDirect(value: String) = false
@@ -123,8 +124,8 @@ class BottomBrightness(private val context: Context, private val shell: ShellMan
         value.toIntOrNull()?.let { context.getString(R.string.scr_pct, Bright.toPct(it)) } ?: context.getString(R.string.scr_unset)
 
     suspend fun set(value: String): Boolean {
-        safety.beforeWrite(this)
-        val ok = write(value) && current() == value
+        if (!safety.beforeWrite(this)) return false
+        val ok = write(value) && currentOrNull() == value
         if (ok) safety.wrote(this, value)
         return ok
     }

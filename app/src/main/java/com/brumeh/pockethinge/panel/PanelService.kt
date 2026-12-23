@@ -1,5 +1,6 @@
 package com.brumeh.pockethinge.panel
 
+import com.brumeh.pockethinge.safety.currentOrNull
 import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationChannel
@@ -907,7 +908,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val level = if (top) {
             runCatching { app.shell.exec(com.brumeh.pockethinge.shell.Privilege.ROOT, "cat ${Bright.TOP_NODE}").output.trim().toIntOrNull() }.getOrNull()
         } else {
-            Settings.Global.getString(contentResolver, com.brumeh.pockethinge.screens.BottomBrightness.KEY)?.toIntOrNull()
+            com.brumeh.pockethinge.safety.SettingRead.get(this, app.shell, "global", com.brumeh.pockethinge.screens.BottomBrightness.KEY)?.value?.toIntOrNull()
         } ?: return
         val low = PanelLogic.dimLevel(level) ?: return
         app.safety.setTemporary(DIM_ID, PanelLogic.backlight(level, top))
@@ -936,7 +937,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     private suspend fun readBrightness() {
         val top = Bright.topPct(app.topBright.current())
-        val bottom = app.bottomBright.current().toIntOrNull()?.let { Bright.toPct(it) }
+        val bottom = app.bottomBright.currentOrNull()?.toIntOrNull()?.let { Bright.toPct(it) }
         _state.update { it.copy(topPct = top, bottomPct = bottom) }
     }
 

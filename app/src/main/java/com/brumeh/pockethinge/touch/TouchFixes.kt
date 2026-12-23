@@ -8,6 +8,7 @@ import androidx.annotation.StringRes
 import com.brumeh.pockethinge.R
 import com.brumeh.pockethinge.safety.Guarded
 import com.brumeh.pockethinge.safety.Safety
+import com.brumeh.pockethinge.safety.currentOrNull
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
 import kotlinx.coroutines.Dispatchers
@@ -94,11 +95,7 @@ class SettingsFix(
     override suspend fun current(): String = withContext(Dispatchers.IO) {
         setting.join(
             setting.keys.map { k ->
-                when (setting.table) {
-                    "system" -> Settings.System.getString(cr, k)
-                    "secure" -> Settings.Secure.getString(cr, k)
-                    else -> Settings.Global.getString(cr, k)
-                }
+                (com.brumeh.pockethinge.safety.SettingRead.get(context, shell, setting.table, k) ?: throw com.brumeh.pockethinge.safety.Unreadable("${setting.table} $k")).value
             },
         )
     }
@@ -135,8 +132,8 @@ class SettingsFix(
     suspend fun set(value: String): Boolean {
         if (held()) return false
         val had = safety.changed(this)
-        safety.beforeWrite(this)
-        val ok = write(value) && current() == value
+        if (!safety.beforeWrite(this)) return false
+        val ok = write(value) && currentOrNull() == value
         if (ok) safety.wrote(this, value)
         // A hold that began in between may have been read as the value to go back to: never kept as Hinge's.
         if (PinRules.forgetBefore(had, held())) safety.forget(this)

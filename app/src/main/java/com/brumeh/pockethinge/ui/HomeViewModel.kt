@@ -1,5 +1,6 @@
 package com.brumeh.pockethinge.ui
 
+import com.brumeh.pockethinge.safety.currentOrNull
 import android.app.Application
 import android.os.Build
 import com.brumeh.pockethinge.R
@@ -230,13 +231,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun readFixes() {
         _state.update {
             it.copy(
-                topRefresh = deps.topRefresh.current(),
+                topRefresh = deps.topRefresh.currentOrNull(),
                 refreshHeld = deps.topRefresh.held(),
-                edgeBack = deps.edgeBack.current(),
+                edgeBack = deps.edgeBack.currentOrNull(),
                 refreshChanged = deps.safety.changed(deps.topRefresh),
                 edgeChanged = deps.safety.changed(deps.edgeBack),
                 topBright = deps.topBright.current(),
-                bottomBright = deps.bottomBright.current(),
+                bottomBright = deps.bottomBright.currentOrNull(),
             )
         }
     }

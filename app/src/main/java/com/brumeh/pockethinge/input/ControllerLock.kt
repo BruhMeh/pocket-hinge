@@ -62,7 +62,7 @@ class ControllerLock(private val context: Context, private val shell: ShellManag
 
     /** Writes [target]; false when it could not be written. */
     suspend fun set(target: PadScreen): Boolean = withContext(Dispatchers.IO) {
-        safety.beforeWrite(this@ControllerLock)
+        if (!safety.beforeWrite(this@ControllerLock)) return@withContext false
         val ok = write(target.value)
         (ok && _state.value == target).also { if (it) safety.wrote(this@ControllerLock, target.value) }
     }
@@ -73,7 +73,7 @@ class ControllerLock(private val context: Context, private val shell: ShellManag
     // The firmware keeps the lock across sleep and reboot; another writer (AYANEO's panel) wins.
     override val reapplyOnWake = false
 
-    override suspend fun current() = read().value
+    override suspend fun current() = read()?.value ?: throw com.brumeh.pockethinge.safety.Unreadable("global $KEY")
 
     override fun writeDirect(value: String): Boolean =
         granted && runCatching { Settings.Global.putString(cr, KEY, value) }.getOrDefault(false)
@@ -98,8 +98,9 @@ class ControllerLock(private val context: Context, private val shell: ShellManag
             runCatching { shell.exec(Privilege.SHELL, "settings put global $KEY $value").ok }.getOrDefault(false)
     }
 
-    private suspend fun read(): PadScreen {
-        val setting = Settings.Global.getString(cr, KEY)
+    /** Null when the setting could not be read. */
+    private suspend fun read(): PadScreen? {
+        val setting = (com.brumeh.pockethinge.safety.SettingRead.get(context, shell, "global", KEY) ?: return null).value
         return parse(setting, if (setting.isNullOrBlank()) prop() else null)
     }
 

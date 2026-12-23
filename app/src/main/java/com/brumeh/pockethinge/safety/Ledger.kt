@@ -26,6 +26,16 @@ class Ledger(private val store: Store) {
         if (before(id) == null) store.put(BEFORE + id, current)
     }
 
+    /**
+     * Keeps [current] as [id]'s value to go back to, unless one is kept already. False when there is none and [current]
+     * is unknown (the setting could not be read): then nothing is kept, and the caller must not write.
+     */
+    fun keepBefore(id: String, current: () -> String?): Boolean {
+        if (before(id) != null) return true
+        store.put(BEFORE + id, current() ?: return false)
+        return true
+    }
+
     fun wrote(id: String, value: String) = store.put(SET + id, value)
 
     /** [id] is back at its before value: nothing to remember for it any more. */

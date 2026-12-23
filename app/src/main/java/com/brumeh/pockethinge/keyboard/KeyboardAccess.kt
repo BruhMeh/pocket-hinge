@@ -9,6 +9,7 @@ import androidx.core.content.edit
 import com.brumeh.pockethinge.R
 import com.brumeh.pockethinge.safety.Guarded
 import com.brumeh.pockethinge.safety.Safety
+import com.brumeh.pockethinge.safety.currentOrNull
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
 import com.brumeh.pockethinge.shell.sq
@@ -36,7 +37,7 @@ class KeyboardAccess(private val context: Context, private val shell: ShellManag
     val on: Boolean get() = Settings.Secure.getString(cr, ImeSettings.DEFAULT) == ime
 
     override suspend fun current(): String = withContext(Dispatchers.IO) {
-        ImeSettings.value(*ImeSettings.KEYS.map { Settings.Secure.getString(cr, it) }.toTypedArray())
+        ImeSettings.value(*ImeSettings.KEYS.map { (com.brumeh.pockethinge.safety.SettingRead.get(context, shell, "secure", it) ?: throw com.brumeh.pockethinge.safety.Unreadable("secure $it")).value }.toTypedArray())
     }
 
     /** With the app's own grant: the four keys as they were (blocking: the crash handler calls it). */
@@ -53,8 +54,8 @@ class KeyboardAccess(private val context: Context, private val shell: ShellManag
     }
 
     override suspend fun write(value: String): Boolean = withContext(Dispatchers.IO) {
-        if (writeDirect(value) && current() == value) return@withContext true
-        shell.status.value.hasShell && runCatching { shell.exec(Privilege.SHELL, shellCommand(value)).ok }.getOrDefault(false) && current() == value
+        if (writeDirect(value) && currentOrNull() == value) return@withContext true
+        shell.status.value.hasShell && runCatching { shell.exec(Privilege.SHELL, shellCommand(value)).ok }.getOrDefault(false) && currentOrNull() == value
     }
 
     override fun shellCommand(value: String) = ImeSettings.command(value, ::sq)
@@ -67,8 +68,8 @@ class KeyboardAccess(private val context: Context, private val shell: ShellManag
      * are the way.
      */
     suspend fun turnOn(): Boolean = withContext(Dispatchers.IO) {
-        safety.beforeWrite(this@KeyboardAccess)
-        val p = ImeSettings.parts(current())
+        if (!safety.beforeWrite(this@KeyboardAccess)) return@withContext false
+        val p = ImeSettings.parts(currentOrNull() ?: return@withContext false)
         val enabled = ImeSettings.append(p[0], ime)
         val direct = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED &&
             runCatching { Settings.Secure.putString(cr, ImeSettings.ENABLED, enabled) && Settings.Secure.putString(cr, ImeSettings.DEFAULT, ime) }.getOrDefault(false)
@@ -76,7 +77,7 @@ class KeyboardAccess(private val context: Context, private val shell: ShellManag
             runCatching { shell.exec(Privilege.SHELL, "settings put secure ${ImeSettings.ENABLED} ${sq(enabled)}; settings put secure ${ImeSettings.DEFAULT} ${sq(ime)}") }
         }
         kotlinx.coroutines.delay(1_000)
-        val now = current()
+        val now = currentOrNull() ?: return@withContext false
         val ok = ImeSettings.parts(now).let { it[0] == enabled && it[1] == ime }
         if (ok) safety.wrote(this@KeyboardAccess, now)
         ok
