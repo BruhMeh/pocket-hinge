@@ -16,6 +16,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.compositionLocalOf
 import com.brumeh.pockethinge.R
@@ -181,6 +182,26 @@ fun Modifier.focusBand(reach: androidx.compose.ui.unit.Dp = FOCUS_BAND): Modifie
                 requester.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, self.size.width.toFloat(), bottom))
             }
         }
+}
+
+/**
+ * Brings [requesters] into view in order, then once more after the page has settled. A bring-into-view call throws when a
+ * newer one that doesn't nest with it comes in (a card's focus band, a frame after a focus move, does): the calls after it
+ * were never made, and a focused control stayed under the page's foot. In view already, the second pass moves nothing.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+suspend fun bringIntoViewSettled(vararg requesters: androidx.compose.foundation.relocation.BringIntoViewRequester?) {
+    repeat(2) { pass ->
+        if (pass == 1) kotlinx.coroutines.delay(200)
+        requesters.forEach { r ->
+            try {
+                r?.bringIntoView()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // Only the call was cut short; the effect itself leaving still ends here.
+                kotlin.coroutines.coroutineContext.ensureActive()
+            }
+        }
+    }
 }
 
 /** A control whose bottom is [contentBottom] down the page shows with [margin] below it at scroll 0. */

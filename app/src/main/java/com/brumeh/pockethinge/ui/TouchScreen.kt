@@ -124,11 +124,12 @@ private fun FixesCard(vm: HomeViewModel) {
 private fun LockCard(vm: HomeViewModel, confirm: Confirm) {
     val s by vm.state.collectAsStateWithLifecycle()
     val locked by vm.touchLocked.collectAsStateWithLifecycle()
-    // Locked from this card's confirm: once the lock has taken, focus goes to Unlock in its place.
-    val lockedHere = remember { booleanArrayOf(false) }
+    // Locked from this card's confirm or unlocked with its Unlock: once that has taken, focus goes to the button now in
+    // the same place (Unlock, or Lock bottom touch), not to whatever Compose picks after the old one left.
+    val changedHere = remember { booleanArrayOf(false) }
     LaunchedEffect(locked) {
-        if (locked != LockRoute.NONE && lockedHere[0]) {
-            lockedHere[0] = false
+        if (changedHere[0]) {
+            changedHere[0] = false
             withFrameNanos { }
             runCatching { confirm.origin.requestFocus() }
         }
@@ -136,7 +137,7 @@ private fun LockCard(vm: HomeViewModel, confirm: Confirm) {
     SectionCard(stringResource(R.string.lock_title)) {
         if (locked != LockRoute.NONE) {
             Text(stringResource(R.string.lock_on), style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = vm::unlockTouch, modifier = Modifier.control().focusRequester(confirm.origin)) { Text(stringResource(R.string.lock_unlock)) }
+            Button(onClick = { changedHere[0] = true; vm.unlockTouch() }, modifier = Modifier.control().focusRequester(confirm.origin)) { Text(stringResource(R.string.lock_unlock)) }
             return@SectionCard
         }
         val route = if (s.backends.checked) vm.lockRoute() else LockRoute.NONE
@@ -151,7 +152,7 @@ private fun LockCard(vm: HomeViewModel, confirm: Confirm) {
                 ask = stringResource(R.string.lock_ask),
                 detail = stringResource(R.string.lock_detail),
                 action = stringResource(R.string.lock_confirm),
-                onConfirm = { lockedHere[0] = true; vm.lockTouch() },
+                onConfirm = { changedHere[0] = true; vm.lockTouch() },
             )
         } else {
             ConfirmTrigger(confirm, stringResource(R.string.lock_do), enabled = route != LockRoute.NONE)
@@ -205,8 +206,7 @@ internal fun rememberTestSlot(
             ranHere[0] = false
             if (runCatching { slot.requestFocus() }.isFailure) fallback?.let { runCatching { it.requestFocus() } }
             withFrameNanos { }
-            card.bringIntoView()
-            control?.bringIntoView()
+            bringIntoViewSettled(card, control)
         }
     }
     return slot

@@ -362,9 +362,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Why a round of [kind] can't run now, from the lock, Hinge's screen off and the bottom display's state. */
-    fun ghostBlock(kind: com.brumeh.pockethinge.touch.GhostKind?, charging: Boolean) = com.brumeh.pockethinge.touch.GhostGate.blocked(
+    fun ghostBlock(kind: com.brumeh.pockethinge.touch.GhostKind?, charging: Boolean, bottomOn: Boolean = bottomOn()) = com.brumeh.pockethinge.touch.GhostGate.blocked(
         kind, deps.touchLock.locked.value != com.brumeh.pockethinge.touch.LockRoute.NONE,
-        deps.screenOff.state.value.mode == ScreenOffMode.BOTTOM, bottomOn(), charging,
+        deps.screenOff.state.value.mode == ScreenOffMode.BOTTOM, bottomOn, charging,
     )
 
     /** The bottom screen is on (AYANEO's own modes can turn it off too). */

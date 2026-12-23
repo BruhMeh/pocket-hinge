@@ -715,6 +715,7 @@
     <string name="ghost_len_long">10 min</string>
     <string name="ghost_res_none">Ningún toque visto en %1$s.</string>
     <string name="ghost_res_none_detail">Eso no descarta toques que llegan rara vez. Graba otra vez cuando suelen pasar, por ejemplo mientras carga, o graba 10 minutos.</string>
+    <string name="ghost_res_none_detail_long">Eso no descarta toques que llegan rara vez. Graba otra vez cuando suelen pasar, por ejemplo mientras carga.</string>
     <plurals name="ghost_res_few">
         <item quantity="one">%1$d toque en %2$s.</item>
         <item quantity="other">%1$d toques en %2$s.</item>

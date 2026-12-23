@@ -354,6 +354,8 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // Left unhandled, Start falls back to DPAD_CENTER (Generic.kcm) and clicks the focused control: it does nothing here.
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_START) return true
+        // During a recorder round only the pad's B stops it: the bottom's edge swipe is one of the touches it records.
+        if (event.keyCode == KeyEvent.KEYCODE_BACK && com.brumeh.pockethinge.ui.roundHold.value && !com.brumeh.pockethinge.touch.GhostGate.backStops(event.deviceId)) return true
         val step = when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_L1 -> -1
             KeyEvent.KEYCODE_BUTTON_R1 -> 1

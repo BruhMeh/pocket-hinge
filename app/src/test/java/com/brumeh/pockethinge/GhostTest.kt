@@ -51,6 +51,42 @@ class GhostTest {
     }
 
     @Test
+    fun threeFingersDownInOneFrameAreThreeContacts() {
+        val r = ContactRecorder(0)
+        r.down(0, 100, 100f, 300f)
+        r.down(1, 100, 260f, 300f)
+        r.down(2, 100, 420f, 300f)
+        r.up(0, 220)
+        r.up(1, 220)
+        r.up(2, 220)
+        val cs = r.finish(1_000)
+        assertEquals(listOf(100f, 260f, 420f), cs.map { it.x })
+        assertEquals(listOf(3, 3, 3), cs.map { it.fingers })
+        assertEquals(1, cs.map { it.group }.toSet().size)
+        // Read as one swap gesture, still counted as three touches.
+        val read = GhostRead.read(round(cs + at(4)))
+        assertEquals(7, read.touches)
+        assertEquals(1, read.swaps)
+    }
+
+    @Test
+    fun anEdgeSwipeAndroidCancelsIsABackSwipe() {
+        // Cancelled before any move arrived: still the Back gesture at a side edge.
+        assertTrue(GhostRead.backSwipe(Contact(0, 10f, 400f, 30, 1, false, cancelled = true), w))
+        assertTrue(GhostRead.backSwipe(Contact(0, w - 10f, 400f, 30, 1, false, cancelled = true), w))
+        // Cancelled in the middle, or a still tap at the edge: not.
+        assertFalse(GhostRead.backSwipe(Contact(0, 300f, 400f, 30, 1, false, cancelled = true), w))
+        assertFalse(GhostRead.backSwipe(Contact(0, 10f, 400f, 30, 1, false), w))
+    }
+
+    @Test
+    fun onlyThePadsBackStopsARound() {
+        // The edge swipe's Back comes from the virtual keyboard device (-1); the pad's B from the pad.
+        assertFalse(com.brumeh.pockethinge.touch.GhostGate.backStops(-1))
+        assertTrue(com.brumeh.pockethinge.touch.GhostGate.backStops(7))
+    }
+
+    @Test
     fun aContactHeldFromBeforeTheStartIsIgnoredUntilItLifts() {
         val r = ContactRecorder(1_000)
         r.down(0, 900, 10f, 10f)

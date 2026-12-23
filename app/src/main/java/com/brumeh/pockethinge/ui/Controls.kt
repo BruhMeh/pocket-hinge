@@ -295,6 +295,6 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
     LaunchedEffect(Unit) {
         runCatching { cancel.requestFocus() }
         withFrameNanos { }
-        block.bringIntoView()
+        bringIntoViewSettled(block)
     }
 }

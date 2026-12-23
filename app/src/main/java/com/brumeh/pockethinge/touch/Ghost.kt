@@ -238,11 +238,19 @@ object GhostRead {
 
     fun nearEdge(c: Contact, w: Float, h: Float) = spot(c.x, c.y, w, h).edge != null
 
-    /** Began within the edge strip of a side and moved inward, like Android's Back gesture. */
-    fun backSwipe(c: Contact, w: Float): Boolean = c.moved && abs(c.dx) >= abs(c.dy) && when {
-        c.x <= GhostRules.EDGE_DP -> c.dx >= GhostRules.MOVE_DP
-        c.x >= w - GhostRules.EDGE_DP -> -c.dx >= GhostRules.MOVE_DP
-        else -> false
+    /**
+     * Began within the edge strip of a side and moved inward, like Android's Back gesture, or was cancelled there: once
+     * Android takes the swipe as its gesture, the window gets a cancel, often before the move shows.
+     */
+    fun backSwipe(c: Contact, w: Float): Boolean {
+        val left = c.x <= GhostRules.EDGE_DP
+        val right = c.x >= w - GhostRules.EDGE_DP
+        if (c.cancelled && (left || right)) return true
+        return c.moved && abs(c.dx) >= abs(c.dy) && when {
+            left -> c.dx >= GhostRules.MOVE_DP
+            right -> -c.dx >= GhostRules.MOVE_DP
+            else -> false
+        }
     }
 
     /** The share of [lengthMs] inside any window after a tap, overlaps counted once: covered ms. */
@@ -354,4 +362,10 @@ object GhostGate {
 
     /** A running round ends without a result: what it would record says nothing. */
     fun ends(block: GhostBlock?) = block == GhostBlock.LOCKED || block == GhostBlock.BOTTOM_OFF
+
+    /**
+     * Whether a Back key stops a running round. The pad's B does: its Back comes from the pad. Android's edge swipe on the
+     * bottom screen sends its Back from the virtual keyboard device: that one is a touch to record, not a stop.
+     */
+    fun backStops(deviceId: Int) = deviceId != android.view.KeyCharacterMap.VIRTUAL_KEYBOARD
 }

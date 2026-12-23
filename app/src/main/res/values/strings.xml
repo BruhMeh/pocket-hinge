@@ -738,6 +738,7 @@
     <string name="ghost_len_long">10 min</string>
     <string name="ghost_res_none">No touches seen in %1$s.</string>
     <string name="ghost_res_none_detail">That doesn\'t rule out touches that come rarely. Record again when they usually happen, for example while charging, or record for 10 minutes.</string>
+    <string name="ghost_res_none_detail_long">That doesn\'t rule out touches that come rarely. Record again when they usually happen, for example while charging.</string>
     <plurals name="ghost_res_few">
         <item quantity="one">%1$d touch in %2$s.</item>
         <item quantity="other">%1$d touches in %2$s.</item>

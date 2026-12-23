@@ -6,7 +6,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.display.DisplayManager
 import android.os.BatteryManager
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -18,6 +21,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -149,31 +155,39 @@ private fun RoundLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester) {
     val n = g.kind.ordinal + 1
     val title = stringArrayResource(R.array.ghost_kind_title)[g.kind.ordinal]
     val countdown = g.countdown
-    when {
-        countdown != null -> {
-            Strong(stringResource(R.string.ghost_cd_title, n, title, countdown))
+    // One Stop call for the whole round: the countdown turning into the recording keeps the same control, so the focus
+    // stays on it (a new Stop would leave the focus to whatever Compose picks next).
+    if (g.kind == GhostKind.TOP_ONLY) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Strong(
+                if (countdown != null) stringResource(R.string.ghost_cd_title, n, title, countdown)
+                else stringResource(R.string.ghost_r2_title, title, clock(g.lengthMs - g.elapsedMs)),
+                Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(16.dp))
+            StopButton(vm, slot, 140.dp)
+        }
+        if (countdown != null) {
             Text(stringResource(R.string.ghost_cd_body), style = MaterialTheme.typography.bodyLarge)
             Muted(stringResource(R.string.ghost_cd_stop))
-            StopButton(vm, slot, 160.dp)
-        }
-        g.kind == GhostKind.TOP_ONLY -> {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Strong(stringResource(R.string.ghost_r2_title, title, clock(g.lengthMs - g.elapsedMs)), Modifier.weight(1f))
-                Spacer(Modifier.width(16.dp))
-                StopButton(vm, slot, 140.dp)
-            }
+        } else {
             // With the column's 8 dp: Stop stays 24 dp clear of the box, so a tap at its corner can't reach it.
             Spacer(Modifier.height(16.dp))
             TapBox(vm, g)
             Progress(g, stringResource(R.string.ghost_r2_hint), stringResource(R.string.ghost_r2_bottom, g.touches))
         }
-        else -> {
+    } else {
+        if (countdown != null) {
+            Strong(stringResource(R.string.ghost_cd_title, n, title, countdown))
+            Text(stringResource(R.string.ghost_cd_body), style = MaterialTheme.typography.bodyLarge)
+            Muted(stringResource(R.string.ghost_cd_stop))
+        } else {
             Strong(stringResource(R.string.ghost_rec_title, n, title))
             Progress(g, stringResource(R.string.ghost_rec_time, clock(g.elapsedMs), clock(g.lengthMs)), stringResource(R.string.ghost_rec_touches, g.touches))
             g.power?.let { PowerLine(it) }
             Muted(stringResource(R.string.ghost_rec_hands))
-            StopButton(vm, slot, 160.dp)
         }
+        StopButton(vm, slot, 160.dp)
     }
 }
 
@@ -258,6 +272,7 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
     val locked by vm.touchLocked.collectAsStateWithLifecycle()
     val off by vm.screenOff.collectAsStateWithLifecycle()
     val charging = rememberCharging()
+    val bottomOn = rememberBottomOn(vm)
     val rounds = s.ghostRounds
     val soFar = remember(rounds) { GhostSteps.soFar(rounds) }
     val stopped = s.ghostStopped
@@ -269,24 +284,25 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
     val confirm = rememberConfirm()
     // Set by a pick in Other round… only: coming back to the page with a round picked moves no focus.
     val picked = remember { booleanArrayOf(false) }
-    // Read on every pass: the lock and Hinge's screen off recompose this as flows, charging as a broadcast; the bottom
-    // display's own state is read with them.
+    // Read on every pass: the lock and Hinge's screen off recompose this as flows.
     @Suppress("UNUSED_VARIABLE") val follow = locked to off
-    val reason = vm.ghostBlock(target.kind, charging)
-    val longReason = vm.ghostBlock(GhostKind.STILL, false)
+    val reason = vm.ghostBlock(target.kind, charging, bottomOn)
+    val longReason = vm.ghostBlock(GhostKind.STILL, false, bottomOn)
     // Another test on the bottom: nothing starts meanwhile.
     val idle = s.testing == null
     val canStart = reason == null && idle
     val showLong = target.kind != null && !target.long && !target.asked && s.ghostChosen == null && stopped == null && (rounds.isEmpty() || soFar.step.row <= 3)
     val canLong = showLong && longReason == null && idle
+    val hasRounds = rounds.isNotEmpty()
     // The slot (focus when a round ends or a round is picked) sits on the first enabled control, never a disabled one:
-    // a Start that turns on later doesn't take the focus.
+    // a Start that turns on later doesn't take the focus. Other round… sits next to Start, so a Start disabled by the
+    // charger leaves the focus, and the view, on the result.
     val first = when {
         target.asked -> null
         canStart -> 0
         canLong -> 1
+        hasRounds -> 3
         soFar.lock -> 2
-        rounds.isNotEmpty() -> 3
         else -> -1
     }
     fun Modifier.slotIf(i: Int) = if (first == i) focusRequester(slot).bringIntoViewRequester(control) else this
@@ -299,17 +315,24 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
         }
         Unit
     }
+    val last = if (stopped == null) rounds.lastOrNull() else null
+    val compare = if (stopped == null) compareLine(rounds, soFar) else null
+    // With the services list as the next step, the map and the compare line go below it: the headline and the list
+    // stay in view together.
+    val detailAbove = !target.asked || otherOpen
 
+    // The result down to the buttons, in view when a round ends; nothing in it grows with the number of rounds.
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(head), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (rounds.isEmpty() && stopped == null) Muted(stringResource(R.string.ghost_desc))
+        if (!hasRounds && stopped == null) Muted(stringResource(R.string.ghost_desc))
         if (stopped != null) {
             WarnLine(stringResource(if (stopped.left) R.string.ghost_stopped_left else R.string.ghost_stopped_user, stopped.kind.ordinal + 1, clock(stopped.atMs)))
             if (stopped.left) Muted(stringResource(R.string.ghost_stopped_left_detail))
-        } else {
-            rounds.lastOrNull()?.let { r -> Result(r, s.ghostEndNames?.takeIf { it.first == r.startedAt }?.second) }
         }
-        if (rounds.isNotEmpty()) RoundsTable(rounds)
-        if (stopped == null) compareLine(rounds, soFar)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        last?.let { r -> ResultHead(r, s.ghostEndNames?.takeIf { it.first == r.startedAt }?.second) }
+        if (detailAbove) {
+            last?.let { ResultDetail(it) }
+            compare?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        }
         if (otherOpen) return@Column
         TestNeeds(vm)
         reason?.let {
@@ -323,12 +346,15 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
         if (target.asked) {
             ServicesBlock(target, s.ghostServices, slot, control, canStart, start)
         } else {
-            ButtonGroup {
-                Button(start, Modifier.control().weight(1f).slotIf(0), enabled = canStart) { Text(target.label, textAlign = TextAlign.Center) }
+            SameRow { m ->
+                Button(start, m.control().slotIf(0), enabled = canStart) { Text(target.label, textAlign = TextAlign.Center) }
                 if (showLong) {
-                    OutlinedButton({ vm.startGhost(GhostKind.STILL, long = true) }, Modifier.control().weight(1f).slotIf(1), enabled = canLong) {
-                        Text(stringResource(R.string.ghost_record_long))
+                    OutlinedButton({ vm.startGhost(GhostKind.STILL, long = true) }, m.control().slotIf(1), enabled = canLong) {
+                        Text(stringResource(R.string.ghost_record_long), textAlign = TextAlign.Center)
                     }
+                }
+                if (hasRounds) {
+                    OutlinedButton({ otherOpen = true }, m.control().focusRequester(otherButton).slotIf(3)) { Text(stringResource(R.string.ghost_other), textAlign = TextAlign.Center) }
                 }
             }
         }
@@ -345,9 +371,20 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
             picked[0] = false
             withFrameNanos { }
             if (runCatching { slot.requestFocus() }.isFailure) runCatching { lock.requestFocus() }
+            // As at the end of a round: the result and the picked round's Start in view.
+            withFrameNanos { }
+            bringIntoViewSettled(head, control)
         }
     }
-    if (rounds.isNotEmpty()) SoFar(rounds, soFar)
+    if (!detailAbove) {
+        last?.let { ResultDetail(it) }
+        compare?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+    }
+    last?.let { if (GhostRead.read(it).verdict.let { v -> v == GhostVerdict.TOO_FEW || v == GhostVerdict.SEEN }) Muted(stringResource(R.string.ghost_pill)) }
+    if (hasRounds) {
+        RoundsTable(rounds)
+        SoFar(rounds, soFar)
+    }
     if (confirm.open) {
         ConfirmBlock(
             confirm,
@@ -364,16 +401,16 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
         )
         return
     }
-    if (soFar.lock || rounds.isNotEmpty()) {
-        ButtonGroup {
+    if (soFar.lock || hasRounds) {
+        SameRow { m ->
             if (soFar.lock) {
                 // Only moves focus to the Lock bottom touch card on this page; it never locks by itself.
-                OutlinedButton({ runCatching { lock.requestFocus() } }, Modifier.control().weight(1f).slotIf(2)) { Text(stringResource(R.string.lock_title)) }
+                OutlinedButton({ runCatching { lock.requestFocus() } }, m.control().slotIf(2)) { Text(stringResource(R.string.lock_title), textAlign = TextAlign.Center) }
             }
-            if (rounds.isNotEmpty()) {
-                OutlinedButton({ otherOpen = true }, Modifier.control().weight(1f).focusRequester(otherButton).slotIf(3)) { Text(stringResource(R.string.ghost_other)) }
-                ConfirmTrigger(confirm, stringResource(R.string.ghost_clear), enabled = true, modifier = Modifier.weight(1f))
+            if (hasRounds && target.asked) {
+                OutlinedButton({ otherOpen = true }, m.control().focusRequester(otherButton)) { Text(stringResource(R.string.ghost_other), textAlign = TextAlign.Center) }
             }
+            if (hasRounds) ConfirmTrigger(confirm, stringResource(R.string.ghost_clear), enabled = true, modifier = m)
         }
     }
 }
@@ -420,16 +457,17 @@ private fun ServicesBlock(t: GhostTarget, services: List<GhostService>, slot: Fo
     Muted(stringResource(R.string.ghost_svc_on))
     if (services.isNotEmpty()) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            services.forEach { sv ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(sv.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    when (sv.who) {
-                        GhostService.Who.AYANEO -> Muted(stringResource(R.string.ghost_svc_keep))
-                        GhostService.Who.HINGE -> Muted(stringResource(R.string.ghost_svc_hinge))
-                        GhostService.Who.OTHER -> Unit
-                    }
-                }
+            @Composable
+            fun Line(name: String, note: String?) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                note?.let { Muted(it) }
             }
+            services.filter { it.who == GhostService.Who.OTHER }.forEach { Line(it.name, null) }
+            // AYANEO's services share one row: the list, the headline and Start fit the page with another app's on.
+            services.filter { it.who == GhostService.Who.AYANEO }.takeIf { it.isNotEmpty() }?.let { a ->
+                Line(a.joinToString(", ") { it.name }, stringResource(R.string.ghost_svc_keep))
+            }
+            services.filter { it.who == GhostService.Who.HINGE }.forEach { Line(it.name, stringResource(R.string.ghost_svc_hinge)) }
         }
     }
     Text(stringResource(R.string.ghost_svc_how), style = MaterialTheme.typography.bodyMedium)
@@ -439,8 +477,8 @@ private fun ServicesBlock(t: GhostTarget, services: List<GhostService>, slot: Fo
     // The slot never sits on a disabled Start; Start turning on later moves no focus.
     val slotOnStart = startFirst && enabled
     val inBlock = remember { booleanArrayOf(false, false) }
-    ButtonGroup {
-        val m = Modifier.control().weight(1f)
+    SameRow { r ->
+        val m = r.control()
         BlockButton(stringResource(R.string.ghost_svc_open), filled = !startFirst, enabled = true, open,
             m.onFocusChanged { inBlock[0] = it.isFocused }.then(if (!slotOnStart) Modifier.focusRequester(slot).bringIntoViewRequester(control) else Modifier))
         BlockButton(t.label, filled = startFirst, enabled = enabled, start,
@@ -457,6 +495,14 @@ private fun ServicesBlock(t: GhostTarget, services: List<GhostService>, slot: Fo
         was[0] = startFirst
     }
 }
+
+/**
+ * Buttons side by side at equal widths, all as tall as the tallest, so a label that wraps in a translation doesn't leave
+ * its neighbour shorter. [content] gets each button's width and height modifier.
+ */
+@Composable
+private fun SameRow(content: @Composable RowScope.(Modifier) -> Unit) =
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(FocusGap)) { content(Modifier.weight(1f).fillMaxHeight()) }
 
 /** A button drawn filled or outlined; one control either way, so its focus survives the change. */
 @Composable
@@ -483,9 +529,12 @@ private fun OtherRounds(onPick: (GhostKind) -> Unit, onClose: () -> Unit) {
     }
 }
 
-/** The newest round's result: the headline answers whether something touched the screen, then the detail. */
+/**
+ * The newest round's headline: whether something touched the screen, the line under it when nothing did, and when a
+ * service was on, the warning. The map and the touch lines come in [ResultDetail].
+ */
 @Composable
-private fun Result(r: GhostRound, endNames: List<String>?) {
+private fun ResultHead(r: GhostRound, endNames: List<String>?) {
     val res = remember(r) { GhostRead.read(r) }
     val len = stringResource(if (r.long) R.string.ghost_len_long else R.string.ghost_len_round)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -493,10 +542,30 @@ private fun Result(r: GhostRound, endNames: List<String>?) {
         GhostVerdict.NOTHING -> {
             // Not the green check: no touches in one round is not "all good".
             IconLine(Icons.Outlined.Info, muted, bold(stringResource(R.string.ghost_res_none, len)))
-            Muted(stringResource(R.string.ghost_res_none_detail))
+            // After a 10 minute run, not "record for 10 minutes" again.
+            Muted(stringResource(if (r.long) R.string.ghost_res_none_detail_long else R.string.ghost_res_none_detail))
         }
+        GhostVerdict.TOO_FEW -> IconLine(Icons.Outlined.Info, muted, bold(pluralStringResource(R.plurals.ghost_res_few, res.touches, res.touches, len), stringResource(R.string.ghost_res_few_tail)))
+        GhostVerdict.SEEN -> IconLine(Icons.Rounded.WarningAmber, WarnColor, bold(stringResource(R.string.ghost_res_seen, res.touches, len)))
+        GhostVerdict.STOPPED -> Unit
+    }
+    if (r.badRound4) {
+        // The names read at this round's end, kept in memory; after a restart the line goes without them.
+        val names = endNames.orEmpty().joinToString(", ")
+        WarnLine(
+            if (names.isEmpty()) stringResource(R.string.ghost_bad_plain, r.kind.ordinal + 1)
+            else stringResource(R.string.ghost_bad, r.kind.ordinal + 1, names),
+        )
+    }
+}
+
+/** The newest round's map with its touch or pattern lines, and in round 2 when the taps covered too much, that line. */
+@Composable
+private fun ResultDetail(r: GhostRound) {
+    val res = remember(r) { GhostRead.read(r) }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    when (res.verdict) {
         GhostVerdict.TOO_FEW -> {
-            IconLine(Icons.Outlined.Info, muted, bold(pluralStringResource(R.plurals.ghost_res_few, res.touches, res.touches, len), stringResource(R.string.ghost_res_few_tail)))
             val spots = stringArrayResource(R.array.ghost_spot)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 MiniMap(r)
@@ -507,31 +576,18 @@ private fun Result(r: GhostRound, endNames: List<String>?) {
                     if (res.singles) Text(stringResource(R.string.ghost_singles), style = MaterialTheme.typography.bodyMedium, color = muted)
                 }
             }
-            Muted(stringResource(R.string.ghost_pill))
         }
-        GhostVerdict.SEEN -> {
-            IconLine(Icons.Rounded.WarningAmber, WarnColor, bold(stringResource(R.string.ghost_res_seen, res.touches, len)))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                MiniMap(r)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(patternLine(res), style = MaterialTheme.typography.bodyMedium)
-                    if (res.backSwipes > 0) Text(pluralStringResource(R.plurals.ghost_back, res.backSwipes, res.backSwipes), style = MaterialTheme.typography.bodyMedium)
-                    if (res.swaps > 0) Text(pluralStringResource(R.plurals.ghost_swap, res.swaps, res.swaps), style = MaterialTheme.typography.bodyMedium)
-                }
+        GhostVerdict.SEEN -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            MiniMap(r)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(patternLine(res), style = MaterialTheme.typography.bodyMedium)
+                if (res.backSwipes > 0) Text(pluralStringResource(R.plurals.ghost_back, res.backSwipes, res.backSwipes), style = MaterialTheme.typography.bodyMedium)
+                if (res.swaps > 0) Text(pluralStringResource(R.plurals.ghost_swap, res.swaps, res.swaps), style = MaterialTheme.typography.bodyMedium)
             }
-            Muted(stringResource(R.string.ghost_pill))
         }
-        GhostVerdict.STOPPED -> Unit
+        else -> Unit
     }
     if (res.tooOften) Text(stringResource(R.string.ghost_too_often, res.coverPct ?: 0), style = MaterialTheme.typography.bodyMedium)
-    if (r.badRound4) {
-        // The names read at this round's end, kept in memory; after a restart the line goes without them.
-        val names = endNames.orEmpty().joinToString(", ")
-        WarnLine(
-            if (names.isEmpty()) stringResource(R.string.ghost_bad_plain, r.kind.ordinal + 1)
-            else stringResource(R.string.ghost_bad, r.kind.ordinal + 1, names),
-        )
-    }
 }
 
 @Composable
@@ -570,7 +626,8 @@ private fun MiniMap(r: GhostRound) {
 
 @Composable
 private fun RoundsTable(rounds: List<GhostRound>) {
-    val weights = listOf(150f, 110f, 90f, 375f)
+    // Power wide enough for "Charging 30 °C" on one line in every language; the last column has room to give.
+    val weights = listOf(150f, 150f, 80f, 345f)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val tableNames = stringArrayResource(R.array.ghost_kind_table)
     @Composable
@@ -702,6 +759,24 @@ private fun nextText(f: GhostSoFar): String = when (f.step.next) {
 }
 
 // ---------------------------------------------------------------- small pieces
+
+/** The bottom screen on or off, followed while the card is shown: the block on Start goes as soon as it is back on. */
+@Composable
+private fun rememberBottomOn(vm: HomeViewModel): Boolean {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(vm.bottomOn()) }
+    DisposableEffect(context) {
+        val dm = context.getSystemService(DisplayManager::class.java)
+        val l = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) { on = vm.bottomOn() }
+            override fun onDisplayRemoved(displayId: Int) { on = vm.bottomOn() }
+            override fun onDisplayChanged(displayId: Int) { on = vm.bottomOn() }
+        }
+        dm.registerDisplayListener(l, Handler(Looper.getMainLooper()))
+        onDispose { dm.unregisterDisplayListener(l) }
+    }
+    return on
+}
 
 /** The charge state, followed while the card is shown: round 3's Start waits for the charger to come out. */
 @Composable
