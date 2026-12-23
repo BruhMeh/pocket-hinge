@@ -73,7 +73,14 @@ data class HomeState(
     /** Accuracy per tool, by tool. */
     val accuracy: Map<Tool, AccuracyResult> = emptyMap(),
     val tool: Tool = Tool.FINGER,
-    val ghost: TestOutcome.Ghost? = null,
+    /** The Ghost recorder's kept rounds, oldest first; the round running now; the last one stopped before its end. */
+    val ghostRounds: List<com.brumeh.pockethinge.touch.GhostRound> = emptyList(),
+    val ghostLive: com.brumeh.pockethinge.touch.GhostLive? = null,
+    val ghostStopped: GhostStopped? = null,
+    /** A round picked in Other round…, started by the card's filled button. */
+    val ghostChosen: com.brumeh.pockethinge.touch.GhostKind? = null,
+    /** The accessibility services on, by name: for the screen only. */
+    val ghostServices: List<com.brumeh.pockethinge.touch.GhostService> = emptyList(),
     /** Brightness as the ledger keeps it: top "mode,value", bottom "value"; null until read. */
     val topBright: String? = null,
     val bottomBright: String? = null,
@@ -85,6 +92,9 @@ data class HomeState(
 )
 
 enum class Tool { FINGER, STYLUS }
+
+/** A Ghost recorder round that ended early, at [atMs] of its recording; [left]: Hinge left the screen. Never stored. */
+data class GhostStopped(val kind: com.brumeh.pockethinge.touch.GhostKind, val long: Boolean, val asked: Boolean, val atMs: Long, val left: Boolean)
 
 /** The AYANEO Pocket DS, by what its firmware reports (`ro.product.manufacturer` / `ro.product.model`). */
 fun isPocketDs(manufacturer: String, model: String): Boolean =
@@ -335,9 +345,70 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Leaving the page or Hinge ends a test; a Ghost recorder round then reads "Hinge left the screen". */
     fun stopTest() {
+        if (_state.value.testing == TouchTest.GHOST) return stopGhost(left = true)
         deps.touchTests.stop()
         _state.update { it.copy(testing = null) }
+    }
+
+    init {
+        viewModelScope.launch {
+            val rounds = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.brumeh.pockethinge.touch.GhostStore.load(getApplication<Application>().filesDir) }
+            _state.update { it.copy(ghostRounds = rounds) }
+        }
+    }
+
+    /** The bottom screen is on (AYANEO's own modes can turn it off too). */
+    fun bottomOn(): Boolean =
+        getApplication<Application>().getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(2)?.state == android.view.Display.STATE_ON
+
+    fun readGhostServices() {
+        viewModelScope.launch {
+            val on = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.brumeh.pockethinge.touch.ghostServiceNames(getApplication()) }
+            _state.update { it.copy(ghostServices = on) }
+        }
+    }
+
+    fun chooseGhost(kind: com.brumeh.pockethinge.touch.GhostKind) = _state.update { it.copy(ghostChosen = kind) }
+
+    /** A round of [kind] (10 minutes with [long]); [asked]: started from the request to turn other apps' services off. */
+    fun startGhost(kind: com.brumeh.pockethinge.touch.GhostKind, long: Boolean = false, asked: Boolean = false) {
+        val length = if (long) com.brumeh.pockethinge.touch.GhostRules.LONG_MS else com.brumeh.pockethinge.touch.GhostRules.ROUND_MS
+        viewModelScope.launch {
+            _state.update { it.copy(ghostStopped = null, ghostChosen = null) }
+            val ok = ensureOverlay(getApplication(), deps.shell) && deps.touchTests.startGhost(kind, length, asked, { l -> _state.update { it.copy(ghostLive = l) } }) { round ->
+                val rounds = com.brumeh.pockethinge.touch.GhostStore.add(_state.value.ghostRounds, round)
+                _state.update { it.copy(testing = null, ghostLive = null, ghostRounds = rounds) }
+                readGhostServices()
+                viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.brumeh.pockethinge.touch.GhostStore.save(getApplication<Application>().filesDir, rounds) }
+            }
+            val first = com.brumeh.pockethinge.touch.GhostLive(kind, length, (com.brumeh.pockethinge.touch.GhostRules.COUNTDOWN_MS / 1000).toInt())
+            _state.update { it.copy(testing = if (ok) TouchTest.GHOST else null, testFailed = !ok, ghostLive = if (ok) first else null) }
+            if (ok) pendingAsked = asked
+        }
+    }
+
+    private var pendingAsked = false
+
+    /** Ends the round without a result: by Stop or B, or [left] when Hinge left the screen. */
+    fun stopGhost(left: Boolean) {
+        val l = _state.value.ghostLive
+        deps.touchTests.stop()
+        _state.update {
+            it.copy(
+                testing = null,
+                ghostLive = null,
+                ghostStopped = l?.let { g -> GhostStopped(g.kind, g.lengthMs >= com.brumeh.pockethinge.touch.GhostRules.LONG_MS, pendingAsked, g.elapsedMs, left) },
+            )
+        }
+    }
+
+    fun ghostTap() = deps.touchTests.ghostTap()
+
+    fun clearGhost() {
+        _state.update { it.copy(ghostRounds = emptyList(), ghostStopped = null) }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.brumeh.pockethinge.touch.GhostStore.clear(getApplication<Application>().filesDir) }
     }
 
     private fun onOutcome(o: TestOutcome) {
@@ -346,7 +417,6 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             when (o) {
                 is TestOutcome.Check -> it.copy(testing = null, check = TouchStats.check(o.latencies, o.missed, o.total, topFast))
                 is TestOutcome.Accuracy -> it.copy(testing = null, accuracy = it.accuracy + (it.tool to TouchStats.accuracy(o.errorsPx, o.missed, o.total)))
-                is TestOutcome.Ghost -> it.copy(testing = null, ghost = o)
             }
         }
     }

@@ -33,6 +33,10 @@
             <data android:scheme="https" />
         </intent>
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- The Ghost recorder names the accessibility services that are on, as Android's settings do. -->
+        <intent>
+            <action android:name="android.accessibilityservice.AccessibilityService" />
+        </intent>
         <package android:name="${nutsPackage}" />
         <!-- The names of the apps on each screen, and their launcher activity to reopen one on the other screen. -->
         <intent>

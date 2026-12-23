@@ -37,7 +37,6 @@ enum class TouchTest { CHECK, ACCURACY, GHOST }
 sealed interface TestOutcome {
     data class Check(val latencies: List<Long>, val missed: Int, val total: Int) : TestOutcome
     data class Accuracy(val errorsPx: List<Float>, val missed: Int, val total: Int) : TestOutcome
-    data class Ghost(val touches: Int, val seconds: Int) : TestOutcome
 }
 
 /**
@@ -51,6 +50,8 @@ class TouchTests(private val context: Context) {
     val active = kotlinx.coroutines.flow.MutableStateFlow(false)
 
     fun start(test: TouchTest, onDone: (TestOutcome) -> Unit): Boolean {
+        // The Ghost recorder runs through [startGhost].
+        if (test == TouchTest.GHOST) return false
         stop()
         val display = context.getSystemService(DisplayManager::class.java).getDisplay(BOTTOM) ?: return false
         val wc = com.brumeh.pockethinge.windowContext(context, display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
@@ -72,9 +73,39 @@ class TouchTests(private val context: Context) {
         }
     }
 
+    /** A Ghost recorder round of [kind], [lengthMs] long after its countdown; [live] follows it, [onDone] gets its result. */
+    fun startGhost(kind: GhostKind, lengthMs: Long, asked: Boolean, live: (GhostLive) -> Unit, onDone: (GhostRound) -> Unit): Boolean {
+        stop()
+        val display = context.getSystemService(DisplayManager::class.java).getDisplay(BOTTOM) ?: return false
+        val wc = com.brumeh.pockethinge.windowContext(context, display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        val wm = wc.getSystemService(WindowManager::class.java)
+        val view = GhostView(wc, kind, lengthMs, asked, live) { round ->
+            stop()
+            onDone(round)
+        }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            // A 10 minute round must not end with the screen timing out.
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+            PixelFormat.OPAQUE,
+        )
+        return runCatching { wm.addView(view, lp) }.isSuccess.also {
+            if (it) window = wm to view
+            active.value = it
+        }
+    }
+
+    /** A tap in round 2's box on the top screen. */
+    fun ghostTap() {
+        (window?.second as? GhostView)?.topTap()
+    }
+
     fun stop() {
         window?.let { (wm, v) ->
             (v as? TestView)?.cancel()
+            (v as? GhostView)?.cancel()
             runCatching { wm.removeView(v) }
         }
         window = null
@@ -86,7 +117,7 @@ class TouchTests(private val context: Context) {
     }
 }
 
-/** Draws the targets, takes the touches and reports when the test ends. */
+/** Check and Accuracy: draws the targets, takes the touches and reports when the test ends. */
 @SuppressLint("ViewConstructor")
 private class TestView(context: Context, private val test: TouchTest, private val done: (TestOutcome) -> Unit) : View(context) {
     private val handler = Handler(Looper.getMainLooper())
@@ -101,7 +132,6 @@ private class TestView(context: Context, private val test: TouchTest, private va
     private val latencies = mutableListOf<Long>()
     private val errors = mutableListOf<Float>()
     private var missed = 0
-    private var ghosts = 0
     private var finished = false
 
     private val timeout = Runnable { miss() }
@@ -122,11 +152,6 @@ private class TestView(context: Context, private val test: TouchTest, private va
 
     private fun next() {
         handler.removeCallbacks(timeout)
-        if (test == TouchTest.GHOST) {
-            handler.postDelayed({ finish(TestOutcome.Ghost(ghosts, GHOST_SECONDS)) }, GHOST_SECONDS * 1000L)
-            invalidate()
-            return
-        }
         if (index >= targets.size) {
             finish(
                 if (test == TouchTest.CHECK) TestOutcome.Check(latencies.toList(), missed, targets.size)
@@ -150,11 +175,6 @@ private class TestView(context: Context, private val test: TouchTest, private va
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (e.actionMasked != MotionEvent.ACTION_DOWN || finished) return true
-        if (test == TouchTest.GHOST) {
-            ghosts++
-            invalidate()
-            return true
-        }
         val (x, y) = targets.getOrNull(index) ?: return true
         latencies += SystemClock.uptimeMillis() - e.eventTime
         errors += hypot(e.x - x, e.y - y)
@@ -165,13 +185,9 @@ private class TestView(context: Context, private val test: TouchTest, private va
 
     override fun onDraw(c: Canvas) {
         c.drawColor(0xFF111214.toInt())
-        val prompt = when (test) {
-            TouchTest.GHOST -> context.getString(R.string.test_ghost_bottom, ghosts)
-            else -> context.getString(R.string.test_tap_bottom, (index + 1).coerceAtMost(targets.size), targets.size)
-        }
-        c.drawText(prompt, width / 2f, height / 2f + if (test == TouchTest.GHOST) 0f else height * 0.4f, text)
+        val prompt = context.getString(R.string.test_tap_bottom, (index + 1).coerceAtMost(targets.size), targets.size)
+        c.drawText(prompt, width / 2f, height / 2f + height * 0.4f, text)
         targets.getOrNull(index)?.let { (x, y) ->
-            if (test == TouchTest.GHOST) return@let
             c.drawCircle(x, y, radius, ring)
             c.drawCircle(x, y, 4 * density, dot)
         }
@@ -193,7 +209,6 @@ private class TestView(context: Context, private val test: TouchTest, private va
         const val TAG = "HingeTouchTest"
         const val CHECK_TARGETS = 20
         const val TARGET_MS = 4_000L
-        const val GHOST_SECONDS = 60
         const val SEED = 7
     }
 }

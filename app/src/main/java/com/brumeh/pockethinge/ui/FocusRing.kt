@@ -220,7 +220,7 @@ fun Modifier.dpadScrollKeys(d: DpadScroll): Modifier = composed {
     val margin = with(LocalDensity.current) { 16.dp.toPx() }
     onFocusedBoundsChanged { d.focused = it }.onKeyEvent { e ->
         val down = e.key == Key.DirectionDown
-        if (e.type != KeyEventType.KeyDown || (!down && e.key != Key.DirectionUp)) return@onKeyEvent false
+        if (e.type != KeyEventType.KeyDown || (!down && e.key != Key.DirectionUp) || roundHold.value) return@onKeyEvent false
         val before = d.focused
         val pane = d.pane ?: return@onKeyEvent false
         scope.launch {

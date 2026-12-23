@@ -205,6 +205,12 @@ private fun SideOrStacked(content: @Composable () -> Unit) {
 /** How many [ConfirmBlock]s are open: the hint bar then says that B cancels. */
 val openConfirms = mutableIntStateOf(0)
 
+/**
+ * A Ghost recorder round runs: Stop keeps the focus, A and B stop it (the hint bar says so), and the page neither
+ * scrolls nor walks its sections, so taps on top and the pad can't move the card away.
+ */
+val roundHold = mutableStateOf(false)
+
 /** Buttons that belong together: equal widths, two a row, a lone last one takes the whole row. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

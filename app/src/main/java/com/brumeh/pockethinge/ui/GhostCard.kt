@@ -1,0 +1,701 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
+
+package com.brumeh.pockethinge.ui
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.BatteryStd
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.brumeh.pockethinge.Diagnostics
+import com.brumeh.pockethinge.PocketHingeApp
+import com.brumeh.pockethinge.R
+import com.brumeh.pockethinge.screens.ScreenOffMode
+import com.brumeh.pockethinge.touch.GhostFactor
+import com.brumeh.pockethinge.touch.GhostKind
+import com.brumeh.pockethinge.touch.GhostLive
+import com.brumeh.pockethinge.touch.GhostMaybe
+import com.brumeh.pockethinge.touch.GhostNext
+import com.brumeh.pockethinge.touch.GhostPattern
+import com.brumeh.pockethinge.touch.GhostPower
+import com.brumeh.pockethinge.touch.GhostRead
+import com.brumeh.pockethinge.touch.GhostResult
+import com.brumeh.pockethinge.touch.GhostRound
+import com.brumeh.pockethinge.touch.GhostRules
+import com.brumeh.pockethinge.touch.GhostService
+import com.brumeh.pockethinge.touch.GhostSoFar
+import com.brumeh.pockethinge.touch.GhostSteps
+import com.brumeh.pockethinge.touch.GhostVerdict
+import com.brumeh.pockethinge.touch.LockRoute
+import com.brumeh.pockethinge.touch.Spot
+import com.brumeh.pockethinge.touch.TouchTest
+import com.brumeh.pockethinge.touch.clock
+import com.brumeh.pockethinge.touch.ghostPower
+import com.brumeh.pockethinge.ui.theme.WarnColor
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/**
+ * What the card's filled button does: a round of [kind] (10 minutes with [long]; [asked]: after the list of services to
+ * turn off, [again] for a repeat), or with no [kind], Copy diagnostics.
+ */
+private data class GhostTarget(val kind: GhostKind?, val label: String, val long: Boolean = false, val asked: Boolean = false, val again: Boolean = false)
+
+/**
+ * The Ghost recorder: rounds of 60 s (or 10 min) on the bottom screen while nobody touches it, each read as a result,
+ * the rounds side by side, what they rule out and one next step. The bottom only shows the countdown and the map.
+ */
+@Composable
+internal fun GhostCard(vm: HomeViewModel, lock: FocusRequester) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val card = remember { BringIntoViewRequester() }
+    val slot = rememberTestSlot(vm, TouchTest.GHOST, card)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.readGhostServices() }
+    val running = s.testing == TouchTest.GHOST
+    val view = LocalView.current
+    DisposableEffect(running) {
+        roundHold.value = running
+        view.keepScreenOn = running
+        onDispose {
+            roundHold.value = false
+            view.keepScreenOn = false
+        }
+    }
+    SectionCard(stringResource(R.string.ghost_title), Modifier.bringIntoViewRequester(card)) {
+        val live = s.ghostLive
+        if (running && live != null) RoundLive(vm, live, slot) else Rounds(vm, s, slot, lock)
+    }
+}
+
+// ---------------------------------------------------------------- while a round runs
+
+@Composable
+private fun RoundLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester) {
+    BackHandler { vm.stopGhost(left = false) }
+    val n = g.kind.ordinal + 1
+    val title = stringArrayResource(R.array.ghost_kind_title)[g.kind.ordinal]
+    val countdown = g.countdown
+    when {
+        countdown != null -> {
+            Strong(stringResource(R.string.ghost_cd_title, n, title, countdown))
+            Text(stringResource(R.string.ghost_cd_body), style = MaterialTheme.typography.bodyLarge)
+            Muted(stringResource(R.string.ghost_cd_stop))
+            StopButton(vm, slot, 160.dp)
+        }
+        g.kind == GhostKind.TOP_ONLY -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Strong(stringResource(R.string.ghost_r2_title, title, clock(g.lengthMs - g.elapsedMs)), Modifier.weight(1f))
+                Spacer(Modifier.width(16.dp))
+                StopButton(vm, slot, 140.dp)
+            }
+            // With the column's 8 dp: Stop stays 24 dp clear of the box, so a tap at its corner can't reach it.
+            Spacer(Modifier.height(16.dp))
+            TapBox(vm, g)
+            Progress(g, stringResource(R.string.ghost_r2_hint), stringResource(R.string.ghost_r2_bottom, g.touches))
+        }
+        else -> {
+            Strong(stringResource(R.string.ghost_rec_title, n, title))
+            Progress(g, stringResource(R.string.ghost_rec_time, clock(g.elapsedMs), clock(g.lengthMs)), stringResource(R.string.ghost_rec_touches, g.touches))
+            g.power?.let { PowerLine(it) }
+            Muted(stringResource(R.string.ghost_rec_hands))
+            StopButton(vm, slot, 160.dp)
+        }
+    }
+}
+
+/** Keeps the focus for the whole round (the pad can't move it away); A, B or a tap stop the round without a result. */
+@Composable
+private fun StopButton(vm: HomeViewModel, slot: FocusRequester, width: Dp) = OutlinedButton(
+    { vm.stopGhost(left = false) },
+    Modifier.control().width(width).focusRequester(slot).focusProperties {
+        up = FocusRequester.Cancel
+        down = FocusRequester.Cancel
+        left = FocusRequester.Cancel
+        right = FocusRequester.Cancel
+    },
+) { Text(stringResource(R.string.test_stop)) }
+
+@Composable
+private fun Progress(g: GhostLive, left: String, right: String) {
+    Column {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(left, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(right, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val frac = if (g.lengthMs > 0) g.elapsedMs.toFloat() / g.lengthMs else 0f
+        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+            Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.outline))
+        }
+    }
+}
+
+@Composable
+private fun PowerLine(p: GhostPower) {
+    val t = p.tempC?.roundToInt()
+    val text = when {
+        p.charging && t != null -> stringResource(R.string.ghost_rec_charging, t)
+        p.charging -> stringResource(R.string.ghost_pow_charging)
+        t != null -> stringResource(R.string.ghost_rec_battery, t)
+        else -> stringResource(R.string.ghost_rec_battery_plain)
+    }
+    IconLine(if (p.charging) Icons.Rounded.Bolt else Icons.Rounded.BatteryStd, MaterialTheme.colorScheme.onSurfaceVariant, AnnotatedString(text), MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/**
+ * Round 2's tap box: lit for 1 s every 3 s. A tap shows a press and counts; it never scrolls the page (the touch is
+ * used up here, and the page's scroll is held for the round).
+ */
+@Composable
+private fun TapBox(vm: HomeViewModel, g: GhostLive) {
+    var pressed by remember { mutableStateOf(false) }
+    val on = MaterialTheme.colorScheme.onSurface
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        Modifier.fillMaxWidth().height(150.dp).clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .background(if (pressed) on.copy(alpha = 0.12f) else Color.Transparent)
+            .border(2.dp, if (g.lit) on else MaterialTheme.colorScheme.outlineVariant, shape)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false).consume()
+                    pressed = true
+                    vm.ghostTap()
+                    do {
+                        val e = awaitPointerEvent()
+                        e.changes.forEach { it.consume() }
+                    } while (e.changes.any { it.pressed })
+                    pressed = false
+                }
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        Icon(Icons.Rounded.TouchApp, null, tint = if (g.lit) on else muted, modifier = Modifier.size(32.dp))
+        Text(stringResource(if (g.lit) R.string.ghost_r2_now else R.string.ghost_r2_wait), color = if (g.lit) on else muted, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.ghost_r2_taps, g.taps, g.onTime), style = MaterialTheme.typography.bodySmall, color = muted)
+    }
+}
+
+// ---------------------------------------------------------------- before a round, results, so far
+
+@Composable
+private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: FocusRequester) {
+    val locked by vm.touchLocked.collectAsStateWithLifecycle()
+    val off by vm.screenOff.collectAsStateWithLifecycle()
+    val charging = rememberCharging()
+    val rounds = s.ghostRounds
+    val soFar = remember(rounds) { GhostSteps.soFar(rounds) }
+    val stopped = s.ghostStopped
+    val target = target(s, soFar)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    if (rounds.isEmpty() && stopped == null) Muted(stringResource(R.string.ghost_desc))
+    if (stopped != null) {
+        WarnLine(stringResource(if (stopped.left) R.string.ghost_stopped_left else R.string.ghost_stopped_user, stopped.kind.ordinal + 1, clock(stopped.atMs)))
+        if (stopped.left) Muted(stringResource(R.string.ghost_stopped_left_detail))
+    } else {
+        rounds.lastOrNull()?.let { Result(it, s.ghostServices) }
+    }
+    if (rounds.isNotEmpty()) RoundsTable(rounds)
+    if (stopped == null) compareLine(rounds, soFar)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+    if (rounds.isNotEmpty()) SoFar(rounds, soFar)
+
+    var otherOpen by remember { mutableStateOf(false) }
+    val otherButton = remember { FocusRequester() }
+    val confirm = rememberConfirm()
+    if (otherOpen) {
+        OtherRounds(onPick = { k -> otherOpen = false; vm.chooseGhost(k) }, onClose = {
+            otherOpen = false
+            scope.launch { withFrameNanos { }; runCatching { otherButton.requestFocus() } }
+        })
+        return
+    }
+    // A round picked in Other round…: its filled button takes the focus.
+    LaunchedEffect(s.ghostChosen) { if (s.ghostChosen != null) { withFrameNanos { }; runCatching { slot.requestFocus() } } }
+
+    val blocked = when {
+        target.kind == null -> null
+        locked != LockRoute.NONE -> R.string.ghost_block_locked
+        off.mode == ScreenOffMode.BOTTOM || !vm.bottomOn() -> R.string.ghost_block_off
+        target.kind == GhostKind.NO_CHARGER && charging -> R.string.ghost_block_charging
+        else -> null
+    }
+    val canRecord = locked == LockRoute.NONE && off.mode != ScreenOffMode.BOTTOM && vm.bottomOn()
+    TestNeeds(vm)
+    if (confirm.open) {
+        ConfirmBlock(
+            confirm,
+            ask = pluralStringResource(R.plurals.ghost_clear_ask, rounds.size, rounds.size),
+            detail = stringResource(R.string.ghost_clear_detail),
+            action = stringResource(R.string.ghost_clear_do),
+            onConfirm = {
+                vm.clearGhost()
+                // The Clear button goes with the rounds: focus goes to the filled one.
+                scope.launch { withFrameNanos { }; withFrameNanos { }; runCatching { slot.requestFocus() } }
+            },
+        )
+        return
+    }
+    val start = {
+        val k = target.kind
+        if (k != null) vm.startGhost(k, target.long, target.asked)
+        else scope.launch {
+            Diagnostics.copy(context.applicationContext as PocketHingeApp)
+            android.widget.Toast.makeText(context, context.getString(R.string.about_diag_done), android.widget.Toast.LENGTH_LONG).show()
+        }
+        Unit
+    }
+    if (blocked != null) WarnLine(stringResource(blocked))
+    if (target.kind == GhostKind.NO_PROTECTOR) WarnLine(stringResource(R.string.ghost_protector_warn))
+    if (target.asked) ServicesBlock(target, s.ghostServices, slot, blocked == null, start)
+    val showLong = target.kind != null && !target.long && !target.asked && s.ghostChosen == null && stopped == null && (rounds.isEmpty() || soFar.step.row <= 3)
+    ButtonGroup {
+        if (!target.asked) {
+            Button(start, Modifier.control().weight(1f).focusRequester(slot), enabled = blocked == null) { Text(target.label, textAlign = TextAlign.Center) }
+        }
+        if (showLong) {
+            OutlinedButton({ vm.startGhost(GhostKind.STILL, long = true) }, Modifier.control().weight(1f), enabled = canRecord) { Text(stringResource(R.string.ghost_record_long)) }
+        }
+        if (soFar.lock) {
+            // Only moves focus to the Lock bottom touch card on this page; it never locks by itself.
+            OutlinedButton({ runCatching { lock.requestFocus() } }, Modifier.control().weight(1f)) { Text(stringResource(R.string.lock_title)) }
+        }
+        if (rounds.isNotEmpty()) {
+            OutlinedButton({ otherOpen = true }, Modifier.control().weight(1f).focusRequester(otherButton)) { Text(stringResource(R.string.ghost_other)) }
+            ConfirmTrigger(confirm, stringResource(R.string.ghost_clear), enabled = true, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+/** The filled button: a round picked in Other round…, the stopped round again, or the next step's. */
+@Composable
+private fun target(s: HomeState, f: GhostSoFar): GhostTarget {
+    val names = stringArrayResource(R.array.ghost_kind_title)
+    fun short(k: GhostKind) = names[k.ordinal].replaceFirstChar { it.lowercase(Locale.getDefault()) }
+    val record = stringResource(R.string.ghost_record_long)
+    s.ghostChosen?.let { k ->
+        return GhostTarget(k, stringResource(R.string.ghost_start_round, k.ordinal + 1, short(k)), asked = k == GhostKind.SERVICES_OFF)
+    }
+    s.ghostStopped?.let { st ->
+        return GhostTarget(st.kind, if (st.long) record else stringResource(R.string.ghost_start_again, st.kind.ordinal + 1), st.long, st.asked, st.asked)
+    }
+    val n = com.brumeh.pockethinge.touch.GhostNextRounds.of(s.ghostRounds, f)
+    val label = when (f.step.next) {
+        GhostNext.ROUND_1 -> stringResource(R.string.ghost_start_round, 1, short(GhostKind.STILL))
+        GhostNext.ROUND_2 -> stringResource(R.string.ghost_btn_round2)
+        GhostNext.ROUND_2_AGAIN, GhostNext.ONLY_WHILE_TAPPING, GhostNext.ROUND_2_NO_SERVICES -> stringResource(R.string.ghost_start_again, 2)
+        GhostNext.ROUND_4 -> stringResource(R.string.ghost_start_plain, 4)
+        GhostNext.ROUND_4_AGAIN -> stringResource(R.string.ghost_start_again, 4)
+        GhostNext.NO_CHARGER -> stringResource(R.string.ghost_btn_no_charger)
+        GhostNext.CLEAN_DRY -> stringResource(R.string.ghost_btn_clean)
+        GhostNext.NO_PROTECTOR -> stringResource(R.string.ghost_btn_protector)
+        GhostNext.CHARGER_BACK_IN -> stringResource(R.string.ghost_btn_charger_back)
+        GhostNext.SERVICES_BACK_ON -> stringResource(R.string.ghost_btn_services_back)
+        GhostNext.OTHER_CHARGER -> stringResource(R.string.ghost_btn_other_charger)
+        GhostNext.FIND_THE_APP -> stringResource(R.string.ghost_btn_one_service)
+        GhostNext.SUPPORT -> stringResource(R.string.about_diag)
+        else -> record
+    }
+    return GhostTarget(n.kind, label, n.long, n.asked, n.again)
+}
+
+/** Round 4, or round 2 again: the services on, by name, and while another app's is on, its settings first. */
+@Composable
+private fun ServicesBlock(t: GhostTarget, services: List<GhostService>, slot: FocusRequester, enabled: Boolean, start: () -> Unit) {
+    val kind = t.kind ?: return
+    val context = LocalContext.current
+    val othersOn = services.any { it.who == GhostService.Who.OTHER }
+    Strong(stringResource(if (t.again) R.string.ghost_svc_title_again else R.string.ghost_svc_title, kind.ordinal + 1))
+    Muted(stringResource(R.string.ghost_svc_on))
+    if (services.isNotEmpty()) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            services.forEach { sv ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(sv.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    when (sv.who) {
+                        GhostService.Who.AYANEO -> Muted(stringResource(R.string.ghost_svc_keep))
+                        GhostService.Who.HINGE -> Muted(stringResource(R.string.ghost_svc_hinge))
+                        GhostService.Who.OTHER -> Unit
+                    }
+                }
+            }
+        }
+    }
+    Text(stringResource(R.string.ghost_svc_how), style = MaterialTheme.typography.bodyMedium)
+    val open = { runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; Unit }
+    val label = t.label
+    ButtonGroup {
+        val m = Modifier.control().weight(1f)
+        if (othersOn) {
+            Button(open, m.focusRequester(slot)) { Text(stringResource(R.string.ghost_svc_open), textAlign = TextAlign.Center) }
+            OutlinedButton(start, m, enabled = enabled) { Text(label, textAlign = TextAlign.Center) }
+        } else {
+            OutlinedButton(open, m) { Text(stringResource(R.string.ghost_svc_open), textAlign = TextAlign.Center) }
+            Button(start, m.focusRequester(slot), enabled = enabled) { Text(label, textAlign = TextAlign.Center) }
+        }
+    }
+    // Back from Android's settings with every other app's service off: Start is the filled one and takes the focus.
+    val wasOn = remember { booleanArrayOf(othersOn) }
+    LaunchedEffect(othersOn) {
+        if (wasOn[0] && !othersOn) {
+            withFrameNanos { }
+            runCatching { slot.requestFocus() }
+        }
+        wasOn[0] = othersOn
+    }
+}
+
+/** Other round…: all six, each with its line; B closes the list. */
+@Composable
+private fun OtherRounds(onPick: (GhostKind) -> Unit, onClose: () -> Unit) {
+    BackHandler(onBack = onClose)
+    val lines = stringArrayResource(R.array.ghost_kind_line)
+    val first = remember { FocusRequester() }
+    GhostKind.entries.forEachIndexed { i, k ->
+        OutlinedButton({ onPick(k) }, Modifier.control().fillMaxWidth().then(if (i == 0) Modifier.focusRequester(first) else Modifier)) {
+            Text(lines[i], Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
+        }
+    }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { first.requestFocus() }
+    }
+}
+
+/** The newest round's result: the headline answers whether something touched the screen, then the detail. */
+@Composable
+private fun Result(r: GhostRound, services: List<GhostService>) {
+    val res = remember(r) { GhostRead.read(r) }
+    val len = stringResource(if (r.long) R.string.ghost_len_long else R.string.ghost_len_round)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    when (res.verdict) {
+        GhostVerdict.NOTHING -> {
+            // Not the green check: no touches in one round is not "all good".
+            IconLine(Icons.Outlined.Info, muted, bold(stringResource(R.string.ghost_res_none, len)))
+            Muted(stringResource(R.string.ghost_res_none_detail))
+        }
+        GhostVerdict.TOO_FEW -> {
+            IconLine(Icons.Outlined.Info, muted, bold(pluralStringResource(R.plurals.ghost_res_few, res.touches, res.touches, len), stringResource(R.string.ghost_res_few_tail)))
+            val spots = stringArrayResource(R.array.ghost_spot)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                MiniMap(r)
+                Column(Modifier.weight(1f)) {
+                    r.touches.forEach { c ->
+                        Text(stringResource(R.string.ghost_touch_line, clock(c.atMs), spots[spotIndex(GhostRead.spot(c.x, c.y, r.widthDp, r.heightDp))], c.ms), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (res.singles) Text(stringResource(R.string.ghost_singles), style = MaterialTheme.typography.bodyMedium, color = muted)
+                }
+            }
+            Muted(stringResource(R.string.ghost_pill))
+        }
+        GhostVerdict.SEEN -> {
+            IconLine(Icons.Rounded.WarningAmber, WarnColor, bold(stringResource(R.string.ghost_res_seen, res.touches, len), patternLine(res)))
+            if (res.backSwipes > 0) Text(pluralStringResource(R.plurals.ghost_back, res.backSwipes, res.backSwipes), style = MaterialTheme.typography.bodyMedium)
+            if (res.swaps > 0) Text(pluralStringResource(R.plurals.ghost_swap, res.swaps, res.swaps), style = MaterialTheme.typography.bodyMedium)
+            MiniMap(r)
+            Muted(stringResource(R.string.ghost_pill))
+        }
+        GhostVerdict.STOPPED -> Unit
+    }
+    if (res.tooOften) Text(stringResource(R.string.ghost_too_often, res.coverPct ?: 0), style = MaterialTheme.typography.bodyMedium)
+    if (r.badRound4) {
+        val names = services.filter { it.who == GhostService.Who.OTHER }.joinToString(", ") { it.name }
+        WarnLine(
+            if (names.isEmpty()) stringResource(R.string.ghost_bad_plain, r.kind.ordinal + 1)
+            else stringResource(R.string.ghost_bad, r.kind.ordinal + 1, names),
+        )
+    }
+}
+
+@Composable
+private fun patternLine(res: GhostResult): String {
+    val others = res.gestures > 0
+    val spots = stringArrayResource(R.array.ghost_spot)
+    return when (val p = res.pattern) {
+        is GhostPattern.SameSpot -> stringResource(if (others) R.string.ghost_pat_spot_others else R.string.ghost_pat_spot, p.matching, p.of, spots[spotIndex(p.spot)])
+        is GhostPattern.AfterTopTap -> stringResource(
+            if (others) R.string.ghost_pat_tap_others else R.string.ghost_pat_tap, p.matching, p.of, p.coverPct, maxOf(1, (100.0 / maxOf(1, p.coverPct)).roundToInt()),
+        )
+        is GhostPattern.NearEdges -> stringResource(if (others) R.string.ghost_pat_edges_others else R.string.ghost_pat_edges, p.matching, p.of)
+        is GhostPattern.None -> stringResource(if (others) R.string.ghost_pat_none_others else R.string.ghost_pat_none)
+        null -> ""
+    }
+}
+
+/** Index into `ghost_spot`: the four edges, then the thirds, row by row from the top left. */
+private fun spotIndex(s: Spot) = s.edge?.ordinal ?: (4 + s.down.ordinal * 3 + s.across.ordinal)
+
+/** The bottom screen at a quarter: the edge strips shaded, each touch a dot. */
+@Composable
+private fun MiniMap(r: GhostRound) {
+    val w = 180.dp
+    val h = w * (r.heightDp / r.widthDp.coerceAtLeast(1f))
+    val dot = MaterialTheme.colorScheme.onSurface
+    val edge = MaterialTheme.colorScheme.outlineVariant
+    Canvas(Modifier.size(w, h).clip(RoundedCornerShape(8.dp)).background(Color(0xFF0C0D0F)).border(1.dp, edge, RoundedCornerShape(8.dp))) {
+        val k = size.width / r.widthDp.coerceAtLeast(1f)
+        val strip = GhostRules.EDGE_DP * k
+        drawRect(Color(0xFF1A1B1F), Offset.Zero, Size(strip, size.height))
+        drawRect(Color(0xFF1A1B1F), Offset(size.width - strip, 0f), Size(strip, size.height))
+        r.touches.forEach { c -> drawCircle(dot, 4.dp.toPx(), Offset(c.x * k, c.y * k)) }
+    }
+}
+
+@Composable
+private fun RoundsTable(rounds: List<GhostRound>) {
+    val weights = listOf(150f, 110f, 90f, 375f)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val tableNames = stringArrayResource(R.array.ghost_kind_table)
+    @Composable
+    fun Line(cells: List<String>, head: Boolean) {
+        Row(Modifier.fillMaxWidth()) {
+            cells.forEachIndexed { i, text ->
+                Text(
+                    text, Modifier.weight(weights[i]).padding(top = if (head) 6.dp else 8.dp, bottom = if (head) 6.dp else 8.dp, end = 8.dp),
+                    style = MaterialTheme.typography.bodySmall, color = if (head || i == 1) muted else MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(if (head) MaterialTheme.colorScheme.outlineVariant else Color(0xFF2A2B30)))
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Line(listOf(R.string.ghost_col_round, R.string.ghost_col_power, R.string.ghost_col_touches, R.string.ghost_col_look).map { stringResource(it) }, head = true)
+        rounds.takeLast(6).forEach { r ->
+            var name = stringResource(R.string.ghost_table_name, r.kind.ordinal + 1, tableNames[r.kind.ordinal])
+            if (r.servicesAsked && r.kind == GhostKind.TOP_ONLY) name = stringResource(R.string.ghost_table_asked, name)
+            if (r.long) name = stringResource(R.string.ghost_table_long, name)
+            val pow = stringResource(if (r.powerStart.charging) R.string.ghost_pow_charging else R.string.ghost_pow_battery)
+            val power = r.powerStart.tempC?.let { stringResource(R.string.ghost_pow_temp, pow, it.roundToInt()) } ?: pow
+            Line(listOf(name, power, r.touches.size.toString(), look(r)), head = false)
+        }
+    }
+}
+
+/** The table's "What it looks like". */
+@Composable
+private fun look(r: GhostRound): String {
+    val res = remember(r) { GhostRead.read(r) }
+    val spots = stringArrayResource(R.array.ghost_spot)
+    val text = when {
+        res.tooOften -> stringResource(R.string.ghost_look_often)
+        res.verdict == GhostVerdict.NOTHING -> stringResource(R.string.ghost_look_nothing)
+        res.verdict == GhostVerdict.TOO_FEW -> stringResource(R.string.ghost_look_few)
+        else -> when (val p = res.pattern) {
+            is GhostPattern.SameSpot -> stringResource(R.string.ghost_look_spot, spots[spotIndex(p.spot)], p.matching)
+            is GhostPattern.AfterTopTap -> stringResource(R.string.ghost_look_tap, p.matching)
+            is GhostPattern.NearEdges -> stringResource(R.string.ghost_look_edges, p.matching)
+            else -> res.afterTaps?.takeIf { it > 0 }?.let { stringResource(R.string.ghost_look_none_taps, it) } ?: stringResource(R.string.ghost_look_none)
+        }
+    }
+    return if (r.badRound4) stringResource(R.string.ghost_look_bad, text) else text
+}
+
+/**
+ * Under the table, right after a change: the touches went away (one clean round can be luck: put it back first), came
+ * back, or stayed (that change alone doesn't explain them).
+ */
+@Composable
+private fun compareLine(rounds: List<GhostRound>, f: GhostSoFar): String? {
+    val last = rounds.lastIndex
+    if (last < 0) return null
+    f.maybe.firstOrNull { last in it.from }?.let { m ->
+        val with = rounds[m.from[0]].touches.size
+        return when (m.factor) {
+            GhostFactor.CHARGER -> m.back?.let { stringResource(R.string.ghost_cmp_charger_back, it) } ?: stringResource(R.string.ghost_cmp_charger_gone, with)
+            GhostFactor.SERVICES -> m.back?.let { stringResource(R.string.ghost_cmp_services_back, it) } ?: stringResource(R.string.ghost_cmp_services_gone, with)
+            GhostFactor.MOISTURE -> stringResource(R.string.ghost_cmp_clean_gone, with)
+            GhostFactor.PROTECTOR -> stringResource(R.string.ghost_cmp_protector_gone)
+            GhostFactor.HANDS -> null
+        }
+    }
+    val r = rounds[last]
+    val n = r.touches.size
+    if (n <= GhostRules.TOO_FEW_MAX) return null
+    return when {
+        r.kind == GhostKind.NO_CHARGER && r.unplugged -> stringResource(R.string.ghost_cmp_charger_still, n)
+        r.kind == GhostKind.SERVICES_OFF && r.servicesOff -> stringResource(R.string.ghost_cmp_services_still, n)
+        r.kind == GhostKind.CLEAN_DRY -> stringResource(R.string.ghost_cmp_clean_still, n)
+        r.kind == GhostKind.NO_PROTECTOR -> stringResource(R.string.ghost_cmp_protector_still, n)
+        else -> null
+    }
+}
+
+/** So far: what was seen, what is ruled out, what may matter (only when something does), and the one next step. */
+@Composable
+private fun SoFar(rounds: List<GhostRound>, f: GhostSoFar) {
+    Strong(stringResource(R.string.ghost_sofar))
+    val seenKind = f.seenKind
+    val seen = if (f.seenTouches > 0 && seenKind != null) pluralStringResource(R.plurals.ghost_seen, f.seenTouches, f.seenTouches, seenKind.ordinal + 1)
+    else pluralStringResource(R.plurals.ghost_seen_none, f.rounds, f.rounds, f.minutes)
+    val outs = stringArrayResource(R.array.ghost_out)
+    val out = if (f.ruledOut.isEmpty()) stringResource(R.string.ghost_out_none) else f.ruledOut.joinToString("; ") { outs[it.ordinal] } + "."
+    val maybe = f.maybe.map { maybeText(it, rounds) }
+    Bullet(stringResource(R.string.ghost_seen_label), seen)
+    Bullet(stringResource(R.string.ghost_out_label), out)
+    if (maybe.isNotEmpty()) Bullet(stringResource(R.string.ghost_maybe_label), maybe.joinToString("; "))
+    Bullet(stringResource(R.string.ghost_next_label), nextText(f))
+}
+
+@Composable
+private fun maybeText(m: GhostMaybe, rounds: List<GhostRound>): String = when (m.factor) {
+    GhostFactor.CHARGER -> m.back?.let { stringResource(R.string.ghost_maybe_charger_back, it) } ?: stringResource(R.string.ghost_maybe_charger_gone)
+    GhostFactor.SERVICES -> m.back?.let { stringResource(R.string.ghost_maybe_services_back, it) }
+        ?: if (m.from.getOrNull(1)?.let { rounds.getOrNull(it)?.kind } == GhostKind.TOP_ONLY) stringResource(R.string.ghost_maybe_services_gone_tap)
+        else stringResource(R.string.ghost_maybe_services_gone)
+    GhostFactor.MOISTURE -> stringResource(R.string.ghost_maybe_clean)
+    GhostFactor.PROTECTOR -> stringResource(R.string.ghost_maybe_protector)
+    GhostFactor.HANDS -> ""
+}
+
+@Composable
+private fun nextText(f: GhostSoFar): String = when (f.step.next) {
+    GhostNext.ROUND_1 -> stringResource(R.string.ghost_next_round1)
+    GhostNext.ROUND_2 -> stringResource(R.string.ghost_next_round2)
+    GhostNext.ROUND_2_AGAIN -> stringResource(R.string.ghost_next_round2_again)
+    GhostNext.NOTHING_SHORT -> stringResource(R.string.ghost_next_nothing_short, f.step.minutes)
+    GhostNext.NOTHING_LONG -> stringResource(R.string.ghost_next_nothing_long, f.step.minutes)
+    GhostNext.TOO_FEW_SHORT -> stringResource(R.string.ghost_next_few_short)
+    GhostNext.TOO_FEW_LONG -> stringResource(R.string.ghost_next_few_long)
+    GhostNext.ROUND_2_NO_SERVICES -> stringResource(R.string.ghost_next_round2_services)
+    GhostNext.ONLY_WHILE_TAPPING -> stringResource(R.string.ghost_next_only_tapping)
+    GhostNext.CHARGER_BACK_IN -> stringResource(R.string.ghost_next_charger_back)
+    GhostNext.SERVICES_BACK_ON -> stringResource(R.string.ghost_next_services_back)
+    GhostNext.OTHER_CHARGER -> stringResource(R.string.ghost_next_other_charger)
+    GhostNext.FIND_THE_APP -> stringResource(R.string.ghost_next_find_app)
+    GhostNext.CLEAN_GONE -> stringResource(R.string.ghost_next_clean_gone)
+    GhostNext.PROTECTOR_GONE -> stringResource(R.string.ghost_next_protector_gone)
+    GhostNext.QUIET -> stringResource(R.string.ghost_next_quiet, f.step.before)
+    GhostNext.NO_CHARGER -> stringResource(R.string.ghost_next_no_charger)
+    GhostNext.ROUND_4 -> stringResource(R.string.ghost_next_round4)
+    GhostNext.ROUND_4_AGAIN -> stringResource(R.string.ghost_next_round4_again)
+    GhostNext.CLEAN_DRY -> stringResource(R.string.ghost_next_clean)
+    GhostNext.NO_PROTECTOR -> stringResource(R.string.ghost_next_protector)
+    GhostNext.SUPPORT -> stringResource(R.string.ghost_next_support)
+    GhostNext.AGAIN -> stringResource(R.string.ghost_next_again)
+}
+
+// ---------------------------------------------------------------- small pieces
+
+/** The charge state, followed while the card is shown: round 3's Start waits for the charger to come out. */
+@Composable
+private fun rememberCharging(): Boolean {
+    val context = LocalContext.current
+    var charging by remember { mutableStateOf(ghostPower(context).charging) }
+    DisposableEffect(context) {
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                charging = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+            }
+        }
+        ContextCompat.registerReceiver(context, r, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        onDispose { context.unregisterReceiver(r) }
+    }
+    return charging
+}
+
+private fun bold(head: String, tail: String? = null) = buildAnnotatedString {
+    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(head) }
+    if (!tail.isNullOrEmpty()) {
+        append(" ")
+        append(tail)
+    }
+}
+
+@Composable
+private fun IconLine(icon: ImageVector, tint: Color, text: AnnotatedString, color: Color = MaterialTheme.colorScheme.onSurface) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(icon, null, tint = tint, modifier = Modifier.padding(top = 1.dp).size(20.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = color)
+    }
+}
+
+@Composable
+private fun Bullet(label: String, text: String) = Text(
+    buildAnnotatedString {
+        append("• ")
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(label) }
+        append(" ")
+        append(text)
+    },
+    style = MaterialTheme.typography.bodyLarge,
+)
+
+@Composable
+private fun Strong(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+
+@Composable
+private fun Muted(text: String) =
+    Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)

@@ -32,3 +32,24 @@ fun ghostPower(context: Context): GhostPower {
 /** Other apps' accessibility services on now. */
 fun ghostServices(context: Context): Int =
     GhostRead.otherServices(Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), context.packageName)
+
+/** An accessibility service that is on, by its name as Android's settings show it. */
+data class GhostService(val name: String, val who: Who) {
+    enum class Who { OTHER, AYANEO, HINGE }
+}
+
+/** The accessibility services on now, other apps' first: names for the screen only, never for the report. */
+fun ghostServiceNames(context: Context): List<GhostService> {
+    val pm = context.packageManager
+    val on = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        .split(':').mapNotNull { android.content.ComponentName.unflattenFromString(it) }
+    return on.map { cn ->
+        val name = runCatching { pm.getServiceInfo(cn, 0).loadLabel(pm).toString() }.getOrNull()?.takeIf { it.isNotBlank() } ?: cn.packageName
+        val who = when {
+            cn.packageName == context.packageName -> GhostService.Who.HINGE
+            cn.packageName.startsWith("com.ayaneo.") -> GhostService.Who.AYANEO
+            else -> GhostService.Who.OTHER
+        }
+        GhostService(name, who)
+    }.sortedBy { it.who.ordinal }
+}

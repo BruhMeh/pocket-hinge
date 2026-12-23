@@ -37,7 +37,10 @@ permission back.
   page holds its saved guides, guide links, a note, a checklist and your own files, and links to its app's screen
   settings.
 - **Touch:** tests for the bottom touch screen (latency, accuracy, ghost touches), the bottom touch lock, and two
-  lasting fixes (top refresh rate, the edge-Back strip). While a Pocket Nuts profile holds the refresh rate, Hinge
+  lasting fixes (top refresh rate, the edge-Back strip). The Ghost recorder runs in rounds of 60 s (or 10 minutes)
+  with the DS on a table: the bottom screen shows where each touch lands, and the card compares rounds (touching only
+  the top screen, without the charger, with other apps' accessibility services off, after cleaning, without the
+  protector), says what they rule out and gives one next step. Rounds are kept until you clear them. While a Pocket Nuts profile holds the refresh rate, Hinge
   leaves it alone and says so; Put everything back keeps it for later.
 - **Panel:** the bottom panel's settings.
 - **Settings:** access, Safety, extras, automation, updates, and Report on GitHub and Copy diagnostics in About.

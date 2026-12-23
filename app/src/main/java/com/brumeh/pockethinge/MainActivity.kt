@@ -311,6 +311,7 @@ class MainActivity : ComponentActivity() {
                                     ) { CompositionLocalProvider(LocalPageStart provides pageStart, LocalRailShown provides true, content = content) }
                                     HintBar(
                                         when {
+                                            com.brumeh.pockethinge.ui.roundHold.value -> stringResource(R.string.hint_bar_stop)
                                             openConfirms.intValue > 0 -> stringResource(R.string.hint_bar_confirm)
                                             backLabel != null -> stringResource(R.string.hint_bar_page, backLabel.orEmpty())
                                             else -> stringResource(R.string.hint_bar)
@@ -336,6 +337,7 @@ class MainActivity : ComponentActivity() {
                             Box(Modifier.weight(1f)) { content() }
                             HintBar(
                                 when {
+                                    com.brumeh.pockethinge.ui.roundHold.value -> stringResource(R.string.hint_bar_stop)
                                     openConfirms.intValue > 0 -> stringResource(R.string.hint_bar_confirm)
                                     screen == Screen.SETUP -> stringResource(R.string.hint_bar_setup)
                                     backLabel != null -> stringResource(R.string.hint_bar_page, backLabel.orEmpty())
@@ -358,6 +360,7 @@ class MainActivity : ComponentActivity() {
             else -> return super.dispatchKeyEvent(event)
         }
         val walk = sectionStep ?: return super.dispatchKeyEvent(event)
+        if (com.brumeh.pockethinge.ui.roundHold.value) return true
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) walk(step)
         return true
     }

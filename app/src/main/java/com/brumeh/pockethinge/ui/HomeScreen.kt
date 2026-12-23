@@ -175,7 +175,7 @@ internal fun Page(title: Int, vm: HomeViewModel, name: String? = null, content: 
                 Modifier
                     .widthIn(max = 900.dp)
                     .fillMaxWidth()
-                    .dpadScrollPane(scroll).moreBelowFade(scroll.state).verticalScroll(scroll.state).padding(bottom = PaneEnd)
+                    .dpadScrollPane(scroll).moreBelowFade(scroll.state).verticalScroll(scroll.state, enabled = !roundHold.value).padding(bottom = PaneEnd)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) { content() }

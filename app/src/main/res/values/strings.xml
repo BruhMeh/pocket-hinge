@@ -14,6 +14,7 @@
     <string name="hint_bar_page">Ⓐ Select\u00A0\u00A0\u00A0 Ⓑ %1$s\u00A0\u00A0\u00A0 L1/R1 Sections</string>
     <string name="hint_bar_setup">Ⓐ Select</string>
     <string name="hint_bar_confirm">Ⓐ Select\u00A0\u00A0\u00A0 Ⓑ Cancel\u00A0\u00A0\u00A0 L1/R1 Sections</string>
+    <string name="hint_bar_stop">Ⓐ Stop\u00A0\u00A0\u00A0 Ⓑ Stop</string>
     <string name="nav_home">Home</string>
     <string name="nav_settings">Settings</string>
     <string name="back">Back</string>
@@ -231,7 +232,6 @@
     <string name="test_running">Running on the bottom screen.</string>
     <string name="test_none">Needs shell access, or permission to show Hinge over other apps.</string>
     <string name="test_tap_bottom">Tap the target · %1$d of %2$d</string>
-    <string name="test_ghost_bottom">Don\'t touch this screen · touches seen: %1$d</string>
     <string name="check_title">Check</string>
     <string name="check_desc">About 30 s: tap the 20 targets on the bottom screen as they appear. Hinge measures how fast taps arrive and which ones the panel misses.</string>
     <string name="check_good">Touch works well: taps arrive in %1$d ms, %2$d of %3$d registered.</string>
@@ -248,9 +248,6 @@
     <string name="acc_misses">Some taps were not seen: soft tips sit at the panel\'s threshold. Press firmer or use a silicone tip.</string>
     <string name="acc_imprecise">Taps land off target: aim at the centre, or try a finer tip.</string>
     <string name="ghost_title">Ghost recorder</string>
-    <string name="ghost_desc">Records for 60 s while nobody touches the bottom screen. Any touch it sees is a ghost touch.</string>
-    <string name="ghost_none">No touches in %1$d s: no ghost touches.</string>
-    <string name="ghost_some">%1$d touches in %2$d s that nobody made: ghost touches. Note when they happen (charging, a game) and lock bottom touch while playing.</string>
     <!-- Games and the Hinge helper -->
     <string name="nav_apps">Apps</string>
     <string name="nav_guides">Guides</string>
@@ -641,4 +638,215 @@
     <string name="keeps_bottom_title">Other screen</string>
     <string name="keeps_bottom_switch">Can use the other screen</string>
     <string name="keeps_bottom_desc">While a game runs on one screen, the panel shows on the other, over whatever is there. On: this app keeps the other screen, and the panel stays away while it is on either screen; a launcher or frontend keeps it only while you browse in it, until it starts a game. On by default for dual-screen emulators, launchers and frontends, and apps set to open on the bottom.</string>
+    <!-- Ghost recorder -->
+    <string name="ghost_desc">Records where and when the bottom screen sees a touch while nobody touches it. Each round takes 60 s. Put the DS on a table before you start.</string>
+    <string-array name="ghost_kind_title">
+        <item>Still</item>
+        <item>Touch only the top</item>
+        <item>Without the charger</item>
+        <item>Other apps\' services off</item>
+        <item>Clean and dry</item>
+        <item>Without the protector</item>
+    </string-array>
+    <string-array name="ghost_kind_table">
+        <item>Still</item>
+        <item>Top only</item>
+        <item>No charger</item>
+        <item>Services off</item>
+        <item>Clean and dry</item>
+        <item>No protector</item>
+    </string-array>
+    <string-array name="ghost_kind_line">
+        <item>Still: DS on a table, nobody touches it.</item>
+        <item>Touch only the top: tap the top screen as in a game; leave the bottom alone.</item>
+        <item>Without the charger: unplugged, DS on a table.</item>
+        <item>Other apps\' services off: their accessibility services turned off.</item>
+        <item>Clean and dry: bottom screen wiped with a dry cloth, dry hands.</item>
+        <item>Without the protector: do this last. A protector can tear or stop sticking once it is off.</item>
+    </string-array>
+    <string-array name="ghost_spot">
+        <item>left edge</item>
+        <item>right edge</item>
+        <item>top edge</item>
+        <item>bottom edge</item>
+        <item>top left</item>
+        <item>top</item>
+        <item>top right</item>
+        <item>left</item>
+        <item>middle</item>
+        <item>right</item>
+        <item>bottom left</item>
+        <item>bottom</item>
+        <item>bottom right</item>
+    </string-array>
+    <string name="ghost_start_round">Start round %1$d: %2$s</string>
+    <string name="ghost_start_again">Start round %1$d again</string>
+    <string name="ghost_start_plain">Start round %1$d</string>
+    <string name="ghost_record_long">Record 10 min</string>
+    <string name="ghost_other">Other round…</string>
+    <string name="ghost_clear">Clear rounds</string>
+    <plurals name="ghost_clear_ask">
+        <item quantity="one">Clear the round?</item>
+        <item quantity="other">Clear all %1$d rounds?</item>
+    </plurals>
+    <string name="ghost_clear_detail">Their results and maps are gone for good, and the report won\'t include them.</string>
+    <string name="ghost_clear_do">Clear</string>
+    <string name="ghost_btn_round2">Next: touch only the top</string>
+    <string name="ghost_btn_charger_back">Next: again with the charger</string>
+    <string name="ghost_btn_services_back">Next: again with the services on</string>
+    <string name="ghost_btn_other_charger">Next: with another charger</string>
+    <string name="ghost_btn_one_service">Next: one service back on</string>
+    <string name="ghost_btn_no_charger">Next: without the charger</string>
+    <string name="ghost_btn_clean">Next: clean and dry</string>
+    <string name="ghost_btn_protector">Next: without the protector</string>
+    <string name="ghost_block_locked">Bottom touch is locked, so nothing can be recorded. Unlock it in Lock bottom touch, below.</string>
+    <string name="ghost_block_off">The bottom screen is off. Turn it on to record.</string>
+    <string name="ghost_block_charging">Still charging. Unplug the charger to start this round.</string>
+    <string name="ghost_protector_warn">Removing a protector can tear it or stop it sticking. Do this round last, and only if the touches keep coming.</string>
+    <string name="ghost_cd_title">Round %1$d · %2$s · starts in %3$d s</string>
+    <string name="ghost_cd_body">Put the DS on a table and take your hands off it. Touches start counting at 0.</string>
+    <string name="ghost_cd_stop">Press A to stop. Stopping, or leaving this page, ends the round without a result.</string>
+    <string name="ghost_rec_title">Round %1$d · %2$s · recording</string>
+    <string name="ghost_rec_time">%1$s of %2$s</string>
+    <string name="ghost_rec_touches">Touches so far: %1$d</string>
+    <string name="ghost_rec_charging">Charging · %1$d °C</string>
+    <string name="ghost_rec_battery">On battery · %1$d °C</string>
+    <string name="ghost_rec_battery_plain">On battery</string>
+    <string name="ghost_rec_hands">Hands off the DS until the end. The bottom screen shows where each touch lands.</string>
+    <string name="ghost_r2_title">Round 2 · %1$s · %2$s left</string>
+    <string name="ghost_r2_now">Tap now</string>
+    <string name="ghost_r2_wait">Wait for the next one</string>
+    <string name="ghost_r2_taps">Taps on top: %1$d · on time: %2$d</string>
+    <string name="ghost_r2_hint">Tap once each time the box lights up. Leave the bottom screen alone.</string>
+    <string name="ghost_r2_bottom">Bottom touches so far: %1$d</string>
+    <string name="ghost_b_letgo">Put the DS down and let go</string>
+    <string name="ghost_b_starts">Recording starts in %1$d s</string>
+    <string name="ghost_b_dont_left">Don\'t touch this screen · %1$s left</string>
+    <string name="ghost_b_r2">Round 2: touch only the top screen · %1$s left</string>
+    <string name="ghost_b_dont">Don\'t touch this screen</string>
+    <string name="ghost_b_after">%1$s s after a top tap</string>
+    <string name="ghost_b_after_short">%1$s s after</string>
+    <string name="ghost_b_no_tap">no top tap before it</string>
+    <string name="ghost_svc_title">Round %1$d · Other apps\' services off</string>
+    <string name="ghost_svc_title_again">Round %1$d again · Other apps\' services off</string>
+    <string name="ghost_svc_on">Apps with an accessibility service on can make touches on the screen. On now:</string>
+    <string name="ghost_svc_keep">keep on</string>
+    <string name="ghost_svc_hinge">taps only on top, with the touchpad on</string>
+    <string name="ghost_svc_how">Turn off the others in Android\'s Accessibility settings, record this round, then turn them back on. Keep AYANEO\'s services on: the buttons and screens need them. Hinge never turns them off for you.</string>
+    <string name="ghost_svc_open">Open Accessibility settings</string>
+    <string name="ghost_len_round">60 s</string>
+    <string name="ghost_len_long">10 min</string>
+    <string name="ghost_res_none">No touches seen in %1$s.</string>
+    <string name="ghost_res_none_detail">That doesn\'t rule out touches that come rarely. Record again when they usually happen, for example while charging, or record for 10 minutes.</string>
+    <plurals name="ghost_res_few">
+        <item quantity="one">%1$d touch in %2$s.</item>
+        <item quantity="other">%1$d touches in %2$s.</item>
+    </plurals>
+    <string name="ghost_res_few_tail">Too few to see a pattern.</string>
+    <string name="ghost_res_seen">%1$d touches in %2$s. If nobody touched the DS, something else did.</string>
+    <string name="ghost_touch_line">%1$s · %2$s · %3$d ms</string>
+    <string name="ghost_singles">Each was a single contact; none moved.</string>
+    <string name="ghost_pill">Touches on AYANEO\'s ••• button at the top can\'t be seen.</string>
+    <string name="ghost_pat_spot">%1$d of %2$d landed in the same spot: %3$s.</string>
+    <string name="ghost_pat_spot_others">%1$d of %2$d others landed in the same spot: %3$s.</string>
+    <string name="ghost_pat_tap">%1$d of %2$d came less than 0.5 s after a tap on the top screen. The taps covered %3$d %% of the round, so by chance about 1 in %4$d would. An app that makes touches can do this; it isn\'t proof.</string>
+    <string name="ghost_pat_tap_others">%1$d of %2$d others came less than 0.5 s after a tap on the top screen. The taps covered %3$d %% of the round, so by chance about 1 in %4$d would. An app that makes touches can do this; it isn\'t proof.</string>
+    <string name="ghost_pat_edges">%1$d of %2$d landed near the edges.</string>
+    <string name="ghost_pat_edges_others">%1$d of %2$d others landed near the edges.</string>
+    <string name="ghost_pat_none">No pattern: they landed in different places.</string>
+    <string name="ghost_pat_none_others">No pattern among the others: they landed in different places.</string>
+    <plurals name="ghost_back">
+        <item quantity="one">%1$d started at a side edge and moved inward, like Android\'s Back gesture. A hand usually makes these, but a false touch can look the same.</item>
+        <item quantity="other">%1$d started at a side edge and moved inward, like Android\'s Back gesture. A hand usually makes these, but a false touch can look the same.</item>
+    </plurals>
+    <plurals name="ghost_swap">
+        <item quantity="one">%1$d was three contacts at once, like AYANEO\'s swap-screens gesture.</item>
+        <item quantity="other">%1$d were three contacts at once, like AYANEO\'s swap-screens gesture.</item>
+    </plurals>
+    <string name="ghost_too_often">You tapped the top screen too often to tell (the taps covered %1$d %% of the round). Tap only when the box lights up, and record round 2 again.</string>
+    <string name="ghost_bad">Round %1$d: another app\'s service was on at the start or at the end (%2$s), so this round rules nothing out about services. Its touches still count.</string>
+    <string name="ghost_bad_plain">Round %1$d: another app\'s service was on at the start or at the end, so this round rules nothing out about services. Its touches still count.</string>
+    <string name="ghost_stopped_left">Round %1$d stopped at %2$s: Hinge left the screen. Nothing from this round counts.</string>
+    <string name="ghost_stopped_left_detail">Rounds only count while this page stays open. Start it again when you\'re ready.</string>
+    <string name="ghost_stopped_user">Round %1$d stopped at %2$s. Nothing from this round counts.</string>
+    <string name="ghost_col_round">Round</string>
+    <string name="ghost_col_power">Power</string>
+    <string name="ghost_col_touches">Touches</string>
+    <string name="ghost_col_look">What it looks like</string>
+    <string name="ghost_table_name">%1$d · %2$s</string>
+    <string name="ghost_table_long">%1$s, 10 min</string>
+    <string name="ghost_table_asked">%1$s, services off</string>
+    <string name="ghost_pow_charging">Charging</string>
+    <string name="ghost_pow_battery">Battery</string>
+    <string name="ghost_pow_temp">%1$s %2$d °C</string>
+    <string name="ghost_look_nothing">Nothing seen</string>
+    <string name="ghost_look_few">Too few to tell</string>
+    <string name="ghost_look_spot">Same spot, %1$s (%2$d)</string>
+    <string name="ghost_look_tap">%1$d within 0.5 s of a top tap</string>
+    <string name="ghost_look_edges">Near the edges (%1$d)</string>
+    <string name="ghost_look_none">No pattern</string>
+    <string name="ghost_look_none_taps">No pattern (%1$d within 0.5 s)</string>
+    <string name="ghost_look_often">Tapped too often to tell</string>
+    <string name="ghost_look_bad">%1$s (a service was on)</string>
+    <string name="ghost_cmp_charger_gone">Without the charger: 0, after %1$d with it. One clean round can be luck: plug the charger back in and record again to see if they come back.</string>
+    <string name="ghost_cmp_services_gone">With the services off: 0, after %1$d with them on. One clean round can be luck: turn the services back on and record again to see if they come back.</string>
+    <string name="ghost_cmp_clean_gone">After cleaning: 0, after %1$d before cleaning. One clean round can be luck.</string>
+    <string name="ghost_cmp_protector_gone">They stopped without the protector. It may have been the cause, but one round can be luck.</string>
+    <string name="ghost_cmp_charger_back">They came back with the charger (%1$d) and stayed away without it (0). The charger or its cable may be causing them: try another one.</string>
+    <string name="ghost_cmp_services_back">They came back with the services on (%1$d) and stayed away with them off (0). One of the other apps may be causing them.</string>
+    <string name="ghost_cmp_charger_still">Without the charger: %1$d. The charger alone doesn\'t explain them.</string>
+    <string name="ghost_cmp_services_still">With the services off: %1$d. Other apps\' services alone don\'t explain them.</string>
+    <string name="ghost_cmp_clean_still">After cleaning: %1$d. Moisture or dirt alone doesn\'t explain them.</string>
+    <string name="ghost_cmp_protector_still">Without the protector: %1$d. The protector alone doesn\'t explain them.</string>
+    <string name="ghost_sofar">So far</string>
+    <string name="ghost_seen_label">Seen:</string>
+    <string name="ghost_out_label">Ruled out:</string>
+    <string name="ghost_maybe_label">Maybe:</string>
+    <string name="ghost_next_label">Next:</string>
+    <plurals name="ghost_seen">
+        <item quantity="one">%1$d touch in round %2$d. If nobody touched the DS during it, something else made it.</item>
+        <item quantity="other">%1$d touches in round %2$d. If nobody touched the DS during it, something else made them.</item>
+    </plurals>
+    <plurals name="ghost_seen_none">
+        <item quantity="one">no touches in %1$d round (%2$d min).</item>
+        <item quantity="other">no touches in %1$d rounds (%2$d min).</item>
+    </plurals>
+    <string-array name="ghost_out">
+        <item>your hands, if the DS stayed on the table</item>
+        <item>the charger alone (4 or more came on battery)</item>
+        <item>other apps\' services (the touches came with all of them off)</item>
+        <item>moisture or dirt (4 or more came after cleaning)</item>
+        <item>the protector (4 or more came without it)</item>
+    </string-array>
+    <string name="ghost_out_none">nothing yet.</string>
+    <string name="ghost_maybe_charger_gone">the charger. 0 without it, once.</string>
+    <string name="ghost_maybe_charger_back">the charger or its cable. They came back with it (%1$d) and stayed away without it (0).</string>
+    <string name="ghost_maybe_services_gone">other apps\' services. 0 with them off, once.</string>
+    <string name="ghost_maybe_services_gone_tap">other apps\' services. In round 2, 0 with them off, once.</string>
+    <string name="ghost_maybe_services_back">one of the other apps. They came back with the services on (%1$d) and stayed away with them off (0).</string>
+    <string name="ghost_maybe_clean">moisture or dirt. 0 after cleaning, once.</string>
+    <string name="ghost_maybe_protector">the protector. 0 without it, once.</string>
+    <string name="ghost_next_round1">Record round 1: the DS still on a table.</string>
+    <string name="ghost_next_round2">Record round 2: tap only the top screen.</string>
+    <string name="ghost_next_round2_again">Record round 2 again, tapping only when the box lights up.</string>
+    <string name="ghost_next_nothing_short">No touches seen in %1$d min. Record for 10 minutes, ideally when they usually happen (for example while charging).</string>
+    <string name="ghost_next_nothing_long">No touches seen in %1$d min. If you still see them, record again while they happen.</string>
+    <string name="ghost_next_few_short">Too few to tell. Record for 10 minutes.</string>
+    <string name="ghost_next_few_long">Still too few to tell. Record again for 10 minutes when they usually happen. If you contact AYANEO support, send them the report.</string>
+    <string name="ghost_next_round2_services">Turn off other apps\' accessibility services and record round 2 again.</string>
+    <string name="ghost_next_only_tapping">The touches came only while you tapped the top screen. Put the DS on a table, tap with one finger, and record round 2 again.</string>
+    <string name="ghost_next_charger_back">Plug the charger back in and record again, to see if they come back.</string>
+    <string name="ghost_next_services_back">Turn the services back on and record again, to see if they come back.</string>
+    <string name="ghost_next_other_charger">Try another charger and cable, and record again.</string>
+    <string name="ghost_next_find_app">Find the app: turn the services back on one at a time and record after each.</string>
+    <string name="ghost_next_clean_gone">They stopped after cleaning. Keep the screen and your hands dry. Record for 10 minutes to check.</string>
+    <string name="ghost_next_protector_gone">They stopped without the protector. One round can be luck: record for 10 minutes to check.</string>
+    <string name="ghost_next_quiet">No touches in the last 2 still rounds, after %1$d before. They may come rarely: record for 10 minutes when they usually happen.</string>
+    <string name="ghost_next_no_charger">Record without the charger.</string>
+    <string name="ghost_next_round4">Turn off other apps\' accessibility services and record round 4.</string>
+    <string name="ghost_next_round4_again">Turn off every other app\'s service, keep them off until the round ends, and record round 4 again.</string>
+    <string name="ghost_next_clean">Wipe the bottom screen with a dry cloth, dry your hands, and record.</string>
+    <string name="ghost_next_protector">Last step: record without the screen protector. Removing it can tear it or stop it sticking.</string>
+    <string name="ghost_next_support">They came in every round. Contact AYANEO support about the screen and send them the report. Until then, lock bottom touch while you play.</string>
+    <string name="ghost_next_again">Record again when the touches usually happen. If you contact AYANEO support, send them the report.</string>
 </resources>

@@ -4,6 +4,7 @@
     <string name="hint_bar_page">Ⓐ Selecionar\u00A0\u00A0\u00A0 Ⓑ %1$s\u00A0\u00A0\u00A0 L1/R1 Seções</string>
     <string name="hint_bar_setup">Ⓐ Selecionar</string>
     <string name="hint_bar_confirm">Ⓐ Selecionar\u00A0\u00A0\u00A0 Ⓑ Cancelar\u00A0\u00A0\u00A0 L1/R1 Seções</string>
+    <string name="hint_bar_stop">Ⓐ Parar\u00A0\u00A0\u00A0 Ⓑ Parar</string>
     <string name="nav_home">Início</string>
     <string name="nav_settings">Configurações</string>
     <string name="back">Voltar</string>
@@ -209,7 +210,6 @@
     <string name="test_running">Rodando na tela de baixo.</string>
     <string name="test_none">Precisa de acesso shell, ou de permissão para mostrar o Hinge sobre outros apps.</string>
     <string name="test_tap_bottom">Toque no alvo · %1$d de %2$d</string>
-    <string name="test_ghost_bottom">Não toque nesta tela · toques vistos: %1$d</string>
     <string name="check_title">Verificação</string>
     <string name="check_desc">Cerca de 30 s: toque nos 20 alvos da tela de baixo conforme aparecem. O Hinge mede a rapidez com que os toques chegam e quais o painel perde.</string>
     <string name="check_good">O toque está bom: os toques chegam em %1$d ms, %2$d de %3$d registrados.</string>
@@ -226,9 +226,6 @@
     <string name="acc_misses">Alguns toques não foram vistos: pontas macias ficam no limite do painel. Pressione mais firme ou use uma ponta de silicone.</string>
     <string name="acc_imprecise">Os toques caem fora do alvo: mire no centro ou tente uma ponta mais fina.</string>
     <string name="ghost_title">Gravador de toques fantasma</string>
-    <string name="ghost_desc">Grava por 60 s enquanto ninguém toca a tela de baixo. Qualquer toque visto é um toque fantasma.</string>
-    <string name="ghost_none">Nenhum toque em %1$d s: sem toques fantasma.</string>
-    <string name="ghost_some">%1$d toques em %2$d s que ninguém fez: toques fantasma. Anote quando acontecem (carregando, num jogo) e bloqueie o toque de baixo enquanto joga.</string>
     <string name="nav_apps">Apps</string>
     <string name="nav_guides">Guias</string>
     <string name="cat_playing">Jogando agora</string>
@@ -618,4 +615,215 @@
     <string name="keeps_bottom_title">Outra tela</string>
     <string name="keeps_bottom_switch">Pode usar a outra tela</string>
     <string name="keeps_bottom_desc">Enquanto um jogo roda numa tela, o painel aparece na outra, sobre o que estiver lá. Ligado: este app fica com a outra tela, e o painel não aparece enquanto ele está em qualquer uma das telas; um launcher ou frontend fica com ela só enquanto você navega nele, até abrir um jogo. Ligado por padrão para emuladores de duas telas, launchers e frontends, e apps definidos para abrir na tela de baixo.</string>
+    <!-- Ghost recorder -->
+    <string name="ghost_desc">Grava onde e quando a tela de baixo vê um toque enquanto ninguém toca nela. Cada rodada leva 60 s. Coloque o DS numa mesa antes de começar.</string>
+    <string-array name="ghost_kind_title">
+        <item>Parado</item>
+        <item>Tocar só em cima</item>
+        <item>Sem o carregador</item>
+        <item>Serviços de outros apps desligados</item>
+        <item>Limpa e seca</item>
+        <item>Sem a película</item>
+    </string-array>
+    <string-array name="ghost_kind_table">
+        <item>Parado</item>
+        <item>Só em cima</item>
+        <item>Sem carregador</item>
+        <item>Serviços desligados</item>
+        <item>Limpa e seca</item>
+        <item>Sem película</item>
+    </string-array>
+    <string-array name="ghost_kind_line">
+        <item>Parado: o DS numa mesa, ninguém toca nele.</item>
+        <item>Tocar só em cima: toque a tela de cima como num jogo; deixe a de baixo em paz.</item>
+        <item>Sem o carregador: desconectado, o DS numa mesa.</item>
+        <item>Serviços de outros apps desligados: os serviços de acessibilidade deles desligados.</item>
+        <item>Limpa e seca: tela de baixo limpa com um pano seco, mãos secas.</item>
+        <item>Sem a película: faça esta por último. Uma película pode rasgar ou deixar de colar depois de tirada.</item>
+    </string-array>
+    <string-array name="ghost_spot">
+        <item>borda esquerda</item>
+        <item>borda direita</item>
+        <item>borda de cima</item>
+        <item>borda de baixo</item>
+        <item>em cima à esquerda</item>
+        <item>em cima</item>
+        <item>em cima à direita</item>
+        <item>à esquerda</item>
+        <item>no meio</item>
+        <item>à direita</item>
+        <item>embaixo à esquerda</item>
+        <item>embaixo</item>
+        <item>embaixo à direita</item>
+    </string-array>
+    <string name="ghost_start_round">Começar a rodada %1$d: %2$s</string>
+    <string name="ghost_start_again">Repetir a rodada %1$d</string>
+    <string name="ghost_start_plain">Começar a rodada %1$d</string>
+    <string name="ghost_record_long">Gravar 10 min</string>
+    <string name="ghost_other">Outra rodada…</string>
+    <string name="ghost_clear">Apagar rodadas</string>
+    <plurals name="ghost_clear_ask">
+        <item quantity="one">Apagar a rodada?</item>
+        <item quantity="other">Apagar as %1$d rodadas?</item>
+    </plurals>
+    <string name="ghost_clear_detail">Os resultados e mapas somem de vez, e o relato não vai incluí-los.</string>
+    <string name="ghost_clear_do">Apagar</string>
+    <string name="ghost_btn_round2">Próxima: tocar só em cima</string>
+    <string name="ghost_btn_charger_back">Próxima: de novo com o carregador</string>
+    <string name="ghost_btn_services_back">Próxima: de novo com os serviços ligados</string>
+    <string name="ghost_btn_other_charger">Próxima: com outro carregador</string>
+    <string name="ghost_btn_one_service">Próxima: um serviço ligado de volta</string>
+    <string name="ghost_btn_no_charger">Próxima: sem o carregador</string>
+    <string name="ghost_btn_clean">Próxima: limpa e seca</string>
+    <string name="ghost_btn_protector">Próxima: sem a película</string>
+    <string name="ghost_block_locked">O toque de baixo está bloqueado, então nada pode ser gravado. Desbloqueie em Bloquear o toque de baixo, mais abaixo.</string>
+    <string name="ghost_block_off">A tela de baixo está desligada. Ligue-a para gravar.</string>
+    <string name="ghost_block_charging">Ainda carregando. Desconecte o carregador para começar esta rodada.</string>
+    <string name="ghost_protector_warn">Tirar a película pode rasgá-la ou fazer ela deixar de colar. Faça esta rodada por último, e só se os toques continuarem.</string>
+    <string name="ghost_cd_title">Rodada %1$d · %2$s · começa em %3$d s</string>
+    <string name="ghost_cd_body">Coloque o DS numa mesa e tire as mãos dele. Os toques começam a contar no 0.</string>
+    <string name="ghost_cd_stop">Aperte A para parar. Parar, ou sair desta página, encerra a rodada sem resultado.</string>
+    <string name="ghost_rec_title">Rodada %1$d · %2$s · gravando</string>
+    <string name="ghost_rec_time">%1$s de %2$s</string>
+    <string name="ghost_rec_touches">Toques até agora: %1$d</string>
+    <string name="ghost_rec_charging">Carregando · %1$d °C</string>
+    <string name="ghost_rec_battery">Na bateria · %1$d °C</string>
+    <string name="ghost_rec_battery_plain">Na bateria</string>
+    <string name="ghost_rec_hands">Mãos longe do DS até o fim. A tela de baixo mostra onde cada toque cai.</string>
+    <string name="ghost_r2_title">Rodada 2 · %1$s · faltam %2$s</string>
+    <string name="ghost_r2_now">Toque agora</string>
+    <string name="ghost_r2_wait">Espere o próximo</string>
+    <string name="ghost_r2_taps">Toques em cima: %1$d · na hora: %2$d</string>
+    <string name="ghost_r2_hint">Toque uma vez cada vez que a caixa acender. Deixe a tela de baixo em paz.</string>
+    <string name="ghost_r2_bottom">Toques embaixo até agora: %1$d</string>
+    <string name="ghost_b_letgo">Coloque o DS na mesa e solte</string>
+    <string name="ghost_b_starts">A gravação começa em %1$d s</string>
+    <string name="ghost_b_dont_left">Não toque nesta tela · faltam %1$s</string>
+    <string name="ghost_b_r2">Rodada 2: toque só na tela de cima · faltam %1$s</string>
+    <string name="ghost_b_dont">Não toque nesta tela</string>
+    <string name="ghost_b_after">%1$s s depois de um toque em cima</string>
+    <string name="ghost_b_after_short">%1$s s depois</string>
+    <string name="ghost_b_no_tap">sem toque em cima antes</string>
+    <string name="ghost_svc_title">Rodada %1$d · Serviços de outros apps desligados</string>
+    <string name="ghost_svc_title_again">Rodada %1$d de novo · Serviços de outros apps desligados</string>
+    <string name="ghost_svc_on">Apps com um serviço de acessibilidade ligado podem fazer toques na tela. Ligados agora:</string>
+    <string name="ghost_svc_keep">deixe ligado</string>
+    <string name="ghost_svc_hinge">toca só em cima, com o touchpad ligado</string>
+    <string name="ghost_svc_how">Desligue os outros nas configurações de Acessibilidade do Android, grave esta rodada e depois ligue-os de novo. Deixe os serviços da AYANEO ligados: os botões e as telas precisam deles. O Hinge nunca os desliga por você.</string>
+    <string name="ghost_svc_open">Abrir configurações de Acessibilidade</string>
+    <string name="ghost_len_round">60 s</string>
+    <string name="ghost_len_long">10 min</string>
+    <string name="ghost_res_none">Nenhum toque visto em %1$s.</string>
+    <string name="ghost_res_none_detail">Isso não descarta toques que vêm raramente. Grave de novo quando eles costumam aparecer, por exemplo carregando, ou grave por 10 minutos.</string>
+    <plurals name="ghost_res_few">
+        <item quantity="one">%1$d toque em %2$s.</item>
+        <item quantity="other">%1$d toques em %2$s.</item>
+    </plurals>
+    <string name="ghost_res_few_tail">Poucos demais para ver um padrão.</string>
+    <string name="ghost_res_seen">%1$d toques em %2$s. Se ninguém tocou no DS, outra coisa tocou.</string>
+    <string name="ghost_touch_line">%1$s · %2$s · %3$d ms</string>
+    <string name="ghost_singles">Cada um foi um contato só; nenhum se moveu.</string>
+    <string name="ghost_pill">Toques no botão ••• da AYANEO, no alto, não podem ser vistos.</string>
+    <string name="ghost_pat_spot">%1$d de %2$d caíram no mesmo ponto: %3$s.</string>
+    <string name="ghost_pat_spot_others">%1$d dos outros %2$d caíram no mesmo ponto: %3$s.</string>
+    <string name="ghost_pat_tap">%1$d de %2$d vieram menos de 0,5 s depois de um toque na tela de cima. Os toques cobriram %3$d %% da rodada, então por acaso cerca de 1 em %4$d viria. Um app que faz toques pode fazer isso; não é prova.</string>
+    <string name="ghost_pat_tap_others">%1$d dos outros %2$d vieram menos de 0,5 s depois de um toque na tela de cima. Os toques cobriram %3$d %% da rodada, então por acaso cerca de 1 em %4$d viria. Um app que faz toques pode fazer isso; não é prova.</string>
+    <string name="ghost_pat_edges">%1$d de %2$d caíram perto das bordas.</string>
+    <string name="ghost_pat_edges_others">%1$d dos outros %2$d caíram perto das bordas.</string>
+    <string name="ghost_pat_none">Sem padrão: caíram em lugares diferentes.</string>
+    <string name="ghost_pat_none_others">Sem padrão entre os outros: caíram em lugares diferentes.</string>
+    <plurals name="ghost_back">
+        <item quantity="one">%1$d começou numa borda lateral e foi para dentro, como o gesto Voltar do Android. Uma mão costuma fazer isso, mas um toque falso pode parecer igual.</item>
+        <item quantity="other">%1$d começaram numa borda lateral e foram para dentro, como o gesto Voltar do Android. Uma mão costuma fazer isso, mas um toque falso pode parecer igual.</item>
+    </plurals>
+    <plurals name="ghost_swap">
+        <item quantity="one">%1$d foi três contatos de uma vez, como o gesto de trocar telas da AYANEO.</item>
+        <item quantity="other">%1$d foram três contatos de uma vez, como o gesto de trocar telas da AYANEO.</item>
+    </plurals>
+    <string name="ghost_too_often">Você tocou a tela de cima vezes demais para dizer (os toques cobriram %1$d %% da rodada). Toque só quando a caixa acender e grave a rodada 2 de novo.</string>
+    <string name="ghost_bad">Rodada %1$d: o serviço de outro app estava ligado no início ou no fim (%2$s), então esta rodada não descarta nada sobre os serviços. Os toques dela ainda contam.</string>
+    <string name="ghost_bad_plain">Rodada %1$d: o serviço de outro app estava ligado no início ou no fim, então esta rodada não descarta nada sobre os serviços. Os toques dela ainda contam.</string>
+    <string name="ghost_stopped_left">A rodada %1$d parou em %2$s: o Hinge saiu da tela. Nada desta rodada conta.</string>
+    <string name="ghost_stopped_left_detail">As rodadas só contam enquanto esta página fica aberta. Comece de novo quando estiver pronto.</string>
+    <string name="ghost_stopped_user">A rodada %1$d parou em %2$s. Nada desta rodada conta.</string>
+    <string name="ghost_col_round">Rodada</string>
+    <string name="ghost_col_power">Energia</string>
+    <string name="ghost_col_touches">Toques</string>
+    <string name="ghost_col_look">Como parece</string>
+    <string name="ghost_table_name">%1$d · %2$s</string>
+    <string name="ghost_table_long">%1$s, 10 min</string>
+    <string name="ghost_table_asked">%1$s, serviços desligados</string>
+    <string name="ghost_pow_charging">Carregando</string>
+    <string name="ghost_pow_battery">Bateria</string>
+    <string name="ghost_pow_temp">%1$s %2$d °C</string>
+    <string name="ghost_look_nothing">Nada visto</string>
+    <string name="ghost_look_few">Poucos para dizer</string>
+    <string name="ghost_look_spot">Mesmo ponto, %1$s (%2$d)</string>
+    <string name="ghost_look_tap">%1$d até 0,5 s após um toque em cima</string>
+    <string name="ghost_look_edges">Perto das bordas (%1$d)</string>
+    <string name="ghost_look_none">Sem padrão</string>
+    <string name="ghost_look_none_taps">Sem padrão (%1$d até 0,5 s)</string>
+    <string name="ghost_look_often">Toques demais para dizer</string>
+    <string name="ghost_look_bad">%1$s (um serviço estava ligado)</string>
+    <string name="ghost_cmp_charger_gone">Sem o carregador: 0, depois de %1$d com ele. Uma rodada limpa pode ser sorte: conecte o carregador de novo e grave outra vez para ver se eles voltam.</string>
+    <string name="ghost_cmp_services_gone">Com os serviços desligados: 0, depois de %1$d com eles ligados. Uma rodada limpa pode ser sorte: ligue os serviços de novo e grave outra vez para ver se eles voltam.</string>
+    <string name="ghost_cmp_clean_gone">Depois de limpar: 0, depois de %1$d antes de limpar. Uma rodada limpa pode ser sorte.</string>
+    <string name="ghost_cmp_protector_gone">Eles pararam sem a película. Ela pode ter sido a causa, mas uma rodada pode ser sorte.</string>
+    <string name="ghost_cmp_charger_back">Eles voltaram com o carregador (%1$d) e sumiram sem ele (0). O carregador ou o cabo pode estar causando: tente outro.</string>
+    <string name="ghost_cmp_services_back">Eles voltaram com os serviços ligados (%1$d) e sumiram com eles desligados (0). Um dos outros apps pode estar causando.</string>
+    <string name="ghost_cmp_charger_still">Sem o carregador: %1$d. O carregador sozinho não explica.</string>
+    <string name="ghost_cmp_services_still">Com os serviços desligados: %1$d. Os serviços de outros apps sozinhos não explicam.</string>
+    <string name="ghost_cmp_clean_still">Depois de limpar: %1$d. Umidade ou sujeira sozinha não explica.</string>
+    <string name="ghost_cmp_protector_still">Sem a película: %1$d. A película sozinha não explica.</string>
+    <string name="ghost_sofar">Até agora</string>
+    <string name="ghost_seen_label">Visto:</string>
+    <string name="ghost_out_label">Descartado:</string>
+    <string name="ghost_maybe_label">Talvez:</string>
+    <string name="ghost_next_label">Próximo:</string>
+    <plurals name="ghost_seen">
+        <item quantity="one">%1$d toque na rodada %2$d. Se ninguém tocou no DS durante ela, outra coisa o fez.</item>
+        <item quantity="other">%1$d toques na rodada %2$d. Se ninguém tocou no DS durante ela, outra coisa os fez.</item>
+    </plurals>
+    <plurals name="ghost_seen_none">
+        <item quantity="one">nenhum toque em %1$d rodada (%2$d min).</item>
+        <item quantity="other">nenhum toque em %1$d rodadas (%2$d min).</item>
+    </plurals>
+    <string-array name="ghost_out">
+        <item>suas mãos, se o DS ficou na mesa</item>
+        <item>o carregador sozinho (4 ou mais vieram na bateria)</item>
+        <item>os serviços de outros apps (os toques vieram com todos desligados)</item>
+        <item>umidade ou sujeira (4 ou mais vieram depois de limpar)</item>
+        <item>a película (4 ou mais vieram sem ela)</item>
+    </string-array>
+    <string name="ghost_out_none">nada ainda.</string>
+    <string name="ghost_maybe_charger_gone">o carregador. 0 sem ele, uma vez.</string>
+    <string name="ghost_maybe_charger_back">o carregador ou o cabo. Eles voltaram com ele (%1$d) e sumiram sem ele (0).</string>
+    <string name="ghost_maybe_services_gone">os serviços de outros apps. 0 com eles desligados, uma vez.</string>
+    <string name="ghost_maybe_services_gone_tap">os serviços de outros apps. Na rodada 2, 0 com eles desligados, uma vez.</string>
+    <string name="ghost_maybe_services_back">um dos outros apps. Eles voltaram com os serviços ligados (%1$d) e sumiram com eles desligados (0).</string>
+    <string name="ghost_maybe_clean">umidade ou sujeira. 0 depois de limpar, uma vez.</string>
+    <string name="ghost_maybe_protector">a película. 0 sem ela, uma vez.</string>
+    <string name="ghost_next_round1">Grave a rodada 1: o DS parado numa mesa.</string>
+    <string name="ghost_next_round2">Grave a rodada 2: toque só na tela de cima.</string>
+    <string name="ghost_next_round2_again">Grave a rodada 2 de novo, tocando só quando a caixa acender.</string>
+    <string name="ghost_next_nothing_short">Nenhum toque visto em %1$d min. Grave por 10 minutos, de preferência quando eles costumam aparecer (por exemplo carregando).</string>
+    <string name="ghost_next_nothing_long">Nenhum toque visto em %1$d min. Se você ainda os vê, grave de novo enquanto acontecem.</string>
+    <string name="ghost_next_few_short">Poucos demais para dizer. Grave por 10 minutos.</string>
+    <string name="ghost_next_few_long">Ainda poucos demais para dizer. Grave de novo por 10 minutos quando eles costumam aparecer. Se falar com o suporte da AYANEO, envie o relato.</string>
+    <string name="ghost_next_round2_services">Desligue os serviços de acessibilidade de outros apps e grave a rodada 2 de novo.</string>
+    <string name="ghost_next_only_tapping">Os toques vieram só enquanto você tocava a tela de cima. Coloque o DS numa mesa, toque com um dedo e grave a rodada 2 de novo.</string>
+    <string name="ghost_next_charger_back">Conecte o carregador de novo e grave outra vez, para ver se eles voltam.</string>
+    <string name="ghost_next_services_back">Ligue os serviços de novo e grave outra vez, para ver se eles voltam.</string>
+    <string name="ghost_next_other_charger">Tente outro carregador e outro cabo, e grave de novo.</string>
+    <string name="ghost_next_find_app">Encontre o app: ligue os serviços de volta um por vez e grave depois de cada um.</string>
+    <string name="ghost_next_clean_gone">Eles pararam depois de limpar. Mantenha a tela e as mãos secas. Grave por 10 minutos para conferir.</string>
+    <string name="ghost_next_protector_gone">Eles pararam sem a película. Uma rodada pode ser sorte: grave por 10 minutos para conferir.</string>
+    <string name="ghost_next_quiet">Nenhum toque nas últimas 2 rodadas paradas, depois de %1$d antes. Eles podem vir raramente: grave por 10 minutos quando costumam aparecer.</string>
+    <string name="ghost_next_no_charger">Grave sem o carregador.</string>
+    <string name="ghost_next_round4">Desligue os serviços de acessibilidade de outros apps e grave a rodada 4.</string>
+    <string name="ghost_next_round4_again">Desligue o serviço de todos os outros apps, deixe-os desligados até a rodada terminar e grave a rodada 4 de novo.</string>
+    <string name="ghost_next_clean">Limpe a tela de baixo com um pano seco, seque as mãos e grave.</string>
+    <string name="ghost_next_protector">Último passo: grave sem a película. Tirá-la pode rasgá-la ou fazer ela deixar de colar.</string>
+    <string name="ghost_next_support">Eles vieram em todas as rodadas. Fale com o suporte da AYANEO sobre a tela e envie o relato. Até lá, bloqueie o toque de baixo enquanto joga.</string>
+    <string name="ghost_next_again">Grave de novo quando os toques costumam aparecer. Se falar com o suporte da AYANEO, envie o relato.</string>
 </resources>

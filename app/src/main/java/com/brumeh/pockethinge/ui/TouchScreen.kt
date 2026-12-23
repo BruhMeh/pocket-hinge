@@ -41,11 +41,13 @@ fun TouchScreen(vm: HomeViewModel) {
     // A test window must not stay on the bottom screen once Hinge's page is gone.
     DisposableEffect(Unit) { onDispose { vm.stopTest() } }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.stopTest() }
+    // The Ghost recorder's Lock bottom touch moves focus to the lock card's button.
+    val lock = rememberConfirm()
     Page(R.string.nav_touch, vm) {
         CheckCard(vm)
         AccuracyCard(vm)
-        GhostCard(vm)
-        LockCard(vm)
+        GhostCard(vm, lock.origin)
+        LockCard(vm, lock)
         FixesCard(vm)
     }
 }
@@ -119,10 +121,9 @@ private fun FixesCard(vm: HomeViewModel) {
  * in place that names the ways back, then Unlock in the same place.
  */
 @Composable
-private fun LockCard(vm: HomeViewModel) {
+private fun LockCard(vm: HomeViewModel, confirm: Confirm) {
     val s by vm.state.collectAsStateWithLifecycle()
     val locked by vm.touchLocked.collectAsStateWithLifecycle()
-    val confirm = rememberConfirm()
     // Locked from this card's confirm: once the lock has taken, focus goes to Unlock in its place.
     val lockedHere = remember { booleanArrayOf(false) }
     LaunchedEffect(locked) {
@@ -165,8 +166,25 @@ private fun LockCard(vm: HomeViewModel) {
 @Composable
 private fun TestControls(vm: HomeViewModel, test: TouchTest, card: BringIntoViewRequester) {
     val s by vm.state.collectAsStateWithLifecycle()
-    // Start and Stop take turns in one place; when this test ends, focus comes back to Start and the
-    // whole card, its result included, comes into view.
+    val slot = rememberTestSlot(vm, test, card)
+    val running = s.testing == test
+    if (running) {
+        Text(stringResource(R.string.test_running), style = MaterialTheme.typography.bodyLarge)
+        Button(onClick = vm::stopTest, modifier = Modifier.control().focusRequester(slot)) { Text(stringResource(R.string.test_stop)) }
+    } else {
+        OutlinedButton(onClick = { vm.startTest(test) }, enabled = s.testing == null, modifier = Modifier.control().focusRequester(slot)) {
+            Text(stringResource(R.string.test_start))
+        }
+    }
+}
+
+/**
+ * The place a test's Start and Stop take turns in: focus goes there when [test] starts and comes back when it ends, and
+ * then the whole card, its result included, comes into view.
+ */
+@Composable
+internal fun rememberTestSlot(vm: HomeViewModel, test: TouchTest, card: BringIntoViewRequester): FocusRequester {
+    val s by vm.state.collectAsStateWithLifecycle()
     val slot = remember { FocusRequester() }
     val ranHere = remember { booleanArrayOf(false) }
     val running = s.testing == test
@@ -182,18 +200,11 @@ private fun TestControls(vm: HomeViewModel, test: TouchTest, card: BringIntoView
             card.bringIntoView()
         }
     }
-    if (running) {
-        Text(stringResource(R.string.test_running), style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = vm::stopTest, modifier = Modifier.control().focusRequester(slot)) { Text(stringResource(R.string.test_stop)) }
-    } else {
-        OutlinedButton(onClick = { vm.startTest(test) }, enabled = s.testing == null, modifier = Modifier.control().focusRequester(slot)) {
-            Text(stringResource(R.string.test_start))
-        }
-    }
+    return slot
 }
 
 @Composable
-private fun TestNeeds(vm: HomeViewModel) {
+internal fun TestNeeds(vm: HomeViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     if (s.testFailed) WarnLine(stringResource(R.string.test_none))
 }
@@ -248,24 +259,6 @@ private fun AccuracyCard(vm: HomeViewModel) {
             )
         }
         TestControls(vm, TouchTest.ACCURACY, card)
-    }
-}
-
-/** Ghost recorder: 60 s with nobody touching the bottom; anything it sees is a ghost touch. */
-@Composable
-private fun GhostCard(vm: HomeViewModel) {
-    val s by vm.state.collectAsStateWithLifecycle()
-    val card = remember { BringIntoViewRequester() }
-    SectionCard(stringResource(R.string.ghost_title), Modifier.bringIntoViewRequester(card)) {
-        Desc(stringResource(R.string.ghost_desc))
-        s.ghost?.let { g ->
-            Text(
-                if (g.touches == 0) stringResource(R.string.ghost_none, g.seconds)
-                else stringResource(R.string.ghost_some, g.touches, g.seconds),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-        TestControls(vm, TouchTest.GHOST, card)
     }
 }
 

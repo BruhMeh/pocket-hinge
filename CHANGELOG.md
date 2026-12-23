@@ -2,6 +2,9 @@
 
 ## 0.9.8 (beta)
 
+### Changes
+- **The Ghost recorder explains what it saw.** Each round starts after a 5 s countdown with the DS on a table, records every contact on the bottom screen (where, when, how long, how many fingers) and shows them on a map there. Rounds compare one thing at a time: touching only the top screen, without the charger, with other apps' accessibility services off, after cleaning, without the protector, and a 10 minute run. The card shows what the rounds rule out and one next step, keeps the rounds until you clear them, and won't start while the bottom touch is locked or the bottom screen is off. A round stops without a result if Hinge leaves the screen. Copy diagnostics and Report on GitHub include a short summary of the rounds, with no app names.
+
 ### Fixes
 - **The panel's FPS target, mode and fan reach the profile a PC game uses.** With a Windows game running inside an app, Pocket Nuts can keep a profile for that game apart from the app's; the panel now writes to and shows the profile Pocket Nuts uses for the game. If Pocket Nuts doesn't take a change, the Performance tab says so and the row shows its setting again.
 - The touch Check no longer blames a top screen below 120 Hz when taps arrive slowly: a slow delivery is measured and is said first. Below 120 Hz a good result adds that the bottom can show touches a little later, and where to change the rate.
