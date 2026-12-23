@@ -229,12 +229,16 @@ private fun TouchpadCard(vm: HomeViewModel) {
         if (state.backends.checked && !shell) Desc(stringResource(R.string.tp_mouse_needs_shell))
         StackGap()
         if (!helper) WarnLine(stringResource(R.string.tp_needs_helper))
-        if (active) {
-            StatusLine(true, stringResource(R.string.tp_on))
-            OutlinedButton(onClick = vm::stopTouchpad, modifier = Modifier.control()) { Text(stringResource(R.string.tp_stop)) }
-        } else {
-            Button(onClick = vm::startTouchpad, enabled = helper, modifier = Modifier.control()) { Text(stringResource(R.string.tp_start)) }
-        }
+        if (active) StatusLine(true, stringResource(R.string.tp_on))
+        // One control for Start and Stop: swapping buttons drops the focus, and Android hands it to another control,
+        // here the keyboard card's text field, which opens the keyboard.
+        BlockButton(
+            stringResource(if (active) R.string.tp_stop else R.string.tp_start),
+            filled = !active,
+            enabled = active || helper,
+            onClick = if (active) vm::stopTouchpad else vm::startTouchpad,
+            modifier = Modifier.control(),
+        )
         StackGap()
         Label(stringResource(R.string.tp_speed))
         ChoiceChips(

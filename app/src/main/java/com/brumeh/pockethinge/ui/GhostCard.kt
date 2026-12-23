@@ -528,7 +528,7 @@ private fun SameRow(content: @Composable RowScope.(Modifier) -> Unit) =
 
 /** A button drawn filled or outlined; one control either way, so its focus survives the change. */
 @Composable
-private fun BlockButton(text: String, filled: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) = Button(
+fun BlockButton(text: String, filled: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) = Button(
     onClick, modifier, enabled = enabled,
     colors = if (filled) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
     border = if (filled) null else ButtonDefaults.outlinedButtonBorder(enabled),
