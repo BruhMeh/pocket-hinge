@@ -17,6 +17,7 @@ import com.brumeh.pockethinge.touch.GhostRound
 import com.brumeh.pockethinge.touch.GhostStep
 import com.brumeh.pockethinge.touch.GhostSteps
 import com.brumeh.pockethinge.touch.GhostStop
+import com.brumeh.pockethinge.touch.GhostStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -30,11 +31,13 @@ class GhostStepsTest {
 
     private val cues = List(20) { it * 3_000L }
 
+    /** Other apps' services are on in every round but round 4, unless [services] says otherwise. */
     private fun r(
-        kind: GhostKind, touches: Int = 0, charging: Boolean = false, servicesEnd: Int = 0, long: Boolean = false,
+        kind: GhostKind, touches: Int = 0, charging: Boolean = false, services: Int = if (kind == SERVICES_OFF) 0 else 1,
+        servicesEnd: Int = services, long: Boolean = false,
         taps: List<Long> = if (kind == TOP_ONLY) cues else emptyList(), list: List<Contact> = spread(touches), stop: GhostStop? = null,
     ) = GhostRound(
-        kind, if (long) 600_000 else 60_000, 0, 760f, 870f, GhostPower(charging), GhostPower(charging), 0, servicesEnd, list, taps, stop,
+        kind, if (long) 600_000 else 60_000, 0, 760f, 870f, GhostPower(charging), GhostPower(charging), services, servicesEnd, list, taps, stop,
     )
 
     /** Round 2 with the "after a top tap" pattern: 4 touches 0.1 s after cued taps. */
@@ -123,6 +126,63 @@ class GhostStepsTest {
         assertEquals(24, row(r(STILL, 2), r(TOP_ONLY, 1), r(SERVICES_OFF, 2), r(CLEAN_DRY), r(NO_PROTECTOR, 5)))
         // A valid round 4 with 0 touches when no earlier round had 4: services never tried with touches.
         assertEquals(24, row(r(STILL, 2), r(TOP_ONLY, 1), r(SERVICES_OFF), r(CLEAN_DRY, 1), r(NO_PROTECTOR, 5)))
+    }
+
+    @Test
+    fun withNoOtherServiceEverServicesAreRuledOutAndRoundFourIsNotAsked() {
+        val none = GhostSteps.soFar(listOf(r(STILL, 5, services = 0), r(TOP_ONLY, 1, services = 0)))
+        assertTrue(GhostFactor.SERVICES in none.ruledOut)
+        val rows = listOf(
+            listOf(r(STILL, 5, services = 0), r(TOP_ONLY, 1, services = 0)),
+            listOf(r(STILL, 5, services = 0), appSign().copy(servicesStart = 0, servicesEnd = 0)),
+            listOf(r(STILL, 5, services = 0), r(TOP_ONLY, services = 0), r(SERVICES_OFF)),
+        ).map { GhostSteps.soFar(it).step.row }
+        assertTrue(rows.toString(), rows.none { it in listOf(9, 10, 12, 19, 20) })
+    }
+
+    @Test
+    fun aZeroInRoundFourWithNoServiceOnBeforeIsNoMaybe() {
+        val s = GhostSteps.soFar(listOf(r(STILL, 5, services = 0), r(TOP_ONLY, services = 0), r(SERVICES_OFF)))
+        assertTrue(s.maybe.none { it.factor == GhostFactor.SERVICES })
+        // Any round with every service off is "without": not only round 4.
+        val gone = GhostSteps.soFar(listOf(r(STILL, 5), r(TOP_ONLY), r(STILL, services = 0)))
+        assertEquals(12, gone.step.row)
+        assertEquals(listOf(GhostMaybe(GhostFactor.SERVICES)), gone.maybe)
+    }
+
+    @Test
+    fun goneAfterCleaningOrWithoutTheProtectorEndsWithLaterTouches() {
+        for (kind in listOf(CLEAN_DRY, NO_PROTECTOR)) {
+            val factor = if (kind == CLEAN_DRY) GhostFactor.MOISTURE else GhostFactor.PROTECTOR
+            val back = GhostSteps.soFar(listOf(r(STILL, 9), r(TOP_ONLY), r(kind), r(STILL, 7, long = true)))
+            assertTrue(back.step.row !in listOf(15, 16))
+            assertTrue(back.maybe.none { it.factor == factor })
+            // A 10 minute run with 0 after it: no longer rows 15 and 16, but still a maybe.
+            val quiet = GhostSteps.soFar(listOf(r(STILL, 9), r(TOP_ONLY), r(kind), r(STILL, long = true)))
+            assertEquals(17, quiet.step.row)
+            assertEquals(listOf(GhostMaybe(factor)), quiet.maybe)
+        }
+    }
+
+    @Test
+    fun handsAreRuledOutOnlyByTouchesOutsideRoundTwo() {
+        assertFalse(GhostFactor.HANDS in GhostSteps.soFar(listOf(r(STILL), r(TOP_ONLY, 3))).ruledOut)
+        assertTrue(GhostFactor.HANDS in GhostSteps.soFar(listOf(r(STILL, 1), r(TOP_ONLY, 3))).ruledOut)
+    }
+
+    @Test
+    fun twelveRoundsAreKeptAndAStoppedRoundTakesNoPlace() {
+        val walk = listOf(
+            r(STILL, 5, charging = true), r(STILL, 3, charging = true, long = true), r(TOP_ONLY, 1, charging = true),
+            r(NO_CHARGER, 2), r(NO_CHARGER, 3), r(SERVICES_OFF, 2), r(CLEAN_DRY, stop = GhostStop.USER), r(CLEAN_DRY, 3),
+            r(NO_PROTECTOR, 1),
+        )
+        var kept = emptyList<GhostRound>()
+        walk.forEach { kept = GhostStore.add(kept, it) }
+        assertEquals(8, kept.size)
+        assertEquals(23, GhostSteps.soFar(kept).step.row)
+        repeat(10) { kept = GhostStore.add(kept, r(STILL, 1)) }
+        assertEquals(12, kept.size)
     }
 
     @Test

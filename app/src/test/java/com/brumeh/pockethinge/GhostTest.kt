@@ -178,8 +178,8 @@ class GhostTest {
         try {
             assertEquals(emptyList<GhostRound>(), GhostStore.load(dir))
             var rounds = emptyList<GhostRound>()
-            repeat(7) { i -> rounds = GhostStore.add(rounds, round(at(i)).copy(startedAt = i.toLong())) }
-            assertEquals((1L..6L).toList(), rounds.map { it.startedAt })
+            repeat(13) { i -> rounds = GhostStore.add(rounds, round(at(i)).copy(startedAt = i.toLong())) }
+            assertEquals((1L..12L).toList(), rounds.map { it.startedAt })
             assertTrue(GhostStore.save(dir, rounds))
             assertTrue(GhostStore.save(dir, rounds))
             assertEquals(rounds, GhostStore.load(dir))

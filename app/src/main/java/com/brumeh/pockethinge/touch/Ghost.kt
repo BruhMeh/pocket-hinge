@@ -39,8 +39,8 @@ object GhostRules {
     /** This many contacts at once is AYANEO's swap-screens gesture. */
     const val SWAP_FINGERS = 3
 
-    /** Rounds kept; the oldest goes first. */
-    const val MAX_ROUNDS = 6
+    /** Rounds kept; the oldest goes first. Enough for every round, repeats and a long run, so round 1 stays. */
+    const val MAX_ROUNDS = 12
 
     fun enough(matching: Int, of: Int) = matching >= MIN_MATCH && matching * 100 >= of * MIN_SHARE_PCT
 }
@@ -302,7 +302,8 @@ object GhostStore {
 
     private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 
-    fun add(rounds: List<GhostRound>, round: GhostRound) = (rounds + round).takeLast(GhostRules.MAX_ROUNDS)
+    /** A stopped round is not kept: the card shows it until the next start. */
+    fun add(rounds: List<GhostRound>, round: GhostRound) = if (round.stopped) rounds else (rounds + round).takeLast(GhostRules.MAX_ROUNDS)
 
     fun encode(rounds: List<GhostRound>): String = json.encodeToString(Saved.serializer(), Saved(rounds.takeLast(GhostRules.MAX_ROUNDS)))
 
