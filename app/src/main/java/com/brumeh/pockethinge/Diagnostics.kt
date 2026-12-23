@@ -29,6 +29,9 @@ object Diagnostics {
             appendLine("Hinge: ${BuildConfig.VERSION_NAME} (${BuildConfig.BUILD_TYPE})")
             appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}")
             appendLine("Firmware: ${Build.DISPLAY} / ${Build.FINGERPRINT}")
+            // The Ghost recorder's rounds, near the top; none are kept until its rounds are recorded.
+            com.brumeh.pockethinge.touch.GhostStore.load(app.filesDir).takeIf { it.isNotEmpty() }
+                ?.let { com.brumeh.pockethinge.touch.GhostReport.lines(it).forEach(::appendLine) }
             appendLine("Access: xsu=${s.xsu} root=${s.root} shizuku=${s.shizuku} shizukuRoot=${s.shizukuRoot}; helper ${if (com.brumeh.pockethinge.apps.HingeHelper.instance != null) "on" else "off"}")
             appendLine("Shell used: ${runCatching { shell.shellFor(shell.readPrivilege)?.kind }.getOrNull()}")
             // Which root ran, as what: two root tools (AYANEO's xsu, Magisk's su) can run commands differently.
