@@ -261,7 +261,8 @@ object PanelLogic {
         else -> Free.NONE
     }
 
-    const val FREE_WAIT_MS = 2_000L
+    // AYANEO's bottom launcher takes the focus from an app started up to about 0.5 s before its home intent (measured).
+    const val FREE_WAIT_MS = 1_000L
 
     /** AYANEO's bottom launcher, its home intent delivered again (no chooser: limited to its package). */
     const val FREE_BOTTOM_COMMAND =
