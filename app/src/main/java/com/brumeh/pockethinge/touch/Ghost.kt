@@ -334,3 +334,24 @@ object GhostStore {
         java.io.File(dir, FILE).delete()
     }
 }
+
+/** Why a round can't run now. */
+enum class GhostBlock { LOCKED, BOTTOM_OFF, CHARGING }
+
+object GhostGate {
+    /**
+     * Why a round of [kind] can't start, or must end if it runs: a locked bottom touch or a bottom screen that is off
+     * ([screenOff]: turned off by Hinge, [displayOn]: as Android reports it) would read as 0 touches. Round 3 needs the
+     * charger out to start; plugging it in later doesn't end it (the round records it).
+     */
+    fun blocked(kind: GhostKind?, locked: Boolean, screenOff: Boolean, displayOn: Boolean, charging: Boolean): GhostBlock? = when {
+        kind == null -> null
+        locked -> GhostBlock.LOCKED
+        screenOff || !displayOn -> GhostBlock.BOTTOM_OFF
+        kind == GhostKind.NO_CHARGER && charging -> GhostBlock.CHARGING
+        else -> null
+    }
+
+    /** A running round ends without a result: what it would record says nothing. */
+    fun ends(block: GhostBlock?) = block == GhostBlock.LOCKED || block == GhostBlock.BOTTOM_OFF
+}

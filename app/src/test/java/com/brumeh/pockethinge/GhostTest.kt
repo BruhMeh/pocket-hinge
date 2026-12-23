@@ -193,4 +193,23 @@ class GhostTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun aLockedOrDarkBottomBlocksTheStartAndEndsARound() {
+        fun b(kind: com.brumeh.pockethinge.touch.GhostKind? = com.brumeh.pockethinge.touch.GhostKind.STILL, locked: Boolean = false, off: Boolean = false, on: Boolean = true, charging: Boolean = false) =
+            com.brumeh.pockethinge.touch.GhostGate.blocked(kind, locked, off, on, charging)
+        assertEquals(null, b())
+        assertEquals(com.brumeh.pockethinge.touch.GhostBlock.LOCKED, b(locked = true, off = true))
+        assertEquals(com.brumeh.pockethinge.touch.GhostBlock.BOTTOM_OFF, b(off = true))
+        assertEquals(com.brumeh.pockethinge.touch.GhostBlock.BOTTOM_OFF, b(on = false))
+        // Charging only matters to round 3, and only to start it.
+        assertEquals(null, b(charging = true))
+        assertEquals(com.brumeh.pockethinge.touch.GhostBlock.CHARGING, b(com.brumeh.pockethinge.touch.GhostKind.NO_CHARGER, charging = true))
+        // Copy diagnostics is never blocked.
+        assertEquals(null, b(null, locked = true))
+        assertTrue(com.brumeh.pockethinge.touch.GhostGate.ends(com.brumeh.pockethinge.touch.GhostBlock.LOCKED))
+        assertTrue(com.brumeh.pockethinge.touch.GhostGate.ends(com.brumeh.pockethinge.touch.GhostBlock.BOTTOM_OFF))
+        assertFalse(com.brumeh.pockethinge.touch.GhostGate.ends(com.brumeh.pockethinge.touch.GhostBlock.CHARGING))
+        assertFalse(com.brumeh.pockethinge.touch.GhostGate.ends(null))
+    }
 }

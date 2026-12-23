@@ -183,7 +183,15 @@ private fun TestControls(vm: HomeViewModel, test: TouchTest, card: BringIntoView
  * then the whole card, its result included, comes into view.
  */
 @Composable
-internal fun rememberTestSlot(vm: HomeViewModel, test: TouchTest, card: BringIntoViewRequester): FocusRequester {
+internal fun rememberTestSlot(
+    vm: HomeViewModel,
+    test: TouchTest,
+    card: BringIntoViewRequester,
+    /** Brought into view after [card]: when the card is taller than the page, the focused control stays whole. */
+    control: BringIntoViewRequester? = null,
+    /** Takes the focus when nothing holds the slot (every control of the card disabled). */
+    fallback: FocusRequester? = null,
+): FocusRequester {
     val s by vm.state.collectAsStateWithLifecycle()
     val slot = remember { FocusRequester() }
     val ranHere = remember { booleanArrayOf(false) }
@@ -195,9 +203,10 @@ internal fun rememberTestSlot(vm: HomeViewModel, test: TouchTest, card: BringInt
             runCatching { slot.requestFocus() }
         } else if (ranHere[0]) {
             ranHere[0] = false
-            runCatching { slot.requestFocus() }
+            if (runCatching { slot.requestFocus() }.isFailure) fallback?.let { runCatching { it.requestFocus() } }
             withFrameNanos { }
             card.bringIntoView()
+            control?.bringIntoView()
         }
     }
     return slot

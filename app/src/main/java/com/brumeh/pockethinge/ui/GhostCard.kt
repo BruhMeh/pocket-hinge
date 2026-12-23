@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -53,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -79,7 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.brumeh.pockethinge.Diagnostics
 import com.brumeh.pockethinge.PocketHingeApp
 import com.brumeh.pockethinge.R
-import com.brumeh.pockethinge.screens.ScreenOffMode
+import com.brumeh.pockethinge.touch.GhostBlock
 import com.brumeh.pockethinge.touch.GhostFactor
 import com.brumeh.pockethinge.touch.GhostKind
 import com.brumeh.pockethinge.touch.GhostLive
@@ -95,7 +97,6 @@ import com.brumeh.pockethinge.touch.GhostService
 import com.brumeh.pockethinge.touch.GhostSoFar
 import com.brumeh.pockethinge.touch.GhostSteps
 import com.brumeh.pockethinge.touch.GhostVerdict
-import com.brumeh.pockethinge.touch.LockRoute
 import com.brumeh.pockethinge.touch.Spot
 import com.brumeh.pockethinge.touch.TouchTest
 import com.brumeh.pockethinge.touch.clock
@@ -118,8 +119,11 @@ private data class GhostTarget(val kind: GhostKind?, val label: String, val long
 @Composable
 internal fun GhostCard(vm: HomeViewModel, lock: FocusRequester) {
     val s by vm.state.collectAsStateWithLifecycle()
-    val card = remember { BringIntoViewRequester() }
-    val slot = rememberTestSlot(vm, TouchTest.GHOST, card)
+    // When a round ends: from the result down to the focused button in view, or when that is taller than the page,
+    // the button whole with as much above it as fits. With no button to take the focus, the Lock card's.
+    val head = remember { BringIntoViewRequester() }
+    val control = remember { BringIntoViewRequester() }
+    val slot = rememberTestSlot(vm, TouchTest.GHOST, head, control, lock)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.readGhostServices() }
     val running = s.testing == TouchTest.GHOST
     val view = LocalView.current
@@ -131,9 +135,9 @@ internal fun GhostCard(vm: HomeViewModel, lock: FocusRequester) {
             view.keepScreenOn = false
         }
     }
-    SectionCard(stringResource(R.string.ghost_title), Modifier.bringIntoViewRequester(card)) {
+    SectionCard(stringResource(R.string.ghost_title)) {
         val live = s.ghostLive
-        if (running && live != null) RoundLive(vm, live, slot) else Rounds(vm, s, slot, lock)
+        if (running && live != null) RoundLive(vm, live, slot) else Rounds(vm, s, slot, lock, head, control)
     }
 }
 
@@ -250,7 +254,7 @@ private fun TapBox(vm: HomeViewModel, g: GhostLive) {
 // ---------------------------------------------------------------- before a round, results, so far
 
 @Composable
-private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: FocusRequester) {
+private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: FocusRequester, head: BringIntoViewRequester, control: BringIntoViewRequester) {
     val locked by vm.touchLocked.collectAsStateWithLifecycle()
     val off by vm.screenOff.collectAsStateWithLifecycle()
     val charging = rememberCharging()
@@ -260,40 +264,90 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
     val target = target(s, soFar)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-
-    if (rounds.isEmpty() && stopped == null) Muted(stringResource(R.string.ghost_desc))
-    if (stopped != null) {
-        WarnLine(stringResource(if (stopped.left) R.string.ghost_stopped_left else R.string.ghost_stopped_user, stopped.kind.ordinal + 1, clock(stopped.atMs)))
-        if (stopped.left) Muted(stringResource(R.string.ghost_stopped_left_detail))
-    } else {
-        rounds.lastOrNull()?.let { Result(it, s.ghostServices) }
-    }
-    if (rounds.isNotEmpty()) RoundsTable(rounds)
-    if (stopped == null) compareLine(rounds, soFar)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-    if (rounds.isNotEmpty()) SoFar(rounds, soFar)
-
     var otherOpen by remember { mutableStateOf(false) }
     val otherButton = remember { FocusRequester() }
     val confirm = rememberConfirm()
+    // Set by a pick in Other round… only: coming back to the page with a round picked moves no focus.
+    val picked = remember { booleanArrayOf(false) }
+    // Read on every pass: the lock and Hinge's screen off recompose this as flows, charging as a broadcast; the bottom
+    // display's own state is read with them.
+    @Suppress("UNUSED_VARIABLE") val follow = locked to off
+    val reason = vm.ghostBlock(target.kind, charging)
+    val longReason = vm.ghostBlock(GhostKind.STILL, false)
+    // Another test on the bottom: nothing starts meanwhile.
+    val idle = s.testing == null
+    val canStart = reason == null && idle
+    val showLong = target.kind != null && !target.long && !target.asked && s.ghostChosen == null && stopped == null && (rounds.isEmpty() || soFar.step.row <= 3)
+    val canLong = showLong && longReason == null && idle
+    // The slot (focus when a round ends or a round is picked) sits on the first enabled control, never a disabled one:
+    // a Start that turns on later doesn't take the focus.
+    val first = when {
+        target.asked -> null
+        canStart -> 0
+        canLong -> 1
+        soFar.lock -> 2
+        rounds.isNotEmpty() -> 3
+        else -> -1
+    }
+    fun Modifier.slotIf(i: Int) = if (first == i) focusRequester(slot).bringIntoViewRequester(control) else this
+    val start = {
+        val k = target.kind
+        if (k != null) vm.startGhost(k, target.long, target.asked)
+        else scope.launch {
+            Diagnostics.copy(context.applicationContext as PocketHingeApp)
+            android.widget.Toast.makeText(context, context.getString(R.string.about_diag_done), android.widget.Toast.LENGTH_LONG).show()
+        }
+        Unit
+    }
+
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(head), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (rounds.isEmpty() && stopped == null) Muted(stringResource(R.string.ghost_desc))
+        if (stopped != null) {
+            WarnLine(stringResource(if (stopped.left) R.string.ghost_stopped_left else R.string.ghost_stopped_user, stopped.kind.ordinal + 1, clock(stopped.atMs)))
+            if (stopped.left) Muted(stringResource(R.string.ghost_stopped_left_detail))
+        } else {
+            rounds.lastOrNull()?.let { r -> Result(r, s.ghostEndNames?.takeIf { it.first == r.startedAt }?.second) }
+        }
+        if (rounds.isNotEmpty()) RoundsTable(rounds)
+        if (stopped == null) compareLine(rounds, soFar)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+        if (otherOpen) return@Column
+        TestNeeds(vm)
+        reason?.let {
+            WarnLine(stringResource(when (it) {
+                GhostBlock.LOCKED -> R.string.ghost_block_locked
+                GhostBlock.BOTTOM_OFF -> R.string.ghost_block_off
+                GhostBlock.CHARGING -> R.string.ghost_block_charging
+            }))
+        }
+        if (target.kind == GhostKind.NO_PROTECTOR) WarnLine(stringResource(R.string.ghost_protector_warn))
+        if (target.asked) {
+            ServicesBlock(target, s.ghostServices, slot, control, canStart, start)
+        } else {
+            ButtonGroup {
+                Button(start, Modifier.control().weight(1f).slotIf(0), enabled = canStart) { Text(target.label, textAlign = TextAlign.Center) }
+                if (showLong) {
+                    OutlinedButton({ vm.startGhost(GhostKind.STILL, long = true) }, Modifier.control().weight(1f).slotIf(1), enabled = canLong) {
+                        Text(stringResource(R.string.ghost_record_long))
+                    }
+                }
+            }
+        }
+    }
     if (otherOpen) {
-        OtherRounds(onPick = { k -> otherOpen = false; vm.chooseGhost(k) }, onClose = {
+        OtherRounds(onPick = { k -> otherOpen = false; picked[0] = true; vm.chooseGhost(k) }, onClose = {
             otherOpen = false
             scope.launch { withFrameNanos { }; runCatching { otherButton.requestFocus() } }
         })
         return
     }
-    // A round picked in Other round…: its filled button takes the focus.
-    LaunchedEffect(s.ghostChosen) { if (s.ghostChosen != null) { withFrameNanos { }; runCatching { slot.requestFocus() } } }
-
-    val blocked = when {
-        target.kind == null -> null
-        locked != LockRoute.NONE -> R.string.ghost_block_locked
-        off.mode == ScreenOffMode.BOTTOM || !vm.bottomOn() -> R.string.ghost_block_off
-        target.kind == GhostKind.NO_CHARGER && charging -> R.string.ghost_block_charging
-        else -> null
+    LaunchedEffect(s.ghostChosen) {
+        if (s.ghostChosen != null && picked[0]) {
+            picked[0] = false
+            withFrameNanos { }
+            if (runCatching { slot.requestFocus() }.isFailure) runCatching { lock.requestFocus() }
+        }
     }
-    val canRecord = locked == LockRoute.NONE && off.mode != ScreenOffMode.BOTTOM && vm.bottomOn()
-    TestNeeds(vm)
+    if (rounds.isNotEmpty()) SoFar(rounds, soFar)
     if (confirm.open) {
         ConfirmBlock(
             confirm,
@@ -305,38 +359,21 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
                 // Every round goes, Clear rounds with them: focus goes to the card's filled Start, not back to Clear rounds,
                 // now or when the next round's result brings that button back.
                 confirm.refocus = false
-                scope.launch { withFrameNanos { }; withFrameNanos { }; runCatching { slot.requestFocus() } }
+                scope.launch { withFrameNanos { }; withFrameNanos { }; if (runCatching { slot.requestFocus() }.isFailure) runCatching { lock.requestFocus() } }
             },
         )
         return
     }
-    val start = {
-        val k = target.kind
-        if (k != null) vm.startGhost(k, target.long, target.asked)
-        else scope.launch {
-            Diagnostics.copy(context.applicationContext as PocketHingeApp)
-            android.widget.Toast.makeText(context, context.getString(R.string.about_diag_done), android.widget.Toast.LENGTH_LONG).show()
-        }
-        Unit
-    }
-    if (blocked != null) WarnLine(stringResource(blocked))
-    if (target.kind == GhostKind.NO_PROTECTOR) WarnLine(stringResource(R.string.ghost_protector_warn))
-    if (target.asked) ServicesBlock(target, s.ghostServices, slot, blocked == null, start)
-    val showLong = target.kind != null && !target.long && !target.asked && s.ghostChosen == null && stopped == null && (rounds.isEmpty() || soFar.step.row <= 3)
-    ButtonGroup {
-        if (!target.asked) {
-            Button(start, Modifier.control().weight(1f).focusRequester(slot), enabled = blocked == null) { Text(target.label, textAlign = TextAlign.Center) }
-        }
-        if (showLong) {
-            OutlinedButton({ vm.startGhost(GhostKind.STILL, long = true) }, Modifier.control().weight(1f), enabled = canRecord) { Text(stringResource(R.string.ghost_record_long)) }
-        }
-        if (soFar.lock) {
-            // Only moves focus to the Lock bottom touch card on this page; it never locks by itself.
-            OutlinedButton({ runCatching { lock.requestFocus() } }, Modifier.control().weight(1f)) { Text(stringResource(R.string.lock_title)) }
-        }
-        if (rounds.isNotEmpty()) {
-            OutlinedButton({ otherOpen = true }, Modifier.control().weight(1f).focusRequester(otherButton)) { Text(stringResource(R.string.ghost_other)) }
-            ConfirmTrigger(confirm, stringResource(R.string.ghost_clear), enabled = true, modifier = Modifier.weight(1f))
+    if (soFar.lock || rounds.isNotEmpty()) {
+        ButtonGroup {
+            if (soFar.lock) {
+                // Only moves focus to the Lock bottom touch card on this page; it never locks by itself.
+                OutlinedButton({ runCatching { lock.requestFocus() } }, Modifier.control().weight(1f).slotIf(2)) { Text(stringResource(R.string.lock_title)) }
+            }
+            if (rounds.isNotEmpty()) {
+                OutlinedButton({ otherOpen = true }, Modifier.control().weight(1f).focusRequester(otherButton).slotIf(3)) { Text(stringResource(R.string.ghost_other)) }
+                ConfirmTrigger(confirm, stringResource(R.string.ghost_clear), enabled = true, modifier = Modifier.weight(1f))
+            }
         }
     }
 }
@@ -375,7 +412,7 @@ private fun target(s: HomeState, f: GhostSoFar): GhostTarget {
 
 /** Round 4, or round 2 again: the services on, by name, and while another app's is on, its settings first. */
 @Composable
-private fun ServicesBlock(t: GhostTarget, services: List<GhostService>, slot: FocusRequester, enabled: Boolean, start: () -> Unit) {
+private fun ServicesBlock(t: GhostTarget, services: List<GhostService>, slot: FocusRequester, control: BringIntoViewRequester, enabled: Boolean, start: () -> Unit) {
     val kind = t.kind ?: return
     val context = LocalContext.current
     val othersOn = services.any { it.who == GhostService.Who.OTHER }
@@ -397,27 +434,37 @@ private fun ServicesBlock(t: GhostTarget, services: List<GhostService>, slot: Fo
     }
     Text(stringResource(R.string.ghost_svc_how), style = MaterialTheme.typography.bodyMedium)
     val open = { runCatching { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; Unit }
-    val label = t.label
+    // Which of the two is filled follows the services; each stays one control, so focus on it survives the swap.
+    val startFirst = !othersOn
+    // The slot never sits on a disabled Start; Start turning on later moves no focus.
+    val slotOnStart = startFirst && enabled
+    val inBlock = remember { booleanArrayOf(false, false) }
     ButtonGroup {
         val m = Modifier.control().weight(1f)
-        if (othersOn) {
-            Button(open, m.focusRequester(slot)) { Text(stringResource(R.string.ghost_svc_open), textAlign = TextAlign.Center) }
-            OutlinedButton(start, m, enabled = enabled) { Text(label, textAlign = TextAlign.Center) }
-        } else {
-            OutlinedButton(open, m) { Text(stringResource(R.string.ghost_svc_open), textAlign = TextAlign.Center) }
-            Button(start, m.focusRequester(slot), enabled = enabled) { Text(label, textAlign = TextAlign.Center) }
-        }
+        BlockButton(stringResource(R.string.ghost_svc_open), filled = !startFirst, enabled = true, open,
+            m.onFocusChanged { inBlock[0] = it.isFocused }.then(if (!slotOnStart) Modifier.focusRequester(slot).bringIntoViewRequester(control) else Modifier))
+        BlockButton(t.label, filled = startFirst, enabled = enabled, start,
+            m.onFocusChanged { inBlock[1] = it.isFocused }.then(if (slotOnStart) Modifier.focusRequester(slot).bringIntoViewRequester(control) else Modifier))
     }
-    // Back from Android's settings with every other app's service off: Start is the filled one and takes the focus.
-    val wasOn = remember { booleanArrayOf(othersOn) }
-    LaunchedEffect(othersOn) {
-        if (wasOn[0] && !othersOn) {
+    // The filled one changed while focus was in the block: focus follows it (Start once all are off, Open again when one
+    // comes back on). Focus elsewhere on the page stays where it is.
+    val was = remember { booleanArrayOf(startFirst) }
+    LaunchedEffect(startFirst) {
+        if (was[0] != startFirst && (inBlock[0] || inBlock[1])) {
             withFrameNanos { }
             runCatching { slot.requestFocus() }
         }
-        wasOn[0] = othersOn
+        was[0] = startFirst
     }
 }
+
+/** A button drawn filled or outlined; one control either way, so its focus survives the change. */
+@Composable
+private fun BlockButton(text: String, filled: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier) = Button(
+    onClick, modifier, enabled = enabled,
+    colors = if (filled) ButtonDefaults.buttonColors() else ButtonDefaults.outlinedButtonColors(),
+    border = if (filled) null else ButtonDefaults.outlinedButtonBorder(enabled),
+) { Text(text, textAlign = TextAlign.Center) }
 
 /** Other round…: all six, each with its line; B closes the list. */
 @Composable
@@ -438,7 +485,7 @@ private fun OtherRounds(onPick: (GhostKind) -> Unit, onClose: () -> Unit) {
 
 /** The newest round's result: the headline answers whether something touched the screen, then the detail. */
 @Composable
-private fun Result(r: GhostRound, services: List<GhostService>) {
+private fun Result(r: GhostRound, endNames: List<String>?) {
     val res = remember(r) { GhostRead.read(r) }
     val len = stringResource(if (r.long) R.string.ghost_len_long else R.string.ghost_len_round)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -463,17 +510,23 @@ private fun Result(r: GhostRound, services: List<GhostService>) {
             Muted(stringResource(R.string.ghost_pill))
         }
         GhostVerdict.SEEN -> {
-            IconLine(Icons.Rounded.WarningAmber, WarnColor, bold(stringResource(R.string.ghost_res_seen, res.touches, len), patternLine(res)))
-            if (res.backSwipes > 0) Text(pluralStringResource(R.plurals.ghost_back, res.backSwipes, res.backSwipes), style = MaterialTheme.typography.bodyMedium)
-            if (res.swaps > 0) Text(pluralStringResource(R.plurals.ghost_swap, res.swaps, res.swaps), style = MaterialTheme.typography.bodyMedium)
-            MiniMap(r)
+            IconLine(Icons.Rounded.WarningAmber, WarnColor, bold(stringResource(R.string.ghost_res_seen, res.touches, len)))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                MiniMap(r)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(patternLine(res), style = MaterialTheme.typography.bodyMedium)
+                    if (res.backSwipes > 0) Text(pluralStringResource(R.plurals.ghost_back, res.backSwipes, res.backSwipes), style = MaterialTheme.typography.bodyMedium)
+                    if (res.swaps > 0) Text(pluralStringResource(R.plurals.ghost_swap, res.swaps, res.swaps), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             Muted(stringResource(R.string.ghost_pill))
         }
         GhostVerdict.STOPPED -> Unit
     }
     if (res.tooOften) Text(stringResource(R.string.ghost_too_often, res.coverPct ?: 0), style = MaterialTheme.typography.bodyMedium)
     if (r.badRound4) {
-        val names = services.filter { it.who == GhostService.Who.OTHER }.joinToString(", ") { it.name }
+        // The names read at this round's end, kept in memory; after a restart the line goes without them.
+        val names = endNames.orEmpty().joinToString(", ")
         WarnLine(
             if (names.isEmpty()) stringResource(R.string.ghost_bad_plain, r.kind.ordinal + 1)
             else stringResource(R.string.ghost_bad, r.kind.ordinal + 1, names),

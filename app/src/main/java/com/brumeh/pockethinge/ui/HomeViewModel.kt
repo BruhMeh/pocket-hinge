@@ -81,6 +81,8 @@ data class HomeState(
     val ghostChosen: com.brumeh.pockethinge.touch.GhostKind? = null,
     /** The accessibility services on, by name: for the screen only. */
     val ghostServices: List<com.brumeh.pockethinge.touch.GhostService> = emptyList(),
+    /** Other apps' services on at the end of the round that started at this time (wall clock): kept in memory only. */
+    val ghostEndNames: Pair<Long, List<String>>? = null,
     /** Brightness as the ledger keeps it: top "mode,value", bottom "value"; null until read. */
     val topBright: String? = null,
     val bottomBright: String? = null,
@@ -359,6 +361,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Why a round of [kind] can't run now, from the lock, Hinge's screen off and the bottom display's state. */
+    fun ghostBlock(kind: com.brumeh.pockethinge.touch.GhostKind?, charging: Boolean) = com.brumeh.pockethinge.touch.GhostGate.blocked(
+        kind, deps.touchLock.locked.value != com.brumeh.pockethinge.touch.LockRoute.NONE,
+        deps.screenOff.state.value.mode == ScreenOffMode.BOTTOM, bottomOn(), charging,
+    )
+
     /** The bottom screen is on (AYANEO's own modes can turn it off too). */
     fun bottomOn(): Boolean =
         getApplication<Application>().getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(2)?.state == android.view.Display.STATE_ON
@@ -377,10 +385,18 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val length = if (long) com.brumeh.pockethinge.touch.GhostRules.LONG_MS else com.brumeh.pockethinge.touch.GhostRules.ROUND_MS
         viewModelScope.launch {
             _state.update { it.copy(ghostStopped = null, ghostChosen = null) }
-            val ok = ensureOverlay(getApplication(), deps.shell) && deps.touchTests.startGhost(kind, length, asked, { l -> _state.update { it.copy(ghostLive = l) } }) { round ->
+            val ok = ensureOverlay(getApplication(), deps.shell) && deps.touchTests.startGhost(kind, length, asked, { l ->
+                _state.update { it.copy(ghostLive = l) }
+                // A lock or a dark bottom during the round would read as 0 touches: it ends without a result.
+                if (com.brumeh.pockethinge.touch.GhostGate.ends(ghostBlock(kind, charging = false))) stopGhost(left = false)
+            }) { round ->
                 val rounds = com.brumeh.pockethinge.touch.GhostStore.add(_state.value.ghostRounds, round)
                 _state.update { it.copy(testing = null, ghostLive = null, ghostRounds = rounds) }
-                readGhostServices()
+                viewModelScope.launch {
+                    val on = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.brumeh.pockethinge.touch.ghostServiceNames(getApplication()) }
+                    val others = on.filter { it.who == com.brumeh.pockethinge.touch.GhostService.Who.OTHER }.map { it.name }
+                    _state.update { it.copy(ghostServices = on, ghostEndNames = round.startedAt to others) }
+                }
                 viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.brumeh.pockethinge.touch.GhostStore.save(getApplication<Application>().filesDir, rounds) }
             }
             val first = com.brumeh.pockethinge.touch.GhostLive(kind, length, (com.brumeh.pockethinge.touch.GhostRules.COUNTDOWN_MS / 1000).toInt())
@@ -407,7 +423,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun ghostTap() = deps.touchTests.ghostTap()
 
     fun clearGhost() {
-        _state.update { it.copy(ghostRounds = emptyList(), ghostStopped = null) }
+        _state.update { it.copy(ghostRounds = emptyList(), ghostStopped = null, ghostChosen = null) }
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.brumeh.pockethinge.touch.GhostStore.clear(getApplication<Application>().filesDir) }
     }
 
