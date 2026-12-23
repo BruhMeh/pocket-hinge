@@ -332,7 +332,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 removeWindow()
                 undim()
                 val now = SystemClock.elapsedRealtime()
-                val free = PanelLogic.free(freeSince, freeOwed || wasUp, PanelLogic.freesBottom(snap, keys), PanelLogic.owesBottom(snap, keys), now)
+                val free = PanelLogic.free(freeSince, freeOwed || wasUp, PanelLogic.freesBottom(snap, keys), PanelLogic.owesBottom(snap, keys, awake), now)
                 freeOwed = free == PanelLogic.Free.OWE
                 when (free) {
                     PanelLogic.Free.WAIT -> if (freeSince == null) freeSince = now

@@ -250,7 +250,9 @@ object PanelLogic {
      * As [freesBottom], but Hinge's own page is on top: AYANEO's page would take the pad from it, so the call is owed
      * until the top goes home.
      */
-    fun owesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean = bottomFree(snap, keysShowing) && snap!!.selfOnTop
+    fun owesBottom(snap: Screensnap?, keysShowing: Boolean, awake: Boolean): Boolean =
+        // A reading that failed with the screens on says nothing: the call stays owed for the next one.
+        if (snap == null) awake else bottomFree(snap, keysShowing) && snap.selfOnTop
 
     private fun bottomFree(snap: Screensnap?, keysShowing: Boolean) =
         snap != null && snap.game == null && !snap.bottomTaken && !snap.bottomApp && !keysShowing
@@ -264,7 +266,7 @@ object PanelLogic {
      * the reading the call became [owed] ([leftAt] still null) through readings at least [FREE_WAIT_MS] later; a
      * reading sooner (the loop was poked) keeps waiting, and any reading where it fails drops the call. The call is
      * [owed] from the reading the panel left in, and stays owed without a wait while [owes] ([owesBottom]) holds, so the
-     * wait starts when the top goes home from Hinge's page.
+     * wait starts when the top goes home from Hinge's page (or from a reading that failed).
      */
     fun free(leftAt: Long?, owed: Boolean, frees: Boolean, owes: Boolean, now: Long): Free = when {
         frees && leftAt != null -> if (now - leftAt >= FREE_WAIT_MS) Free.SEND else Free.WAIT

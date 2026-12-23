@@ -345,18 +345,23 @@ class PanelLogicTest {
         // Hinge's own page on top: owed, not freed.
         val self = Screensnap(null, false, selfOnTop = true)
         assertFalse(PanelLogic.freesBottom(self, keysShowing = false))
-        assertTrue(PanelLogic.owesBottom(self, keysShowing = false))
-        assertFalse(PanelLogic.owesBottom(Screensnap(null, false), keysShowing = false))
-        assertFalse(PanelLogic.owesBottom(Screensnap(null, false, bottomApp = true, selfOnTop = true), keysShowing = false))
+        assertTrue(PanelLogic.owesBottom(self, keysShowing = false, awake = true))
+        assertFalse(PanelLogic.owesBottom(Screensnap(null, false), keysShowing = false, awake = true))
+        assertFalse(PanelLogic.owesBottom(Screensnap(null, false, bottomApp = true, selfOnTop = true), keysShowing = false, awake = true))
+        // A failed reading with the screens on keeps it owed; the screens off drop it.
+        assertTrue(PanelLogic.owesBottom(null, keysShowing = false, awake = true))
+        assertFalse(PanelLogic.owesBottom(null, keysShowing = false, awake = false))
     }
 
     /** Readings (ms, screens) after the panel was up on the bottom, the panel off the bottom in each: the call made in each. */
-    private fun frees(vararg readings: Pair<Long, Screensnap?>, keysAt: Long = -1): List<PanelLogic.Free> {
+    private fun frees(vararg readings: Pair<Long, Screensnap?>, keysAt: Long = -1, unreadAt: Long = -1): List<PanelLogic.Free> {
         var leftAt: Long? = null
         var owed = true
         return readings.map { (t, snap) ->
             val keys = t == keysAt
-            PanelLogic.free(leftAt, owed, PanelLogic.freesBottom(snap, keys), PanelLogic.owesBottom(snap, keys), t).also {
+            // A null reading is the screens off, or at [unreadAt] a reading that failed with them on.
+            val awake = snap != null || t == unreadAt
+            PanelLogic.free(leftAt, owed, PanelLogic.freesBottom(snap, keys), PanelLogic.owesBottom(snap, keys, awake), t).also {
                 leftAt = if (it == PanelLogic.Free.WAIT) leftAt ?: t else null
                 owed = it == PanelLogic.Free.OWE
             }
@@ -403,6 +408,9 @@ class PanelLogicTest {
         assertEquals(listOf(owe, none, none), frees(0L to hinge, 2000L to Screensnap("com.game", false), 4000L to home))
         assertEquals(listOf(owe, none, none),
             frees(0L to hinge, 2000L to Screensnap("com.retrohrai.launcher", false), 4000L to home))
+        // A reading that failed with the screens on: still owed, the wait starts again at the next home reading.
+        assertEquals(listOf(wait, owe, wait, send), frees(0L to home, 500L to null, 2000L to home, 2000L + w to home, unreadAt = 500L))
+        assertEquals(listOf(owe, owe, wait, send), frees(0L to hinge, 2000L to null, 4000L to home, 4000L + w to home, unreadAt = 2000L))
         // An app shows on the bottom under Hinge's page: nothing owed.
         assertEquals(listOf(owe, none, none),
             frees(0L to hinge, 2000L to Screensnap(null, false, bottomApp = true, selfOnTop = true), 4000L to home))
