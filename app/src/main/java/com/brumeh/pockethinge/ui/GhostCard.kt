@@ -157,7 +157,35 @@ private fun RoundLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester) {
     val countdown = g.countdown
     // One Stop call for the whole round: the countdown turning into the recording keeps the same control, so the focus
     // stays on it (a new Stop would leave the focus to whatever Compose picks next).
-    if (g.kind == GhostKind.TOP_ONLY) {
+    if (g.kind == GhostKind.TOP_ONLY) TopOnlyLive(vm, g, slot, title, n) else {
+        if (countdown != null) {
+            Strong(stringResource(R.string.ghost_cd_title, n, title, countdown))
+            Text(stringResource(R.string.ghost_cd_body), style = MaterialTheme.typography.bodyLarge)
+            Muted(stringResource(R.string.ghost_cd_stop))
+        } else {
+            Strong(stringResource(R.string.ghost_rec_title, n, title))
+            Progress(g, stringResource(R.string.ghost_rec_time, clock(g.elapsedMs), clock(g.lengthMs)), stringResource(R.string.ghost_rec_touches, g.touches))
+            g.power?.let { PowerLine(it) }
+            Muted(stringResource(R.string.ghost_rec_hands))
+        }
+        StopButton(vm, slot, 160.dp)
+    }
+}
+
+/**
+ * Round 2: the title and Stop in one row, then the tap box. Started by a tap, the focus request that scrolls Stop into
+ * view is dropped (touch mode), so the round brings itself into view, and again when the recording's box appears.
+ */
+@Composable
+private fun TopOnlyLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester, title: String, n: Int) {
+    val countdown = g.countdown
+    val view = LocalView.current
+    val whole = remember { BringIntoViewRequester() }
+    LaunchedEffect(countdown == null) {
+        withFrameNanos { }
+        if (view.isInTouchMode) bringIntoViewSettled(whole)
+    }
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(whole), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Strong(
                 if (countdown != null) stringResource(R.string.ghost_cd_title, n, title, countdown)
@@ -176,18 +204,6 @@ private fun RoundLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester) {
             TapBox(vm, g)
             Progress(g, stringResource(R.string.ghost_r2_hint), stringResource(R.string.ghost_r2_bottom, g.touches))
         }
-    } else {
-        if (countdown != null) {
-            Strong(stringResource(R.string.ghost_cd_title, n, title, countdown))
-            Text(stringResource(R.string.ghost_cd_body), style = MaterialTheme.typography.bodyLarge)
-            Muted(stringResource(R.string.ghost_cd_stop))
-        } else {
-            Strong(stringResource(R.string.ghost_rec_title, n, title))
-            Progress(g, stringResource(R.string.ghost_rec_time, clock(g.elapsedMs), clock(g.lengthMs)), stringResource(R.string.ghost_rec_touches, g.touches))
-            g.power?.let { PowerLine(it) }
-            Muted(stringResource(R.string.ghost_rec_hands))
-        }
-        StopButton(vm, slot, 160.dp)
     }
 }
 
@@ -281,6 +297,7 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
     val scope = rememberCoroutineScope()
     var otherOpen by remember { mutableStateOf(false) }
     val otherButton = remember { FocusRequester() }
+    val otherView = remember { BringIntoViewRequester() }
     val confirm = rememberConfirm()
     // Set by a pick in Other round… only: coming back to the page with a round picked moves no focus.
     val picked = remember { booleanArrayOf(false) }
@@ -294,6 +311,8 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
     val showLong = target.kind != null && !target.long && !target.asked && s.ghostChosen == null && stopped == null && (rounds.isEmpty() || soFar.step.row <= 3)
     val canLong = showLong && longReason == null && idle
     val hasRounds = rounds.isNotEmpty()
+    // After a stopped round too, even with none recorded: a stopped 10 minutes is not the only way on.
+    val canOther = hasRounds || stopped != null
     // The slot (focus when a round ends or a round is picked) sits on the first enabled control, never a disabled one:
     // a Start that turns on later doesn't take the focus. Other round… sits next to Start, so a Start disabled by the
     // charger leaves the focus, and the view, on the result.
@@ -301,7 +320,7 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
         target.asked -> null
         canStart -> 0
         canLong -> 1
-        hasRounds -> 3
+        canOther -> 3
         soFar.lock -> 2
         else -> -1
     }
@@ -320,6 +339,9 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
     // With the services list as the next step, the map and the compare line go below it: the headline and the list
     // stay in view together.
     val detailAbove = !target.asked || otherOpen
+    // A round with another app's service on, followed by the services list: one line in the list says so (the list has
+    // the names), so the headline and the list still fit the page.
+    val badInBlock = target.asked && !otherOpen && last?.badRound4 == true
 
     // The result down to the buttons, in view when a round ends; nothing in it grows with the number of rounds.
     Column(Modifier.fillMaxWidth().bringIntoViewRequester(head), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -328,7 +350,7 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
             WarnLine(stringResource(if (stopped.left) R.string.ghost_stopped_left else R.string.ghost_stopped_user, stopped.kind.ordinal + 1, clock(stopped.atMs)))
             if (stopped.left) Muted(stringResource(R.string.ghost_stopped_left_detail))
         }
-        last?.let { r -> ResultHead(r, s.ghostEndNames?.takeIf { it.first == r.startedAt }?.second) }
+        last?.let { r -> ResultHead(r, s.ghostEndNames?.takeIf { it.first == r.startedAt }?.second, warn = !badInBlock) }
         if (detailAbove) {
             last?.let { ResultDetail(it) }
             compare?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
@@ -344,7 +366,7 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
         }
         if (target.kind == GhostKind.NO_PROTECTOR) WarnLine(stringResource(R.string.ghost_protector_warn))
         if (target.asked) {
-            ServicesBlock(target, s.ghostServices, slot, control, canStart, start)
+            ServicesBlock(target, s.ghostServices, slot, control, canStart, start, badRound = last?.takeIf { badInBlock }?.let { it.kind.ordinal + 1 })
         } else {
             SameRow { m ->
                 Button(start, m.control().slotIf(0), enabled = canStart) { Text(target.label, textAlign = TextAlign.Center) }
@@ -353,8 +375,8 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
                         Text(stringResource(R.string.ghost_record_long), textAlign = TextAlign.Center)
                     }
                 }
-                if (hasRounds) {
-                    OutlinedButton({ otherOpen = true }, m.control().focusRequester(otherButton).slotIf(3)) { Text(stringResource(R.string.ghost_other), textAlign = TextAlign.Center) }
+                if (canOther) {
+                    OutlinedButton({ otherOpen = true }, m.control().focusRequester(otherButton).bringIntoViewRequester(otherView).slotIf(3)) { Text(stringResource(R.string.ghost_other), textAlign = TextAlign.Center) }
                 }
             }
         }
@@ -362,7 +384,7 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
     if (otherOpen) {
         OtherRounds(onPick = { k -> otherOpen = false; picked[0] = true; vm.chooseGhost(k) }, onClose = {
             otherOpen = false
-            scope.launch { withFrameNanos { }; runCatching { otherButton.requestFocus() } }
+            scope.launch { withFrameNanos { }; otherButton.focusAfterSwap(head, otherView) }
         })
         return
     }
@@ -396,19 +418,19 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
                 // Every round goes, Clear rounds with them: focus goes to the card's filled Start, not back to Clear rounds,
                 // now or when the next round's result brings that button back.
                 confirm.refocus = false
-                scope.launch { withFrameNanos { }; withFrameNanos { }; if (runCatching { slot.requestFocus() }.isFailure) runCatching { lock.requestFocus() } }
+                scope.launch { withFrameNanos { }; withFrameNanos { }; if (!slot.focusAfterSwap(head, control)) runCatching { lock.requestFocus() } }
             },
         )
         return
     }
-    if (soFar.lock || hasRounds) {
+    if (soFar.lock || canOther) {
         SameRow { m ->
             if (soFar.lock) {
                 // Only moves focus to the Lock bottom touch card on this page; it never locks by itself.
                 OutlinedButton({ runCatching { lock.requestFocus() } }, m.control().slotIf(2)) { Text(stringResource(R.string.lock_title), textAlign = TextAlign.Center) }
             }
-            if (hasRounds && target.asked) {
-                OutlinedButton({ otherOpen = true }, m.control().focusRequester(otherButton)) { Text(stringResource(R.string.ghost_other), textAlign = TextAlign.Center) }
+            if (canOther && target.asked) {
+                OutlinedButton({ otherOpen = true }, m.control().focusRequester(otherButton).bringIntoViewRequester(otherView)) { Text(stringResource(R.string.ghost_other), textAlign = TextAlign.Center) }
             }
             if (hasRounds) ConfirmTrigger(confirm, stringResource(R.string.ghost_clear), enabled = true, modifier = m)
         }
@@ -449,12 +471,12 @@ private fun target(s: HomeState, f: GhostSoFar): GhostTarget {
 
 /** Round 4, or round 2 again: the services on, by name, and while another app's is on, its settings first. */
 @Composable
-private fun ServicesBlock(t: GhostTarget, services: List<GhostService>, slot: FocusRequester, control: BringIntoViewRequester, enabled: Boolean, start: () -> Unit) {
+private fun ServicesBlock(t: GhostTarget, services: List<GhostService>, slot: FocusRequester, control: BringIntoViewRequester, enabled: Boolean, start: () -> Unit, badRound: Int?) {
     val kind = t.kind ?: return
     val context = LocalContext.current
     val othersOn = services.any { it.who == GhostService.Who.OTHER }
     Strong(stringResource(if (t.again) R.string.ghost_svc_title_again else R.string.ghost_svc_title, kind.ordinal + 1))
-    Muted(stringResource(R.string.ghost_svc_on))
+    if (badRound != null) WarnLine(stringResource(R.string.ghost_svc_bad, badRound)) else Muted(stringResource(R.string.ghost_svc_on))
     if (services.isNotEmpty()) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 16.dp, vertical = 8.dp)) {
             @Composable
@@ -531,10 +553,11 @@ private fun OtherRounds(onPick: (GhostKind) -> Unit, onClose: () -> Unit) {
 
 /**
  * The newest round's headline: whether something touched the screen, the line under it when nothing did, and when a
- * service was on, the warning. The map and the touch lines come in [ResultDetail].
+ * service was on, the warning (unless [warn] is off: the services list says it). The map and the touch lines come in
+ * [ResultDetail].
  */
 @Composable
-private fun ResultHead(r: GhostRound, endNames: List<String>?) {
+private fun ResultHead(r: GhostRound, endNames: List<String>?, warn: Boolean) {
     val res = remember(r) { GhostRead.read(r) }
     val len = stringResource(if (r.long) R.string.ghost_len_long else R.string.ghost_len_round)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -549,7 +572,7 @@ private fun ResultHead(r: GhostRound, endNames: List<String>?) {
         GhostVerdict.SEEN -> IconLine(Icons.Rounded.WarningAmber, WarnColor, bold(stringResource(R.string.ghost_res_seen, res.touches, len)))
         GhostVerdict.STOPPED -> Unit
     }
-    if (r.badRound4) {
+    if (r.badRound4 && warn) {
         // The names read at this round's end, kept in memory; after a restart the line goes without them.
         val names = endNames.orEmpty().joinToString(", ")
         WarnLine(

@@ -241,12 +241,15 @@ fun <T> CardRow(cells: List<T>, columns: Int, cell: @Composable (T, Modifier) ->
  * opens it ([ConfirmTrigger]); the action runs from [ConfirmBlock]. Kept in `remember`, so leaving
  * the section closes it.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 class Confirm {
     var open by mutableStateOf(false)
         private set
     /** Focus goes back to the button that asked once the block closes without acting. */
     internal var refocus = false
     val origin = FocusRequester()
+    /** Brings the button that asked into view when focus comes back to it. */
+    val originView = BringIntoViewRequester()
     fun ask() { open = true }
     fun cancel() { open = false; refocus = true }
     /** Focus goes back to the button that asked too: the block's own buttons are gone. */
@@ -257,10 +260,11 @@ class Confirm {
 fun rememberConfirm() = remember { Confirm() }
 
 /** The button that opens [c]'s confirm; it never runs the action itself. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ConfirmTrigger(c: Confirm, text: String, enabled: Boolean, modifier: Modifier = Modifier, onAsk: () -> Unit = c::ask) {
-    OutlinedButton(onAsk, modifier.control().focusRequester(c.origin), enabled) { Text(text) }
-    LaunchedEffect(Unit) { if (c.refocus) { c.refocus = false; runCatching { c.origin.requestFocus() } } }
+    OutlinedButton(onAsk, modifier.control().focusRequester(c.origin).bringIntoViewRequester(c.originView), enabled) { Text(text) }
+    LaunchedEffect(Unit) { if (c.refocus) { c.refocus = false; c.origin.focusAfterSwap(c.originView) } }
 }
 
 /** The question (amber), what is lost, then the safe choice ([keep], Cancel by default), focused, and the action in the error colour. B keeps. */

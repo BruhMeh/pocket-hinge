@@ -694,7 +694,7 @@
     <string name="ghost_r2_now">Toca ahora</string>
     <string name="ghost_r2_wait">Espera al siguiente</string>
     <string name="ghost_r2_taps">Toques arriba: %1$d · a tiempo: %2$d</string>
-    <string name="ghost_r2_hint">Toca una vez cada vez que la caja se ilumine. Deja la pantalla de abajo en paz.</string>
+    <string name="ghost_r2_hint">Toca una vez cuando la caja se ilumine. No toques abajo.</string>
     <string name="ghost_r2_bottom">Toques abajo hasta ahora: %1$d</string>
     <string name="ghost_b_letgo">Deja la DS y suéltala</string>
     <string name="ghost_b_starts">La grabación empieza en %1$d s</string>
@@ -707,6 +707,7 @@
     <string name="ghost_svc_title">Ronda %1$d · Servicios de otras apps apagados</string>
     <string name="ghost_svc_title_again">Ronda %1$d otra vez · Servicios de otras apps apagados</string>
     <string name="ghost_svc_on">Las apps con un servicio de accesibilidad encendido pueden hacer toques en la pantalla. Encendidos ahora:</string>
+    <string name="ghost_svc_bad">Ronda %1$d con el servicio de otra app encendido: no descarta servicios. Encendidos ahora:</string>
     <string name="ghost_svc_keep">déjalo encendido</string>
     <string name="ghost_svc_hinge">toca solo arriba, con el touchpad encendido</string>
     <string name="ghost_svc_how">Apaga los demás en Accesibilidad de Android, graba esta ronda y vuelve a encenderlos. Deja encendidos los de AYANEO: los botones y las pantallas los necesitan. Hinge nunca los apaga por ti.</string>

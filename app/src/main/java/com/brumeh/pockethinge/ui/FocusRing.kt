@@ -177,7 +177,9 @@ fun Modifier.focusBand(reach: androidx.compose.ui.unit.Dp = FOCUS_BAND): Modifie
             if (c == null) return@onFocusedBoundsChanged
             scope.launch {
                 withFrameNanos { }
-                if (!c.isAttached || !self.isAttached) return@launch
+                // Focus only passed through here (a removed control's focus can land on another first): no band, or
+                // it would be the newest request and scroll the page away from where focus ended.
+                if (box[1] !== c || !c.isAttached || !self.isAttached) return@launch
                 val bottom = bandBottom(self.localBoundingBoxOf(c, clipBounds = false).bottom, reachPx) ?: return@launch
                 requester.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, self.size.width.toFloat(), bottom))
             }
@@ -202,6 +204,21 @@ suspend fun bringIntoViewSettled(vararg requesters: androidx.compose.foundation.
             }
         }
     }
+}
+
+/**
+ * Focus to this control after the focused one was removed (a list closed, a button swapped for another). Compose then
+ * clears the window's focus and Android puts it back on a control higher up the page for a moment; that control's
+ * scroll request stays queued when this one is already in view, and the page scrolls away from the focus. Two frames
+ * later the page has started moving, so [views] brought in now replace that scroll. False when nothing took the focus.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+suspend fun FocusRequester.focusAfterSwap(vararg views: androidx.compose.foundation.relocation.BringIntoViewRequester?): Boolean {
+    if (runCatching { requestFocus() }.isFailure) return false
+    withFrameNanos { }
+    withFrameNanos { }
+    bringIntoViewSettled(*views)
+    return true
 }
 
 /** A control whose bottom is [contentBottom] down the page shows with [margin] below it at scroll 0. */

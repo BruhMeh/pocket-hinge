@@ -131,13 +131,13 @@ private fun LockCard(vm: HomeViewModel, confirm: Confirm) {
         if (changedHere[0]) {
             changedHere[0] = false
             withFrameNanos { }
-            runCatching { confirm.origin.requestFocus() }
+            confirm.origin.focusAfterSwap(confirm.originView)
         }
     }
     SectionCard(stringResource(R.string.lock_title)) {
         if (locked != LockRoute.NONE) {
             Text(stringResource(R.string.lock_on), style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = { changedHere[0] = true; vm.unlockTouch() }, modifier = Modifier.control().focusRequester(confirm.origin)) { Text(stringResource(R.string.lock_unlock)) }
+            Button(onClick = { changedHere[0] = true; vm.unlockTouch() }, modifier = Modifier.control().focusRequester(confirm.origin).bringIntoViewRequester(confirm.originView)) { Text(stringResource(R.string.lock_unlock)) }
             return@SectionCard
         }
         val route = if (s.backends.checked) vm.lockRoute() else LockRoute.NONE

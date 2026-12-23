@@ -730,6 +730,7 @@
     <string name="ghost_svc_title">Round %1$d · Other apps\' services off</string>
     <string name="ghost_svc_title_again">Round %1$d again · Other apps\' services off</string>
     <string name="ghost_svc_on">Apps with an accessibility service on can make touches on the screen. On now:</string>
+    <string name="ghost_svc_bad">Round %1$d had another app\'s service on, so it rules out nothing about services. On now:</string>
     <string name="ghost_svc_keep">keep on</string>
     <string name="ghost_svc_hinge">taps only on top, with the touchpad on</string>
     <string name="ghost_svc_how">Turn off the others in Android\'s Accessibility settings, record this round, then turn them back on. Keep AYANEO\'s services on: the buttons and screens need them. Hinge never turns them off for you.</string>
