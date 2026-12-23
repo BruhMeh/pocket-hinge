@@ -309,6 +309,15 @@ class PanelLogicTest {
     }
 
     @Test
+    fun withOnlyAPackageProfileThePackageIsRememberedNotTheExe() {
+        val first = key(seen("$pc/game.exe", pc))!!
+        assertEquals(PanelLogic.NutsKey(pc, pc), first)
+        // Focus on the other screen: still the package, so no exe profile is made.
+        assertEquals(PanelLogic.NutsKey(pc, pc), key(seen("com.other", "com.other"), remembered = first.remember))
+        assertEquals(PanelLogic.NutsKey(pc, pc), key(seen(pc, null), remembered = first.remember))
+    }
+
+    @Test
     fun anotherAppsOrAStaleRowIsNotUsed() {
         assertEquals(PanelLogic.NutsKey(pc, null), key(seen("com.other", "com.other")))
         assertEquals(PanelLogic.NutsKey(pc, null), key(seen("$pc/game.exe", "$pc/game.exe", fresh = false)))
