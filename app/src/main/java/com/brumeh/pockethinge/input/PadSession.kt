@@ -211,14 +211,18 @@ class PadSession(
         private var scrollY = 0f
         private var multiAt = 0L
 
-        private fun avg(e: MotionEvent): Pair<Float, Float> {
+        /** The fingers' centre, leaving out [skip] (the finger lifting in a POINTER_UP). */
+        private fun avg(e: MotionEvent, skip: Int = -1): Pair<Float, Float> {
             var sx = 0f
             var sy = 0f
+            var n = 0
             for (i in 0 until e.pointerCount) {
+                if (i == skip) continue
                 sx += e.getX(i)
                 sy += e.getY(i)
+                n++
             }
-            return sx / e.pointerCount to sy / e.pointerCount
+            return sx / n to sy / n
         }
 
         override fun onTouch(v: View, e: MotionEvent): Boolean {
@@ -269,6 +273,8 @@ class PadSession(
                     } else PadMath.scroll(x, y, scrollX, scrollY, gain, w, h)?.let { (ex, ey) -> stroke(x, y, ex, ey, SCROLL_MS) }
                     scrollX = 0f
                     scrollY = 0f
+                    // The next move starts from the fingers that stay, so the centre doesn't jump to them.
+                    avg(e, e.actionIndex).let { (ax, ay) -> lastX = ax; lastY = ay }
                 }
                 MotionEvent.ACTION_UP -> if (!multi && PadMath.isTap(SystemClock.uptimeMillis() - downAt, travel)) {
                     mouse?.click(UinputJson.BTN_LEFT) ?: stroke(x, y, x, y, TAP_MS)
