@@ -302,7 +302,9 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
             action = stringResource(R.string.ghost_clear_do),
             onConfirm = {
                 vm.clearGhost()
-                // The Clear button goes with the rounds: focus goes to the filled one.
+                // Every round goes, Clear rounds with them: focus goes to the card's filled Start, not back to Clear rounds,
+                // now or when the next round's result brings that button back.
+                confirm.refocus = false
                 scope.launch { withFrameNanos { }; withFrameNanos { }; runCatching { slot.requestFocus() } }
             },
         )
