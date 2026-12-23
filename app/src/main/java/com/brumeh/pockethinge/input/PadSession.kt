@@ -225,6 +225,8 @@ class PadSession(
             val gain = pad.speed.value.gain
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    // Every sample of this gesture (second finger included) as it arrives, not batched and resampled for the next frame.
+                    v.requestUnbufferedDispatch(e)
                     downAt = SystemClock.uptimeMillis()
                     lastX = e.x
                     lastY = e.y
