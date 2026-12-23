@@ -215,6 +215,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
     /** When the panel left the bottom with the top gone home: AYANEO's page is called if home still holds a while later. */
     private var freeSince: Long? = null
+
+    /** The panel left the bottom while Hinge's own page was on top: AYANEO's page is called once the top goes home. */
+    private var freeOwed = false
     private var topApp: String? = null
 
     /** The Nuts profile key of a PC game seen inside [topApp]; forgotten when the app changes. */
@@ -329,13 +332,15 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 removeWindow()
                 undim()
                 val now = SystemClock.elapsedRealtime()
-                when (PanelLogic.free(freeSince, wasUp, PanelLogic.freesBottom(snap, keys), now)) {
+                val free = PanelLogic.free(freeSince, freeOwed || wasUp, PanelLogic.freesBottom(snap, keys), PanelLogic.owesBottom(snap, keys), now)
+                freeOwed = free == PanelLogic.Free.OWE
+                when (free) {
                     PanelLogic.Free.WAIT -> if (freeSince == null) freeSince = now
                     PanelLogic.Free.SEND -> { freeSince = null; freeBottom() }
-                    PanelLogic.Free.NONE -> freeSince = null
+                    PanelLogic.Free.OWE, PanelLogic.Free.NONE -> freeSince = null
                 }
             }
-            if (show) freeSince = null
+            if (show) { freeSince = null; freeOwed = false }
             val seen = poke.value
             for (i in 0 until 20) {
                 delay(100)
@@ -354,7 +359,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
      * delivered to it again pauses and resumes it.
      */
     private suspend fun freeBottom() {
-        runCatching { app.shell.exec(app.shell.readPrivilege, PanelLogic.freeBottomCommand(packageName)) }
+        runCatching { app.shell.exec(app.shell.readPrivilege, PanelLogic.FREE_BOTTOM_IF_HOME) }
     }
 
     private suspend fun readSnap(): Screensnap? {

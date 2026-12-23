@@ -149,6 +149,7 @@ class PanelLogicTest {
                 * Hist  #0: ActivityRecord{1 u0 $self/.MainActivity} t1}
         """.trimIndent()
         assertNull(PanelLogic.snap(dump, "", self).topApp)
+        assertTrue(PanelLogic.snap(dump, "", self).selfOnTop)
         val installer = """
             Display #0 (activities from top to bottom):
               * Task{4c2e072 #724 type=standard A=10043:com.android.documentsui U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=2}
@@ -156,6 +157,7 @@ class PanelLogicTest {
                 * Hist  #0: ActivityRecord{ef2b940 u0 com.android.documentsui/.files.FilesActivity} t724}
         """.trimIndent()
         assertEquals("com.android.documentsui", PanelLogic.snap(installer, "", self).topApp)
+        assertFalse(PanelLogic.snap(installer, "", self).selfOnTop)
     }
 
     @Test
@@ -340,16 +342,23 @@ class PanelLogicTest {
         assertFalse(PanelLogic.freesBottom(Screensnap(null, true), keysShowing = false))
         assertFalse(PanelLogic.freesBottom(Screensnap(null, false), keysShowing = true))
         assertFalse(PanelLogic.freesBottom(null, keysShowing = false))
+        // Hinge's own page on top: owed, not freed.
+        val self = Screensnap(null, false, selfOnTop = true)
+        assertFalse(PanelLogic.freesBottom(self, keysShowing = false))
+        assertTrue(PanelLogic.owesBottom(self, keysShowing = false))
+        assertFalse(PanelLogic.owesBottom(Screensnap(null, false), keysShowing = false))
+        assertFalse(PanelLogic.owesBottom(Screensnap(null, false, bottomApp = true, selfOnTop = true), keysShowing = false))
     }
 
     /** Readings (ms, screens) after the panel was up on the bottom, the panel off the bottom in each: the call made in each. */
     private fun frees(vararg readings: Pair<Long, Screensnap?>, keysAt: Long = -1): List<PanelLogic.Free> {
         var leftAt: Long? = null
-        var wasUp = true
+        var owed = true
         return readings.map { (t, snap) ->
-            PanelLogic.free(leftAt, wasUp, PanelLogic.freesBottom(snap, t == keysAt), t).also {
+            val keys = t == keysAt
+            PanelLogic.free(leftAt, owed, PanelLogic.freesBottom(snap, keys), PanelLogic.owesBottom(snap, keys), t).also {
                 leftAt = if (it == PanelLogic.Free.WAIT) leftAt ?: t else null
-                wasUp = false
+                owed = it == PanelLogic.Free.OWE
             }
         }
     }
@@ -371,14 +380,40 @@ class PanelLogicTest {
         // The keys on as the panel left: nothing waits.
         assertEquals(listOf(none, none), frees(0L to home, w to home, keysAt = 0L))
         // Without the panel having been up on the bottom: nothing.
-        assertEquals(none, PanelLogic.free(leftAt = null, wasUp = false, frees = true, now = 0L))
+        assertEquals(none, PanelLogic.free(leftAt = null, owed = false, frees = true, owes = false, now = 0L))
+        assertEquals(none, PanelLogic.free(leftAt = null, owed = false, frees = false, owes = true, now = 0L))
+    }
+
+    @Test
+    fun hingesOwnPageOnTopNeverCallsAyaneosPageButKeepsItOwed() {
+        val home = Screensnap(null, false)
+        val hinge = Screensnap(null, false, selfOnTop = true)
+        val w = PanelLogic.FREE_WAIT_MS
+        val (none, owe) = PanelLogic.Free.NONE to PanelLogic.Free.OWE
+        val (wait, send) = PanelLogic.Free.WAIT to PanelLogic.Free.SEND
+        // Hinge on top for a long time: no call.
+        assertEquals(List(6) { owe }, frees(*Array(6) { it * 2000L to hinge }))
+        // Then home: the wait starts at the first home reading, one call after it.
+        assertEquals(listOf(owe, owe, wait, wait, send, none),
+            frees(0L to hinge, 5000L to hinge, 9000L to home, 9200L to home, 9000L + w to home, 12000L to home))
+        // Hinge goes home and comes back inside the wait: owed again, the wait starts over.
+        assertEquals(listOf(owe, wait, owe, wait, wait, send),
+            frees(0L to hinge, 2000L to home, 2500L to hinge, 4000L to home, 4000L + w - 1 to home, 4000L + w to home))
+        // Then a game (the panel came back up, so this reading has none owed) or a frontend: nothing.
+        assertEquals(listOf(owe, none, none), frees(0L to hinge, 2000L to Screensnap("com.game", false), 4000L to home))
+        assertEquals(listOf(owe, none, none),
+            frees(0L to hinge, 2000L to Screensnap("com.retrohrai.launcher", false), 4000L to home))
+        // An app shows on the bottom under Hinge's page: nothing owed.
+        assertEquals(listOf(owe, none, none),
+            frees(0L to hinge, 2000L to Screensnap(null, false, bottomApp = true, selfOnTop = true), 4000L to home))
     }
 
     @Test
     fun ayaneosPageCommandChecksTheTopInTheSameShell() {
-        val c = PanelLogic.freeBottomCommand("$self.debug")
+        val c = PanelLogic.FREE_BOTTOM_IF_HOME
         assertTrue(c.startsWith("dumpsys activity activities"))
-        assertTrue(c.contains("A=[0-9]+:com\\.brumeh\\.pockethinge\\.debug '"))
+        assertTrue(c.contains("grep -q 'type=home' && "))
+        assertFalse(c.contains("pockethinge"))
         assertTrue(c.endsWith("&& " + PanelLogic.FREE_BOTTOM_COMMAND))
     }
 

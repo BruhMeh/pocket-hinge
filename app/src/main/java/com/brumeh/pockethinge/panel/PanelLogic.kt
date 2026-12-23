@@ -17,6 +17,8 @@ data class Screensnap(
     val bottomApp: Boolean = false,
     /** The game on the bottom screen while the top shows the home screen: the panel goes on top. */
     val bottomGame: String? = null,
+    /** Hinge's own page is in front on the top screen ([topApp] is then null). */
+    val selfOnTop: Boolean = false,
 ) {
     /** The app the panel is for, on either screen. */
     val game: String? get() = topApp ?: bottomGame
@@ -121,7 +123,7 @@ object PanelLogic {
             if (Regex("""mDisplayId=$panelScreen\b""").containsMatchIn(line)) onPanelScreen = true
             if (line.contains("isVisible=true")) close()
         }
-        return Screensnap(top, bottomTaken, bottomApp, bottomGame)
+        return Screensnap(top, bottomTaken, bottomApp, bottomGame, hingeOnTop)
     }
 
     /** The command that prints both dumps, small: filtered on the device. */
@@ -242,22 +244,32 @@ object PanelLogic {
     }
 
     /** The panel left because the top went home and no app shows on the bottom: AYANEO's page must come back. */
-    fun freesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean =
+    fun freesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean = bottomFree(snap, keysShowing) && !snap!!.selfOnTop
+
+    /**
+     * As [freesBottom], but Hinge's own page is on top: AYANEO's page would take the pad from it, so the call is owed
+     * until the top goes home.
+     */
+    fun owesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean = bottomFree(snap, keysShowing) && snap!!.selfOnTop
+
+    private fun bottomFree(snap: Screensnap?, keysShowing: Boolean) =
         snap != null && snap.game == null && !snap.bottomTaken && !snap.bottomApp && !keysShowing
 
     /** What to do about AYANEO's page after a reading with the panel off the bottom. */
-    enum class Free { NONE, WAIT, SEND }
+    enum class Free { NONE, OWE, WAIT, SEND }
 
     /**
      * A reading is about 0.1 s old when it is acted on, and an app started in that moment (a frontend opened as a game
-     * closes) would lose the focus to AYANEO's page: the page is called only when [freesBottom] held from the reading
-     * the panel left in ([wasUp], [leftAt] still null) through readings at least [FREE_WAIT_MS] later; a reading
-     * sooner (the loop was poked) keeps waiting, and any reading where it fails drops the call.
+     * closes) would lose the focus to AYANEO's page: the page is called only when [frees] ([freesBottom]) held from
+     * the reading the call became [owed] ([leftAt] still null) through readings at least [FREE_WAIT_MS] later; a
+     * reading sooner (the loop was poked) keeps waiting, and any reading where it fails drops the call. The call is
+     * [owed] from the reading the panel left in, and stays owed without a wait while [owes] ([owesBottom]) holds, so the
+     * wait starts when the top goes home from Hinge's page.
      */
-    fun free(leftAt: Long?, wasUp: Boolean, frees: Boolean, now: Long): Free = when {
-        !frees -> Free.NONE
-        leftAt != null -> if (now - leftAt >= FREE_WAIT_MS) Free.SEND else Free.WAIT
-        wasUp -> Free.WAIT
+    fun free(leftAt: Long?, owed: Boolean, frees: Boolean, owes: Boolean, now: Long): Free = when {
+        frees && leftAt != null -> if (now - leftAt >= FREE_WAIT_MS) Free.SEND else Free.WAIT
+        frees && owed -> Free.WAIT
+        owes && (owed || leftAt != null) -> Free.OWE
         else -> Free.NONE
     }
 
@@ -269,12 +281,12 @@ object PanelLogic {
         "am start --display 2 -a android.intent.action.MAIN -c android.intent.category.SECONDARY_HOME -p com.ayaneo.home"
 
     /**
-     * [FREE_BOTTOM_COMMAND] only while the top screen's front task is still the home screen or [self]'s page, checked
-     * in the same shell so nothing started since the last reading gets covered.
+     * [FREE_BOTTOM_COMMAND] only while the top screen's front task is still the home screen, checked in the same shell
+     * so nothing started since the last reading (Hinge's own page included) gets covered.
      */
-    fun freeBottomCommand(self: String): String =
+    const val FREE_BOTTOM_IF_HOME =
         "dumpsys activity activities | grep -E '^Display #|^  \\* Task\\{' | grep -A1 '^Display #0' | " +
-            "grep -qE 'type=home|A=[0-9]+:${self.replace(".", "\\.")} ' && $FREE_BOTTOM_COMMAND"
+            "grep -q 'type=home' && $FREE_BOTTOM_COMMAND"
 
     /** The panel's window is made again when the type it needs changed or the helper it was made with is gone. */
     fun newWindow(type: Int, wanted: Int, sameHelper: Boolean): Boolean = type != wanted || !sameHelper
