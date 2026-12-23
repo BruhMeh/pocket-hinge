@@ -287,6 +287,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 topApp = top
                 hiddenFor = null // Hide lasts until the app on top changes.
                 nutsKey = null
+                // A refusal belongs to the app it was made for.
+                _state.update { it.copy(perf = it.perf.copy(refused = false)) }
             }
             // The keys, the touchpad or a touch test take the panel's place while they are on.
             val keys = HingeIme.showing.value || app.touchpad.active.value || app.touchTests.active.value
@@ -817,7 +819,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 // Refused, or no game to send it for: the row shows what Nuts has again.
                 val had = choice?.let { c -> app.nuts.profiles()?.let { PanelLogic.profileFor(it, c.key) } }
                 val back = had?.let { mapOf("fps" to it.fpsTarget.toString(), "mode" to it.mode, "fan" to it.fan)[key] } ?: before.value(key)
-                _state.update { it.copy(perf = it.perf.with(key, back).copy(refused = true)) }
+                _state.update { it.copy(perf = it.perf.with(key, back).copy(refused = game == topApp)) }
             }
         }
 
