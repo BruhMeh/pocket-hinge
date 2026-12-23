@@ -323,4 +323,29 @@ class GhostStepsTest {
         assertEquals("4 services off, battery: 0 touches, 0 services on", GhostReport.round(r(SERVICES_OFF)))
         assertEquals("2 top only, battery: 0 touches, tapped too often (taps covered 50%), 1 service on", GhostReport.round(r(TOP_ONLY, taps = tooOften)))
     }
+
+    @Test
+    fun theFilledButtonRepeatsTheKindOfRoundWhereTheTouchesWentAway() {
+        fun next(vararg rs: GhostRound) = GhostSteps.soFar(rs.toList()).let { com.brumeh.pockethinge.touch.GhostNextRounds.of(rs.toList(), it) }
+        // Gone between tapping rounds: round 2 again, with the charger.
+        val tapping = next(r(STILL, 0, charging = true), r(TOP_ONLY, charging = true, list = spread(6, from = 31_001)), r(TOP_ONLY, 0))
+        assertEquals(com.brumeh.pockethinge.touch.GhostNextRound(TOP_ONLY), tapping)
+        // Gone between still rounds: a still round, with the charger.
+        assertEquals(com.brumeh.pockethinge.touch.GhostNextRound(STILL), next(r(STILL, 6, charging = true), r(TOP_ONLY, 0, charging = true), r(NO_CHARGER, 0)))
+        assertEquals(com.brumeh.pockethinge.touch.GhostNextRound(STILL), next())
+        assertEquals(com.brumeh.pockethinge.touch.GhostNextRound(STILL, long = true), next(r(STILL), r(TOP_ONLY)))
+        assertEquals(com.brumeh.pockethinge.touch.GhostNextRound(TOP_ONLY, asked = true, again = true), next(r(STILL, 9), appSign()))
+    }
+
+    @Test
+    fun roundTwoStartedWithTheServicesOffIsNamedSo() {
+        val asked = r(TOP_ONLY, services = 0).copy(servicesAsked = true)
+        assertEquals("2 top only, services off, battery: 0 touches, 0 services on", GhostReport.round(asked))
+        // A plain round 2 of someone with no other app's service keeps its plain name.
+        assertEquals("2 top only, battery: 0 touches, 0 services on", GhostReport.round(r(TOP_ONLY, services = 0)))
+        // Asked for, but a service stayed on: it counts and rules nothing out, like a round 4 with one on.
+        assertTrue(asked.copy(servicesEnd = 1).badRound4)
+        assertFalse(asked.badRound4)
+        assertFalse(r(TOP_ONLY, services = 1).badRound4)
+    }
 }

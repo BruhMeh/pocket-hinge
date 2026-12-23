@@ -30,8 +30,9 @@ object GhostRules {
     /** ...which counts only while the windows cover at most this share of the round. */
     const val MAX_COVER_PCT = 25
 
-    /** Round 2's tap cue. */
+    /** Round 2's tap cue: the box lights up for [CUE_LIT_MS] every [CUE_EVERY_MS]. */
     const val CUE_EVERY_MS = 3_000L
+    const val CUE_LIT_MS = 1_000L
 
     /** A contact that went further than this from where it began moved (Android's touch slop). */
     const val MOVE_DP = 8f
@@ -163,6 +164,8 @@ data class GhostRound(
     val topTaps: List<Long> = emptyList(),
     val stop: GhostStop? = null,
     val stoppedAtMs: Long? = null,
+    /** Started from the request to turn other apps' services off (round 4, or round 2 again). */
+    val servicesAsked: Boolean = false,
 ) {
     val stopped get() = stop != null
     val charging get() = powerStart.charging || powerEnd.charging
@@ -170,8 +173,11 @@ data class GhostRound(
     val servicesOff get() = servicesStart == 0 && servicesEnd == 0
     val long get() = lengthMs >= GhostRules.LONG_MS
 
-    /** A round 4 with another app's service on at its start or end: it counts, but rules nothing out about services. */
-    val badRound4 get() = kind == GhostKind.SERVICES_OFF && !servicesOff
+    /**
+     * A round that asked for other apps' services off (round 4, or round 2 again) with one on at its start or end: it
+     * counts, but rules nothing out about services.
+     */
+    val badRound4 get() = (kind == GhostKind.SERVICES_OFF || servicesAsked) && !servicesOff
 }
 
 enum class Edge { LEFT, RIGHT, TOP, BOTTOM }

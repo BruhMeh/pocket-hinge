@@ -176,6 +176,35 @@ object GhostSteps {
     }
 }
 
+/**
+ * What the card's filled button starts: a round of [kind], 10 minutes with [long], after the list of services to turn off
+ * with [asked] ([again]: that round repeated). No [kind]: the step is to send the report, so the button copies it.
+ */
+data class GhostNextRound(val kind: GhostKind?, val long: Boolean = false, val asked: Boolean = false, val again: Boolean = false)
+
+object GhostNextRounds {
+    /** For [f]'s step over [rounds]. Rows 11 to 14 repeat the kind of round where the touches went away or came back. */
+    fun of(rounds: List<GhostRound>, f: GhostSoFar): GhostNextRound {
+        fun sameKind(factor: GhostFactor) = f.maybe.firstOrNull { it.factor == factor }?.from?.getOrNull(1)
+            ?.let { rounds.getOrNull(it)?.kind }?.takeIf { it == GhostKind.TOP_ONLY } ?: GhostKind.STILL
+        return when (f.step.next) {
+            GhostNext.ROUND_1 -> GhostNextRound(GhostKind.STILL)
+            GhostNext.ROUND_2, GhostNext.ROUND_2_AGAIN, GhostNext.ONLY_WHILE_TAPPING -> GhostNextRound(GhostKind.TOP_ONLY)
+            GhostNext.ROUND_2_NO_SERVICES -> GhostNextRound(GhostKind.TOP_ONLY, asked = true, again = true)
+            GhostNext.ROUND_4 -> GhostNextRound(GhostKind.SERVICES_OFF, asked = true)
+            GhostNext.ROUND_4_AGAIN -> GhostNextRound(GhostKind.SERVICES_OFF, asked = true, again = true)
+            GhostNext.NO_CHARGER -> GhostNextRound(GhostKind.NO_CHARGER)
+            GhostNext.CLEAN_DRY -> GhostNextRound(GhostKind.CLEAN_DRY)
+            GhostNext.NO_PROTECTOR -> GhostNextRound(GhostKind.NO_PROTECTOR)
+            GhostNext.CHARGER_BACK_IN, GhostNext.OTHER_CHARGER -> GhostNextRound(sameKind(GhostFactor.CHARGER))
+            GhostNext.SERVICES_BACK_ON, GhostNext.FIND_THE_APP -> GhostNextRound(sameKind(GhostFactor.SERVICES))
+            GhostNext.SUPPORT -> GhostNextRound(null)
+            GhostNext.NOTHING_SHORT, GhostNext.NOTHING_LONG, GhostNext.TOO_FEW_SHORT, GhostNext.TOO_FEW_LONG, GhostNext.CLEAN_GONE,
+            GhostNext.PROTECTOR_GONE, GhostNext.QUIET, GhostNext.AGAIN -> GhostNextRound(GhostKind.STILL, long = true)
+        }
+    }
+}
+
 /** The Ghost recorder's lines for Copy diagnostics and Report on GitHub: English, no app names, places as a side and height. */
 object GhostReport {
     private val NAMES = listOf("still", "top only", "no charger", "services off", "clean and dry", "no protector")
@@ -193,7 +222,8 @@ object GhostReport {
     private fun power(p: GhostPower) = (if (p.charging) "charging" else "battery") + (p.tempC?.let { " ${Math.round(it)}C" } ?: "")
 
     fun round(r: GhostRound): String {
-        val head = "${r.kind.ordinal + 1} ${NAMES[r.kind.ordinal]}${if (r.long) " 10 min" else ""}, ${power(r.powerStart)}: "
+        val asked = if (r.servicesAsked && r.kind == GhostKind.TOP_ONLY) ", services off" else ""
+        val head = "${r.kind.ordinal + 1} ${NAMES[r.kind.ordinal]}${if (r.long) " 10 min" else ""}$asked, ${power(r.powerStart)}: "
         val res = GhostRead.read(r)
         val body = buildList {
             when (res.verdict) {
