@@ -10,6 +10,7 @@
 - Spanish: a wrong pronoun in the Report on GitHub note.
 - With the top screen at 120 Hz or more, the touchpad takes each finger move as the bottom screen reports it, instead of waiting for the next frame.
 - Touchpad in Mouse mode: lifting one finger of a two-finger scroll no longer turns the wheel by itself.
+- Start on the controller no longer presses the selected control in Hinge's pages; it does nothing there. A game on top keeps its Start.
 
 ## 0.9.7 (beta)
 

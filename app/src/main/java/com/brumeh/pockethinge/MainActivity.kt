@@ -350,6 +350,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // Left unhandled, Start falls back to DPAD_CENTER (Generic.kcm) and clicks the focused control: it does nothing here.
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_START) return true
         val step = when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_L1 -> -1
             KeyEvent.KEYCODE_BUTTON_R1 -> 1
