@@ -64,7 +64,7 @@
     <string name="about_source">Código fuente y versiones</string>
     <string name="about_family">Parte de Pocket Hardware</string>
     <string name="about_github">Reportar en GitHub</string>
-    <string name="about_github_public">Abre el formulario de issue en GitHub con el diagnóstico ya escrito; para enviarlo hace falta una cuenta de GitHub. Las issues son públicas: léelo antes de enviar.</string>
+    <string name="about_github_public">Abre el formulario de issue en GitHub con el diagnóstico ya escrito; para enviarlo hace falta una cuenta de GitHub. Las issues son públicas: léelas antes de enviar.</string>
     <string name="about_github_clipboard">Demasiado largo para el enlace: el diagnóstico está en el portapapeles. Pégalo en el formulario.</string>
     <string name="about_diag">Copiar diagnóstico</string>
     <string name="about_diag_done">Diagnóstico copiado: pégalo en tu reporte.</string>
@@ -152,7 +152,7 @@
     <string name="safe_confirm_detail">Cada uno vuelve al valor que tenía antes de que Hinge lo cambiara.</string>
     <string name="safe_put_back_do">Restaurar</string>
     <string name="safe_failed">Algunos ajustes no se pudieron restaurar. Revisa el Acceso al sistema y vuelve a intentarlo.</string>
-    <string name="safe_held_left">Todo lo demás ha vuelto. Pocket Nuts mantiene por ahora la frecuencia de actualización de la pantalla de arriba: inténtalo de nuevo cuando la suelte.</string>
+    <string name="safe_held_left">Todo lo demás ha vuelto. Inténtalo de nuevo cuando Pocket Nuts la suelte.</string>
     <string name="safe_wake">Al despertar, aplicar las pantallas de nuevo</string>
     <string name="safe_wake_desc">Modo de pantallas, bloqueo táctil de abajo y brillo de abajo, cuando Hinge los ajustó.</string>
     <string name="safe_last_wake">Último despertar %1$s.</string>
@@ -182,8 +182,8 @@
     <string name="fix_refresh_title">Frecuencia de la pantalla de arriba</string>
     <string name="fix_refresh_fast">120 Hz o más</string>
     <string name="fix_refresh_slow">menos de 120 Hz</string>
-    <string name="fix_refresh_fast_desc">La pantalla de arriba va a 120 Hz o más, así que un toque abajo se ve en unos 12 ms.</string>
-    <string name="fix_refresh_slow_desc">La pantalla de arriba va a menos de 120 Hz. La de abajo sigue el ritmo de la de arriba, así que un toque abajo se ve un fotograma (17 ms) más tarde. 120 Hz gasta un poco más de batería.</string>
+    <string name="fix_refresh_fast_desc">La pantalla de arriba va a 120 Hz o más. La de abajo sigue el ritmo de la de arriba, así que los toques en ella no esperan a una pantalla de arriba más lenta.</string>
+    <string name="fix_refresh_slow_desc">La pantalla de arriba va a menos de 120 Hz. La de abajo sigue el ritmo de la de arriba, así que los toques en ella pueden verse un poco más tarde. 120 Hz gasta un poco más de batería.</string>
     <string name="fix_refresh_set">Poner la pantalla de arriba a 120 Hz</string>
     <string name="fix_refresh_held">Pocket Nuts mantiene ahora la frecuencia de actualización de la pantalla de arriba. Hinge no la toca hasta que Pocket Nuts la suelte.</string>
     <string name="fix_edge_title">Atrás desde el borde abajo</string>
@@ -214,7 +214,8 @@
     <string name="check_desc">Unos 30 s: toca los 20 objetivos de la pantalla de abajo según aparecen. Hinge mide lo rápido que llegan los toques y cuáles pierde el panel.</string>
     <string name="check_good">El táctil va bien: los toques llegan en %1$d ms, %2$d de %3$d registrados.</string>
     <string name="check_missed">%1$d de %2$d objetivos se quedaron sin toque. Si los tocaste, el panel no los vio: presiona un poco más o usa el dedo.</string>
-    <string name="check_slow_top">Los toques llegan en %1$d ms, pero la pantalla de arriba va a menos de 120 Hz, así que cada toque se ve un fotograma más tarde. Usa Poner la pantalla de arriba a 120 Hz abajo.</string>
+    <string name="check_slow_top">La pantalla de arriba va a menos de 120 Hz, así que la de abajo puede mostrar los toques un poco más tarde.</string>
+    <string name="check_slow_top_set">Puedes cambiarlo con Poner la pantalla de arriba a 120 Hz, abajo.</string>
     <string name="check_slow_delivery">Los toques tardan %1$d ms en llegar, más de lo normal (unos 2 ms). Cierra apps en segundo plano y vuelve a comprobar.</string>
     <string name="acc_title">Precisión por herramienta</string>
     <string name="acc_desc">Toca los 9 objetivos con una herramienta. Hinge mide a qué distancia caen los toques y cuáles no ve el panel.</string>

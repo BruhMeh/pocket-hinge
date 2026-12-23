@@ -152,4 +152,12 @@ class SafetyTest {
         // Anything else failed as well: the failure text stays.
         assertEquals(PutBack.FAILED, PutBack.overall(listOf(held, failed, done)))
     }
+
+    @Test fun putEverythingBackCountsOnlyWhatCanGoBackNow() {
+        val held = com.brumeh.pockethinge.safety.SafetyRow(0, "120 Hz or more", "below 120 Hz", held = true)
+        val plain = com.brumeh.pockethinge.safety.SafetyRow(0, "off", "on")
+        assertEquals(0, com.brumeh.pockethinge.safety.SafetyState(changed = listOf(held)).canPutBack)
+        assertEquals(2, com.brumeh.pockethinge.safety.SafetyState(changed = listOf(held, plain, plain)).canPutBack)
+        assertEquals(0, com.brumeh.pockethinge.safety.SafetyState().canPutBack)
+    }
 }

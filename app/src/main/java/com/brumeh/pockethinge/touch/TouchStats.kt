@@ -3,9 +3,10 @@ package com.brumeh.pockethinge.touch
 import kotlin.math.roundToInt
 
 /** What the Check found, worst first: the first cause the user can act on. */
-enum class CheckVerdict { MISSED, SLOW_TOP, SLOW_DELIVERY, GOOD }
+enum class CheckVerdict { MISSED, SLOW_DELIVERY, GOOD }
 
-data class CheckResult(val medianMs: Long, val maxMs: Long, val missed: Int, val total: Int, val verdict: CheckVerdict)
+/** [topFast]: the top ran at 120 Hz or more; below that a good result notes that the bottom can show touches later. */
+data class CheckResult(val medianMs: Long, val maxMs: Long, val missed: Int, val total: Int, val verdict: CheckVerdict, val topFast: Boolean = true)
 
 /** How well the panel sees one tool. */
 enum class ToolVerdict { GOOD, MISSES, IMPRECISE }
@@ -27,18 +28,18 @@ object TouchStats {
 
     /**
      * [latencies]: ms from the touch's kernel time to the app, one per tap that arrived; [missed]:
-     * targets with no tap in time. [topFast]: the top runs at 120 Hz or more (the bottom is composed
-     * on its vsync, so a slower top shows every bottom touch a frame later).
+     * targets with no tap in time. [topFast]: the top runs at 120 Hz or more. The bottom is composed on
+     * the top's vsync, so a slower top can delay what the bottom shows; that delay is not measured here,
+     * so it is a note next to the result, never the fault: a slow delivery, which is measured, comes first.
      */
     fun check(latencies: List<Long>, missed: Int, total: Int, topFast: Boolean): CheckResult {
         val median = median(latencies)
         val verdict = when {
             missed > 0 -> CheckVerdict.MISSED
-            !topFast -> CheckVerdict.SLOW_TOP
             median > SLOW_DELIVERY_MS -> CheckVerdict.SLOW_DELIVERY
             else -> CheckVerdict.GOOD
         }
-        return CheckResult(median, latencies.maxOrNull() ?: 0, missed, total, verdict)
+        return CheckResult(median, latencies.maxOrNull() ?: 0, missed, total, verdict, topFast)
     }
 
     /** [errorsPx]: distance from each target's centre to the tap, for taps that arrived. */

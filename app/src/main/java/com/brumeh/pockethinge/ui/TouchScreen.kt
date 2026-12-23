@@ -208,9 +208,13 @@ private fun CheckCard(vm: HomeViewModel) {
         s.check?.let { r ->
             Text(
                 when (r.verdict) {
-                    CheckVerdict.GOOD -> stringResource(R.string.check_good, r.medianMs, r.total - r.missed, r.total)
+                    CheckVerdict.GOOD -> listOfNotNull(
+                        stringResource(R.string.check_good, r.medianMs, r.total - r.missed, r.total),
+                        // Below 120 Hz: a note, and where to change it when that button is on the page (not while Nuts holds the rate).
+                        if (!r.topFast) stringResource(R.string.check_slow_top) else null,
+                        if (!r.topFast && !s.refreshHeld && !s.refreshChanged) stringResource(R.string.check_slow_top_set) else null,
+                    ).joinToString(" ")
                     CheckVerdict.MISSED -> stringResource(R.string.check_missed, r.missed, r.total)
-                    CheckVerdict.SLOW_TOP -> stringResource(R.string.check_slow_top, r.medianMs)
                     CheckVerdict.SLOW_DELIVERY -> stringResource(R.string.check_slow_delivery, r.medianMs)
                 },
                 style = MaterialTheme.typography.bodyLarge,
