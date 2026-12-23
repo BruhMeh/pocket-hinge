@@ -168,6 +168,10 @@ data class GhostRound(
     val charging get() = powerStart.charging || powerEnd.charging
     val unplugged get() = !powerStart.charging && !powerEnd.charging
     val servicesOff get() = servicesStart == 0 && servicesEnd == 0
+    val long get() = lengthMs >= GhostRules.LONG_MS
+
+    /** A round 4 with another app's service on at its start or end: it counts, but rules nothing out about services. */
+    val badRound4 get() = kind == GhostKind.SERVICES_OFF && !servicesOff
 }
 
 enum class Edge { LEFT, RIGHT, TOP, BOTTOM }
@@ -195,7 +199,8 @@ enum class GhostVerdict { STOPPED, NOTHING, TOO_FEW, SEEN }
 /**
  * One round read. [backSwipes]: contacts that began at a side edge and moved inward; [swaps]: times three or more contacts
  * were down at once. Both stay in [touches] and are left out of [pattern]. [singles]: each touch one contact that never
- * moved. [coverPct] and [tooOften]: round 2 only.
+ * moved. [coverPct], [tooOften] and [afterTaps] (touches less than 0.5 s after a top tap, when the cover allows it): round
+ * 2 only.
  */
 data class GhostResult(
     val verdict: GhostVerdict,
@@ -206,7 +211,11 @@ data class GhostResult(
     val singles: Boolean = false,
     val coverPct: Int? = null,
     val tooOften: Boolean = false,
-)
+    val afterTaps: Int? = null,
+) {
+    /** Touches left out of the pattern as gesture-shaped. */
+    val gestures get() = touches - (pattern?.of ?: touches)
+}
 
 /** The rules over one round. Pure, so tested. */
 object GhostRead {
@@ -256,7 +265,8 @@ object GhostRead {
         val cover = if (r.kind == GhostKind.TOP_ONLY) coveredMs(r.topTaps, r.lengthMs) else null
         val coverPct = cover?.let { if (r.lengthMs > 0) (it * 100.0 / r.lengthMs).roundToInt() else 0 }
         val tooOften = cover != null && cover * 100 > r.lengthMs * GhostRules.MAX_COVER_PCT
-        val base = GhostResult(GhostVerdict.NOTHING, all.size, coverPct = coverPct, tooOften = tooOften)
+        val counted = cover != null && !tooOften
+        val base = GhostResult(GhostVerdict.NOTHING, all.size, coverPct = coverPct, tooOften = tooOften, afterTaps = if (counted) all.count { afterTap(it, r.topTaps) } else null)
         if (all.isEmpty()) return base
         val singles = all.all { it.fingers == 1 && !it.moved }
         if (all.size <= GhostRules.TOO_FEW_MAX) return base.copy(verdict = GhostVerdict.TOO_FEW, singles = singles)
@@ -264,7 +274,7 @@ object GhostRead {
         val (backs, others) = all.filter { it.group !in swapGroups }.partition { backSwipe(it, r.widthDp) }
         val n = others.size
         val (spotCount, centre) = sameSpot(others)
-        val afterTaps = if (cover != null && !tooOften) others.count { afterTap(it, r.topTaps) } else 0
+        val afterTaps = if (counted) others.count { afterTap(it, r.topTaps) } else 0
         val edges = others.count { nearEdge(it, r.widthDp, r.heightDp) }
         val pattern = when {
             centre != null && GhostRules.enough(spotCount, n) -> GhostPattern.SameSpot(spotCount, n, spot(centre.x, centre.y, r.widthDp, r.heightDp))
@@ -272,7 +282,10 @@ object GhostRead {
             GhostRules.enough(edges, n) -> GhostPattern.NearEdges(edges, n)
             else -> GhostPattern.None(n)
         }
-        return base.copy(verdict = GhostVerdict.SEEN, backSwipes = backs.size, swaps = swapGroups.size, pattern = pattern, singles = singles)
+        return base.copy(
+            verdict = GhostVerdict.SEEN, backSwipes = backs.size, swaps = swapGroups.size, pattern = pattern, singles = singles,
+            afterTaps = if (counted) afterTaps else null,
+        )
     }
 
     /** Other apps' services in `enabled_accessibility_services`: not Hinge's ([self]), not AYANEO's own. */
