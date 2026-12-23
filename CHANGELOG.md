@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixes
+- **Hinge opens again after an update from its Update card, also without "Show over other apps".** Android blocks an app from opening itself in the background, so 0.9.5 and 0.9.6 reopened only with that permission. Now, with root or Shizuku, Hinge is opened through the shell; without either, a notification "Updated to X.Y.Z. Tap to open" appears.
 - While Pocket Nuts holds the top refresh rate, Settings › Safety lists the rate Hinge set and says Pocket Nuts holds it, instead of "Hinge hasn't changed any setting". Put everything back then says everything else is back, instead of "Some settings could not be put back".
 - The top refresh rate on the Touch page follows a change made while the page is on screen.
 - Report on GitHub says that sending the issue needs a GitHub account.
