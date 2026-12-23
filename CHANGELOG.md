@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.8 (beta)
+
+### Fixes
+- **The panel's FPS target, mode and fan reach the profile a PC game uses.** With a Windows game running inside an app, Pocket Nuts can keep a profile for that game apart from the app's; the panel now writes to and shows the profile Pocket Nuts uses for the game. If Pocket Nuts doesn't take a change, the Performance tab says so and the row shows its setting again.
+- The touch Check no longer blames a top screen below 120 Hz when taps arrive slowly: a slow delivery is measured and is said first. Below 120 Hz a good result adds that the bottom can show touches a little later, and where to change the rate.
+- The Touch page no longer states how many milliseconds a touch on the bottom takes to show: that was never measured on the bottom screen. It now says that a top below 120 Hz can delay it.
+- Settings › Safety: Put everything back is greyed out when the only change left is held by Pocket Nuts, its question counts only what can go back now, and the message about a held setting is shorter and goes away once you leave the page.
+- Spanish: a wrong pronoun in the Report on GitHub note.
+- With the top screen at 120 Hz or more, the touchpad takes each finger move as the bottom screen reports it, instead of waiting for the next frame.
+- Touchpad in Mouse mode: lifting one finger of a two-finger scroll no longer turns the wheel by itself.
+- Start on the controller no longer presses the selected control in Hinge's pages; it does nothing there. A game on top keeps its Start.
+
 ## 0.9.7 (beta)
 
 ### Fixes

@@ -141,7 +141,26 @@ data class PerfState(
     val control: Boolean? = null,
     /** Nuts refused an overlay: it may not draw over other apps. */
     val overlayBlocked: Boolean = false,
-)
+    /** Nuts did not take the last change to the FPS target, mode, fan or its control. */
+    val refused: Boolean = false,
+) {
+    /** These controls with one of Nuts' keys set to [value]. */
+    fun with(key: String, value: String?) = when (key) {
+        "fps" -> copy(target = value?.toIntOrNull() ?: 0)
+        "mode" -> copy(mode = value)
+        "fan" -> copy(fan = value)
+        "overlay" -> copy(overlay = value)
+        else -> this
+    }
+
+    fun value(key: String) = when (key) {
+        "fps" -> target.toString()
+        "mode" -> mode
+        "fan" -> fan
+        "overlay" -> overlay
+        else -> null
+    }
+}
 
 /** Everything the panel draws; each value is text already, so a tick changes only what it touches. */
 data class PanelState(
@@ -193,6 +212,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private var window: Pair<WindowManager, ComposeView>? = null
     private var hiddenFor: String? = null
     private var topApp: String? = null
+
+    /** The Nuts profile key of a PC game seen inside [topApp]; forgotten when the app changes. */
+    @Volatile private var nutsKey: String? = null
     private var lastTouch = 0L
     private var nutsJob: Job? = null
 
@@ -264,6 +286,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             if (top != topApp) {
                 topApp = top
                 hiddenFor = null // Hide lasts until the app on top changes.
+                nutsKey = null
+                // A refusal belongs to the app it was made for.
+                _state.update { it.copy(perf = it.perf.copy(refused = false)) }
             }
             // The keys, the touchpad or a touch test take the panel's place while they are on.
             val keys = HingeIme.showing.value || app.touchpad.active.value || app.touchTests.active.value
@@ -397,6 +422,12 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         }
     }
 
+    private fun NutsState.row() = (this as? NutsState.Connected)?.live ?: (this as? NutsState.Idle)?.live
+
+    /** The profile key for [game] by [live]; a PC game's key is kept while the same app stays on the panel. */
+    private fun keyFor(game: String?, live: com.brumeh.pockethinge.nuts.NutsLive?) =
+        PanelLogic.nutsKey(game, live, nutsKey).also { if (game != null && game == topApp) nutsKey = it?.remember }
+
     private fun onNuts(n: NutsState) {
         val now = SystemClock.elapsedRealtime()
         val live = (n as? NutsState.Connected)?.live
@@ -406,9 +437,10 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         tempSince = tSince
         val next = live?.let { PanelLogic.word(it) }
         // `/live` holds the profile Nuts uses now, which turns to the app on top only on Nuts' next cycle
-        // after a first change: the Performance rows read the top app's own profile instead.
-        val shown = live ?: (n as? NutsState.Idle)?.live
-        val own = if (_state.value.touch && _state.value.tab == PanelTab.PERFORMANCE) app.nuts.profiles()?.let { PanelLogic.profileFor(it, topApp) } else null
+        // after a first change: the Performance rows read the profile the panel writes to instead.
+        val shown = n.row()
+        val key = keyFor(topApp, shown)?.key
+        val own = if (_state.value.touch && _state.value.tab == PanelTab.PERFORMANCE) app.nuts.profiles()?.let { PanelLogic.profileFor(it, key) } else null
         val (word, at) = if (next == null) null to now else PanelLogic.dwell(_state.value.word, wordAt, next, now)
         wordAt = at
         _state.update {
@@ -423,7 +455,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 temp = temp?.let { t -> "%d".format(t.toInt()) } ?: "–",
                 hot = hot,
                 tempAlert = tOn,
-                perf = PerfState(n, own?.fpsTarget ?: shown?.fpsTarget ?: 0, own?.mode ?: shown?.mode, own?.fan ?: shown?.fan, shown?.overlay, shown?.control, it.perf.overlayBlocked),
+                perf = PerfState(n, own?.fpsTarget ?: shown?.fpsTarget ?: 0, own?.mode ?: shown?.mode, own?.fan ?: shown?.fan, shown?.overlay, shown?.control, it.perf.overlayBlocked, it.perf.refused),
             )
         }
     }
@@ -765,24 +797,29 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
 
         override fun guideOpenTop(f: com.brumeh.pockethinge.companion.FileRef) { app.companion.openOnTop(f) }
 
-        /** One of Nuts' Automation keys, saved to the game's profile (the app on top). */
+        /** One of Nuts' Automation keys, saved to the profile Nuts uses for the game (see [PanelLogic.nutsKey]). */
         override fun nuts(key: String, value: String) {
-            _state.update {
-                it.copy(
-                    perf = when (key) {
-                        "fps" -> it.perf.copy(target = value.toIntOrNull() ?: 0)
-                        "mode" -> it.perf.copy(mode = value)
-                        "fan" -> it.perf.copy(fan = value)
-                        "overlay" -> it.perf.copy(overlay = value)
-                        else -> it.perf
-                    },
-                )
-            }
-            // The overlay is one setting for every game in Nuts: no profile, and on its own, so a refusal loses nothing else.
-            val extras = buildMap { put(key, value); if (key != "overlay") topApp?.let { put("profile", it) } }
+            val before = _state.value.perf
+            _state.update { it.copy(perf = it.perf.with(key, value)) }
+            val game = topApp
             lifecycleScope.launch(Dispatchers.IO) {
-                val reply = app.nuts.set(extras)
-                _state.update { it.copy(perf = it.perf.copy(overlayBlocked = PanelLogic.overlayBlocked(it.perf.overlayBlocked, key, reply))) }
+                if (key == "overlay") {
+                    // One setting for every game in Nuts: no profile, and on its own, so a refusal loses nothing else.
+                    val reply = app.nuts.set(mapOf(key to value))
+                    _state.update { it.copy(perf = it.perf.copy(overlayBlocked = PanelLogic.overlayBlocked(it.perf.overlayBlocked, key, reply))) }
+                    return@launch
+                }
+                // `/live` read again now: the key seen up to 2 s ago may be another app's, and a write to it makes a profile.
+                val choice = keyFor(game, app.nuts.live().row())
+                val reply = choice?.let { app.nuts.set(mapOf(key to value, "profile" to it.key)) }
+                if (reply?.ok == true) {
+                    _state.update { it.copy(perf = it.perf.copy(refused = false)) }
+                    return@launch
+                }
+                // Refused, or no game to send it for: the row shows what Nuts has again.
+                val had = choice?.let { c -> app.nuts.profiles()?.let { PanelLogic.profileFor(it, c.key) } }
+                val back = had?.let { mapOf("fps" to it.fpsTarget.toString(), "mode" to it.mode, "fan" to it.fan)[key] } ?: before.value(key)
+                _state.update { it.copy(perf = it.perf.with(key, back).copy(refused = game == topApp)) }
             }
         }
 
@@ -796,7 +833,11 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         /** Asked first in the panel: it applies to every game, so Hinge never sends it on its own. */
         override fun nutsControlOn() {
             _state.update { it.copy(sheet = Sheet.NONE, perf = it.perf.copy(control = true)) }
-            lifecycleScope.launch(Dispatchers.IO) { app.nuts.set(mapOf("control" to "true")) }
+            lifecycleScope.launch(Dispatchers.IO) {
+                val ok = app.nuts.set(mapOf("control" to "true")).ok
+                // Refused: the control-off line and its button come back, with the refusal.
+                _state.update { it.copy(perf = if (ok) it.perf.copy(refused = false) else it.perf.copy(control = false, refused = true)) }
+            }
         }
 
         override fun openUrl(url: String) {

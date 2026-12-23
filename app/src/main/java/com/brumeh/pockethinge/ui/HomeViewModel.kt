@@ -483,6 +483,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun safetyLeft() = deps.safety.pageLeft()
+
     fun applyAgain() {
         viewModelScope.launch { deps.safety.applyAgain() }
     }

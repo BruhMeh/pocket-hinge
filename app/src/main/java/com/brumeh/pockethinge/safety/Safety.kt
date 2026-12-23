@@ -72,7 +72,10 @@ data class SafetyState(
     val failed: Boolean = false,
     /** The last Put back did everything else, but another app holds a setting for now: not a failure. */
     val heldLeft: Boolean = false,
-)
+) {
+    /** What Put everything back can put back now: a held entry waits for the other app. */
+    val canPutBack: Int get() = changed.count { !it.held }
+}
 
 /** How putting settings back went. */
 enum class PutBack {
@@ -214,6 +217,11 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         val line = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date()) + ": " + again.joinToString(", ")
         prefs.edit { putString(KEY_LAST_WAKE, line) }
         _state.value = _state.value.copy(lastWake = line)
+    }
+
+    /** The held message answers a Put back in this visit only. */
+    fun pageLeft() {
+        _state.value = _state.value.copy(heldLeft = false)
     }
 
     suspend fun refresh(failed: Boolean = _state.value.failed, heldLeft: Boolean = _state.value.heldLeft) {

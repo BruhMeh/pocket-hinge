@@ -218,6 +218,29 @@ object PanelLogic {
     fun profileFor(profiles: List<NutsProfile>, top: String?): NutsProfile? =
         profiles.firstOrNull { top != null && it.key == top } ?: profiles.firstOrNull { it.key == "" }
 
+    /** The Nuts profile key the panel writes to and reads, and the key to remember for the game (null: none). */
+    data class NutsKey(val key: String, val remember: String?)
+
+    /**
+     * The profile key for [game] (the panel's app, a package). A PC game inside it has its own key, `package/file.exe`,
+     * which Nuts finds only while that app has focus, so the key seen last is [remembered] while the same app stays on
+     * the panel. A [live] row counts only when fresh, and its keys only when they belong to [game]: Nuts takes the
+     * focused app's profile, which can be the other screen's app. Null without a game: nothing is sent.
+     */
+    fun nutsKey(game: String?, live: NutsLive?, remembered: String?): NutsKey? {
+        if (game == null) return null
+        fun of(k: String?) = k != null && (k == game || k.startsWith("$game/"))
+        val fresh = live?.takeIf { it.measuring }
+        val profile = fresh?.profile?.takeIf(::of)
+        val pc = fresh?.game?.takeIf { it.startsWith("$game/") }
+        return when {
+            pc != null -> (profile ?: pc).let { NutsKey(it, it) }
+            remembered != null && of(remembered) -> NutsKey(remembered, remembered)
+            profile != null -> NutsKey(profile, null)
+            else -> NutsKey(game, null)
+        }
+    }
+
     /** The panel left because the top went home and no app shows on the bottom: AYANEO's page must come back. */
     fun freesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean =
         snap != null && snap.game == null && !snap.bottomTaken && !snap.bottomApp && !keysShowing

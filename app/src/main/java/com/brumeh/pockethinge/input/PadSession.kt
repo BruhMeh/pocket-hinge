@@ -48,6 +48,7 @@ class PadSession(
 ) {
     private var bottom: Pair<WindowManager, View>? = null
     private var top: Pair<WindowManager, CursorView>? = null
+    private var topDisplay: Display? = null
     private var w = 1920
     private var h = 1080
     private var x = 0f
@@ -61,6 +62,7 @@ class PadSession(
         val dm = service.getSystemService(DisplayManager::class.java)
         val topDisplay = dm.getDisplay(Display.DEFAULT_DISPLAY) ?: return false
         val bottomDisplay = dm.getDisplay(BOTTOM) ?: return false
+        this.topDisplay = topDisplay
         DisplayMetrics().also { topDisplay.getRealMetrics(it); w = it.widthPixels; h = it.heightPixels }
         x = w / 2f
         y = h / 2f
@@ -211,20 +213,27 @@ class PadSession(
         private var scrollY = 0f
         private var multiAt = 0L
 
-        private fun avg(e: MotionEvent): Pair<Float, Float> {
+        /** The fingers' centre, leaving out [skip] (the finger lifting in a POINTER_UP). */
+        private fun avg(e: MotionEvent, skip: Int = -1): Pair<Float, Float> {
             var sx = 0f
             var sy = 0f
+            var n = 0
             for (i in 0 until e.pointerCount) {
+                if (i == skip) continue
                 sx += e.getX(i)
                 sy += e.getY(i)
+                n++
             }
-            return sx / e.pointerCount to sy / e.pointerCount
+            return sx / n to sy / n
         }
 
         override fun onTouch(v: View, e: MotionEvent): Boolean {
             val gain = pad.speed.value.gain
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    // Every sample of this gesture (second finger included) as it arrives, not batched and resampled for the next
+                    // frame; only on a fast top. The mode is the top's physical rate now, read at each down since it can change.
+                    if ((topDisplay?.mode?.refreshRate ?: 0f) > UNBUFFERED_ABOVE_HZ) v.requestUnbufferedDispatch(e)
                     downAt = SystemClock.uptimeMillis()
                     lastX = e.x
                     lastY = e.y
@@ -267,6 +276,8 @@ class PadSession(
                     } else PadMath.scroll(x, y, scrollX, scrollY, gain, w, h)?.let { (ex, ey) -> stroke(x, y, ex, ey, SCROLL_MS) }
                     scrollX = 0f
                     scrollY = 0f
+                    // The next move starts from the fingers that stay, so the centre doesn't jump to them.
+                    avg(e, e.actionIndex).let { (ax, ay) -> lastX = ax; lastY = ay }
                 }
                 MotionEvent.ACTION_UP -> if (!multi && PadMath.isTap(SystemClock.uptimeMillis() - downAt, travel)) {
                     mouse?.click(UinputJson.BTN_LEFT) ?: stroke(x, y, x, y, TAP_MS)
@@ -310,5 +321,10 @@ class PadSession(
         const val SCROLL_MS = 200L
         /** Finger travel on the pad for one wheel notch. */
         const val WHEEL_PX = 40f
+        /**
+         * The bottom panel reports 100 times a second. A top at or below that gets one report or more per frame, and
+         * Android's resampling moves the cursor more evenly for less work; above it, unbatched moves arrive sooner.
+         */
+        const val UNBUFFERED_ABOVE_HZ = 100f
     }
 }

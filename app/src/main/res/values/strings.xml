@@ -170,7 +170,7 @@
     <string name="safe_confirm_detail">Each one goes back to the value it had before Hinge changed it.</string>
     <string name="safe_put_back_do">Put back</string>
     <string name="safe_failed">Some settings could not be put back. Check System access and try again.</string>
-    <string name="safe_held_left">Everything else is back. Pocket Nuts holds the top refresh rate for now: try again once it lets go.</string>
+    <string name="safe_held_left">Everything else is back. Try again once Pocket Nuts lets go.</string>
     <string name="safe_wake">After waking, apply the screens again</string>
     <string name="safe_wake_desc">Screen mode, bottom touch lock and bottom brightness, when Hinge has set them.</string>
     <string name="safe_last_wake">Last wake %1$s.</string>
@@ -202,8 +202,8 @@
     <string name="fix_refresh_title">Top screen refresh</string>
     <string name="fix_refresh_fast">120 Hz or more</string>
     <string name="fix_refresh_slow">below 120 Hz</string>
-    <string name="fix_refresh_fast_desc">The top runs at 120 Hz or more, so a touch on the bottom shows in about 12 ms.</string>
-    <string name="fix_refresh_slow_desc">The top runs below 120 Hz. The bottom screen follows the top\'s rhythm, so a touch on the bottom shows about one frame (17 ms) later. 120 Hz uses a little more battery.</string>
+    <string name="fix_refresh_fast_desc">The top runs at 120 Hz or more. The bottom screen follows the top\'s rhythm, so a slower top could delay what it shows.</string>
+    <string name="fix_refresh_slow_desc">The top runs below 120 Hz. The bottom screen follows the top\'s rhythm, so touches there can show a little later. 120 Hz uses a little more battery.</string>
     <string name="fix_refresh_set">Set the top to 120 Hz</string>
     <string name="fix_refresh_held">Pocket Nuts holds the top refresh rate right now. Hinge leaves it alone until Pocket Nuts lets go.</string>
     <string name="fix_edge_title">Edge Back on the bottom</string>
@@ -236,7 +236,8 @@
     <string name="check_desc">About 30 s: tap the 20 targets on the bottom screen as they appear. Hinge measures how fast taps arrive and which ones the panel misses.</string>
     <string name="check_good">Touch works well: taps arrive in %1$d ms, %2$d of %3$d registered.</string>
     <string name="check_missed">%1$d of %2$d targets got no tap. If you tapped them, the panel missed them: press a little firmer, or try your finger.</string>
-    <string name="check_slow_top">Taps arrive in %1$d ms, but the top runs below 120 Hz, so each touch shows a frame later. Use Set the top to 120 Hz below.</string>
+    <string name="check_slow_top">The top runs below 120 Hz, so the bottom can show touches a little later.</string>
+    <string name="check_slow_top_set">You can change that with Set the top to 120 Hz, below.</string>
     <string name="check_slow_delivery">Taps take %1$d ms to arrive, more than usual (about 2 ms). Close apps running in the background and check again.</string>
     <string name="acc_title">Accuracy per tool</string>
     <string name="acc_desc">Tap the 9 targets with one tool. Hinge measures how far off the taps land and which ones the panel doesn\'t see.</string>
@@ -467,6 +468,7 @@
     <string name="perf_control_do">Turn on control</string>
     <string name="perf_overlay_blocked">Pocket Nuts needs Display over other apps to show its overlay. In the list that opens, pick Pocket Nuts and allow it.</string>
     <string name="perf_overlay_allow">Allow for Pocket Nuts…</string>
+    <string name="perf_refused">Pocket Nuts didn\'t take the change.</string>
     <string name="shot_pick">Capture once</string>
     <string name="shot_pick_top">Top screen</string>
     <string name="shot_pick_bottom">Bottom screen</string>

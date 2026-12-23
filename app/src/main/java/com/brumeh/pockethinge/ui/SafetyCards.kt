@@ -68,6 +68,7 @@ fun CrashCard(vm: HomeViewModel) {
 fun SafetyCard(vm: HomeViewModel) {
     val s by vm.safety.collectAsStateWithLifecycle()
     val confirm = rememberConfirm()
+    DisposableEffect(Unit) { onDispose(vm::safetyLeft) }
     SectionCard(stringResource(R.string.safe_title)) {
         Label(stringResource(R.string.safe_stops))
         Desc(
@@ -95,13 +96,14 @@ fun SafetyCard(vm: HomeViewModel) {
         if (confirm.open) {
             ConfirmBlock(
                 confirm,
-                ask = pluralStringResource(R.plurals.safe_confirm, s.changed.size, s.changed.size),
+                ask = pluralStringResource(R.plurals.safe_confirm, s.canPutBack, s.canPutBack),
                 detail = stringResource(R.string.safe_confirm_detail),
                 action = stringResource(R.string.safe_put_back_do),
                 onConfirm = vm::putEverythingBack,
             )
         } else {
-            ConfirmTrigger(confirm, stringResource(R.string.safe_put_back), enabled = s.changed.isNotEmpty())
+            // Only held entries: nothing can go back now, and the held row says why.
+            ConfirmTrigger(confirm, stringResource(R.string.safe_put_back), enabled = s.canPutBack > 0)
         }
         SwitchRow(s.wake, vm::setWake, Modifier.padding(top = StackPad)) {
             Text(stringResource(R.string.safe_wake), style = MaterialTheme.typography.bodyLarge)
