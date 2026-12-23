@@ -342,32 +342,36 @@ class PanelLogicTest {
         assertFalse(PanelLogic.freesBottom(null, keysShowing = false))
     }
 
-    /** Readings after the panel was up on the bottom, the panel off the bottom in each: the call made in each. */
-    private fun frees(vararg readings: Screensnap?, keysAt: Int = -1): List<PanelLogic.Free> {
-        var pending = false
+    /** Readings (ms, screens) after the panel was up on the bottom, the panel off the bottom in each: the call made in each. */
+    private fun frees(vararg readings: Pair<Long, Screensnap?>, keysAt: Long = -1): List<PanelLogic.Free> {
+        var leftAt: Long? = null
         var wasUp = true
-        return readings.mapIndexed { i, snap ->
-            PanelLogic.free(pending, wasUp, PanelLogic.freesBottom(snap, i == keysAt)).also {
-                pending = it == PanelLogic.Free.WAIT
+        return readings.map { (t, snap) ->
+            PanelLogic.free(leftAt, wasUp, PanelLogic.freesBottom(snap, t == keysAt), t).also {
+                leftAt = if (it == PanelLogic.Free.WAIT) leftAt ?: t else null
                 wasUp = false
             }
         }
     }
 
     @Test
-    fun ayaneosPageIsCalledOnlyAfterTwoReadingsInARowAgree() {
+    fun ayaneosPageIsCalledOnlyAfterHomeHeldForTheWait() {
         val home = Screensnap(null, false)
-        assertEquals(listOf(PanelLogic.Free.WAIT, PanelLogic.Free.SEND, PanelLogic.Free.NONE), frees(home, home, home))
-        // A frontend or a game on top, the keys, or the screens off in the second reading: no call, not later either.
-        val dropped = listOf(PanelLogic.Free.WAIT, PanelLogic.Free.NONE, PanelLogic.Free.NONE)
-        assertEquals(dropped, frees(home, Screensnap("com.retrohrai.launcher", false), home))
-        assertEquals(dropped, frees(home, Screensnap(null, false, bottomGame = "com.retroarch.aarch64"), home))
-        assertEquals(dropped, frees(home, home, home, keysAt = 1))
-        assertEquals(dropped, frees(home, null, home))
+        val w = PanelLogic.FREE_WAIT_MS
+        val (none, wait, send) = Triple(PanelLogic.Free.NONE, PanelLogic.Free.WAIT, PanelLogic.Free.SEND)
+        assertEquals(listOf(wait, send, none), frees(0L to home, w to home, w + 2000 to home))
+        // A poke reads again after 0.1-0.2 s: still waiting, sent once the wait is over.
+        assertEquals(listOf(wait, wait, wait, send), frees(0L to home, 200L to home, w - 1 to home, w to home))
+        // A frontend or a game on top, the keys, or the screens off during the wait: no call, not later either.
+        val dropped = listOf(wait, none, none)
+        assertEquals(dropped, frees(0L to home, 200L to Screensnap("com.retrohrai.launcher", false), w to home))
+        assertEquals(dropped, frees(0L to home, w to Screensnap(null, false, bottomGame = "com.retroarch.aarch64"), 2 * w to home))
+        assertEquals(dropped, frees(0L to home, 300L to home, w to home, keysAt = 300L))
+        assertEquals(dropped, frees(0L to home, w to null, 2 * w to home))
         // The keys on as the panel left: nothing waits.
-        assertEquals(listOf(PanelLogic.Free.NONE, PanelLogic.Free.NONE), frees(home, home, keysAt = 0))
+        assertEquals(listOf(none, none), frees(0L to home, w to home, keysAt = 0L))
         // Without the panel having been up on the bottom: nothing.
-        assertEquals(PanelLogic.Free.NONE, PanelLogic.free(pending = false, wasUp = false, frees = true))
+        assertEquals(none, PanelLogic.free(leftAt = null, wasUp = false, frees = true, now = 0L))
     }
 
     @Test

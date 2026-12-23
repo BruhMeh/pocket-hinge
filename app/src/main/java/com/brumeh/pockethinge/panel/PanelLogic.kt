@@ -250,15 +250,18 @@ object PanelLogic {
 
     /**
      * A reading is about 0.1 s old when it is acted on, and an app started in that moment (a frontend opened as a game
-     * closes) would lose the focus to AYANEO's page: the page is called only when [freesBottom] held in the reading
-     * the panel left in ([wasUp]) and again in the next one; any reading where it fails drops the [pending] call.
+     * closes) would lose the focus to AYANEO's page: the page is called only when [freesBottom] held from the reading
+     * the panel left in ([wasUp], [leftAt] still null) through readings at least [FREE_WAIT_MS] later; a reading
+     * sooner (the loop was poked) keeps waiting, and any reading where it fails drops the call.
      */
-    fun free(pending: Boolean, wasUp: Boolean, frees: Boolean): Free = when {
+    fun free(leftAt: Long?, wasUp: Boolean, frees: Boolean, now: Long): Free = when {
         !frees -> Free.NONE
-        pending -> Free.SEND
+        leftAt != null -> if (now - leftAt >= FREE_WAIT_MS) Free.SEND else Free.WAIT
         wasUp -> Free.WAIT
         else -> Free.NONE
     }
+
+    const val FREE_WAIT_MS = 2_000L
 
     /** AYANEO's bottom launcher, its home intent delivered again (no chooser: limited to its package). */
     const val FREE_BOTTOM_COMMAND =

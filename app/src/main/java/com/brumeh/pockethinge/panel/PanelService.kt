@@ -212,8 +212,8 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private var window: Pair<WindowManager, ComposeView>? = null
     private var hiddenFor: String? = null
 
-    /** The panel left the bottom with the top gone home: AYANEO's page is called if the next reading agrees. */
-    private var freePending = false
+    /** When the panel left the bottom with the top gone home: AYANEO's page is called if home still holds a while later. */
+    private var freeSince: Long? = null
     private var topApp: String? = null
 
     /** The Nuts profile key of a PC game seen inside [topApp]; forgotten when the app changes. */
@@ -327,17 +327,20 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 val wasUp = window != null && windowDisplay == PanelLogic.BOTTOM
                 removeWindow()
                 undim()
-                when (PanelLogic.free(freePending, wasUp, PanelLogic.freesBottom(snap, keys))) {
-                    PanelLogic.Free.WAIT -> freePending = true
-                    PanelLogic.Free.SEND -> { freePending = false; freeBottom() }
-                    PanelLogic.Free.NONE -> freePending = false
+                val now = SystemClock.elapsedRealtime()
+                when (PanelLogic.free(freeSince, wasUp, PanelLogic.freesBottom(snap, keys), now)) {
+                    PanelLogic.Free.WAIT -> if (freeSince == null) freeSince = now
+                    PanelLogic.Free.SEND -> { freeSince = null; freeBottom() }
+                    PanelLogic.Free.NONE -> freeSince = null
                 }
             }
-            if (show) freePending = false
+            if (show) freeSince = null
             val seen = poke.value
             for (i in 0 until 20) {
                 delay(100)
                 if (poke.value != seen) break
+                // The wait for AYANEO's page is over: read again now, not at the end of the 2 s.
+                if (freeSince?.let { SystemClock.elapsedRealtime() - it >= PanelLogic.FREE_WAIT_MS } == true) break
             }
         }
     }
