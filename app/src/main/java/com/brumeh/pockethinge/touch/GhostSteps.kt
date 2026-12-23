@@ -1,16 +1,20 @@
 package com.brumeh.pockethinge.touch
 
-/** What a round with touches can rule out, in the card's order. */
+/** What rounds with touches can rule out, in the card's order. */
 enum class GhostFactor { HANDS, CHARGER, SERVICES, MOISTURE, PROTECTOR }
 
-/** Something that may matter: gone once without it, or, with [back], gone without it and back (that many touches) with it. */
-data class GhostMaybe(val factor: GhostFactor, val back: Int? = null)
+/**
+ * Something that may matter: gone once without it, or, with [back], gone without it and back (that many touches) with it.
+ * [from]: the rounds it was read from (indexes into the rounds given), oldest first: the round with it, the one without,
+ * and the one it came back in.
+ */
+data class GhostMaybe(val factor: GhostFactor, val back: Int? = null, val from: List<Int> = emptyList())
 
 /** The next steps, one per line of the card (rows with the same line share a value). */
 enum class GhostNext {
-    ROUND_1, ROUND_2, ROUND_2_AGAIN, NOTHING_SHORT, NOTHING_LONG, TOO_FEW_SHORT, TOO_FEW_LONG, ROUND_4, ROUND_4_AGAIN,
-    CHARGER_BACK_IN, SERVICES_BACK_ON, OTHER_CHARGER, FIND_THE_APP, CLEAN_GONE, PROTECTOR_GONE, QUIET, NO_CHARGER,
-    CLEAN_DRY, NO_PROTECTOR, SUPPORT, AGAIN,
+    ROUND_1, ROUND_2, ROUND_2_AGAIN, NOTHING_SHORT, NOTHING_LONG, TOO_FEW_SHORT, TOO_FEW_LONG, ROUND_2_NO_SERVICES,
+    ONLY_WHILE_TAPPING, CHARGER_BACK_IN, SERVICES_BACK_ON, OTHER_CHARGER, FIND_THE_APP, CLEAN_GONE, PROTECTOR_GONE, QUIET,
+    NO_CHARGER, ROUND_4, ROUND_4_AGAIN, CLEAN_DRY, NO_PROTECTOR, SUPPORT, AGAIN,
 }
 
 /** The table's [row] (1-24, first match wins), its step, and the numbers its line uses. */
@@ -31,99 +35,117 @@ data class GhostSoFar(
     val lock: Boolean,
 )
 
-/** Comparing rounds and the next step. Stopped rounds count for nothing. Pure, so tested. */
+/**
+ * Comparing rounds and the next step. Stopped rounds count for nothing. A round is tapping (round 2) or still (every other
+ * kind): touches that come only with taps on top show 0 in any still round, so the two are never compared. Pure, so tested.
+ */
 object GhostSteps {
     private sealed interface Change {
         data object Untested : Change
-        data object Gone : Change
-        data class CameBack(val back: Int) : Change
+        data class Gone(val from: List<Int>) : Change
+        data class CameBack(val back: Int, val from: List<Int>) : Change
         data object Neither : Change
     }
 
     private val GhostRound.n get() = touches.size
-    private val ENOUGH = GhostRules.TOO_FEW_MAX + 1
+    private val GhostRound.tapping get() = kind == GhostKind.TOP_ONLY
+    private const val ENOUGH = GhostRules.TOO_FEW_MAX + 1
 
-    /** Read from the newest "without" round, in time order. */
-    private fun change(done: List<GhostRound>, without: (GhostRound) -> Boolean): Change {
-        val i = done.indexOfLast(without)
+    /** Over rounds of one type, read from the newest "without" round. */
+    private fun change(rs: List<IndexedValue<GhostRound>>, without: (GhostRound) -> Boolean): Change {
+        val i = rs.indexOfLast { without(it.value) }
         if (i < 0) return Change.Untested
-        if (done[i].n != 0 || done.take(i).none { !without(it) && it.n >= ENOUGH }) return Change.Neither
-        val after = done.drop(i + 1).filter { !without(it) }
+        val with = rs.take(i).lastOrNull { !without(it.value) && it.value.n >= ENOUGH }
+        if (rs[i].value.n != 0 || with == null) return Change.Neither
+        val after = rs.drop(i + 1).filter { !without(it.value) }
+        val back = after.filter { it.value.n >= 1 }.maxByOrNull { it.value.n }
         return when {
-            after.isEmpty() -> Change.Gone
-            after.any { it.n >= 1 } -> Change.CameBack(after.maxOf { it.n })
+            after.isEmpty() -> Change.Gone(listOf(with.index, rs[i].index))
+            back != null -> Change.CameBack(back.value.n, listOf(with.index, rs[i].index, back.index))
             else -> Change.Neither
         }
     }
 
+    /** Still rounds first, then tapping ones; the first that is gone or came back. */
+    private fun change(still: List<IndexedValue<GhostRound>>, tapping: List<IndexedValue<GhostRound>>, without: (GhostRound) -> Boolean) =
+        listOf(change(still, without), change(tapping, without)).firstOrNull { it is Change.Gone || it is Change.CameBack } ?: Change.Neither
+
     /**
-     * The newest round of [kind] had 0, a round before it at least 4, and none after it had touches: null when not gone,
-     * else whether a 10 minute run came after it.
+     * Over still rounds: the newest of [kind] had 0, one before it at least 4, and none after it had touches. Null when
+     * not gone, else whether a 10 minute run came after it.
      */
-    private fun goneAfter(done: List<GhostRound>, kind: GhostKind): Boolean? {
-        val i = done.indexOfLast { it.kind == kind }
-        if (i < 0 || done[i].n != 0 || done.take(i).none { it.n >= ENOUGH }) return null
-        val after = done.drop(i + 1)
-        return if (after.any { it.n >= 1 }) null else after.any { it.long }
+    private fun goneAfter(still: List<IndexedValue<GhostRound>>, kind: GhostKind): Pair<Boolean, List<Int>>? {
+        val i = still.indexOfLast { it.value.kind == kind }
+        if (i < 0 || still[i].value.n != 0) return null
+        val before = still.take(i).lastOrNull { it.value.n >= ENOUGH } ?: return null
+        val after = still.drop(i + 1).map { it.value }
+        return if (after.any { it.n >= 1 }) null else after.any { it.long } to listOf(before.index, still[i].index)
     }
 
     fun soFar(rounds: List<GhostRound>): GhostSoFar {
-        val done = rounds.filter { !it.stopped }
-        val minutes = (done.sumOf { it.lengthMs } / 60_000).toInt()
-        val noCharger: (GhostRound) -> Boolean = { it.unplugged }
-        // Services are read on every round, as the charge state is.
-        val noServices: (GhostRound) -> Boolean = { it.servicesOff }
-        val charger = change(done, noCharger)
-        val services = change(done, noServices)
-        val cleanGone = goneAfter(done, GhostKind.CLEAN_DRY)
-        val protectorGone = goneAfter(done, GhostKind.NO_PROTECTOR)
-        fun touchedIn(p: (GhostRound) -> Boolean) = done.any { p(it) && it.n >= 1 }
+        val done = rounds.withIndex().filter { !it.value.stopped }
+        val (tappingRs, stillRs) = done.partition { it.value.tapping }
+        val still = stillRs.map { it.value }
+        val valid2 = tappingRs.map { it.value }.filter { !GhostRead.read(it).tooOften }
+        val minutes = (done.sumOf { it.value.lengthMs } / 60_000).toInt()
 
+        // Ruled out: a still round without it with 4 touches or more; services also by the pattern in round 2 without them.
         val ruledOut = buildList {
-            // Not from round 2: the hands are at work on the top screen.
-            if (touchedIn { it.kind != GhostKind.TOP_ONLY }) add(GhostFactor.HANDS)
-            if (touchedIn(noCharger)) add(GhostFactor.CHARGER)
-            if (touchedIn(noServices)) add(GhostFactor.SERVICES)
-            if (touchedIn { it.kind == GhostKind.CLEAN_DRY }) add(GhostFactor.MOISTURE)
-            if (touchedIn { it.kind == GhostKind.NO_PROTECTOR }) add(GhostFactor.PROTECTOR)
+            if (still.any { it.n >= 1 }) add(GhostFactor.HANDS)
+            if (still.any { it.unplugged && it.n >= ENOUGH }) add(GhostFactor.CHARGER)
+            if (still.any { it.servicesOff && it.n >= ENOUGH } || valid2.any { it.servicesOff && GhostRead.read(it).pattern is GhostPattern.AfterTopTap }) {
+                add(GhostFactor.SERVICES)
+            }
+            if (still.any { it.kind == GhostKind.CLEAN_DRY && it.n >= ENOUGH }) add(GhostFactor.MOISTURE)
+            if (still.any { it.kind == GhostKind.NO_PROTECTOR && it.n >= ENOUGH }) add(GhostFactor.PROTECTOR)
         }
+        // Ruled out wins over gone and came back.
+        fun unless(f: GhostFactor, c: Change) = if (f in ruledOut) Change.Neither else c
+        val charger = unless(GhostFactor.CHARGER, change(stillRs, tappingRs) { it.unplugged })
+        val services = unless(GhostFactor.SERVICES, change(stillRs, tappingRs) { it.servicesOff })
+        val clean = goneAfter(stillRs, GhostKind.CLEAN_DRY)?.takeIf { GhostFactor.MOISTURE !in ruledOut }
+        val protector = goneAfter(stillRs, GhostKind.NO_PROTECTOR)?.takeIf { GhostFactor.PROTECTOR !in ruledOut }
+
         fun maybe(f: GhostFactor, c: Change) = when (c) {
-            Change.Gone -> GhostMaybe(f)
-            is Change.CameBack -> GhostMaybe(f, c.back)
+            is Change.Gone -> GhostMaybe(f, from = c.from)
+            is Change.CameBack -> GhostMaybe(f, c.back, c.from)
             else -> null
         }
         val maybe = listOfNotNull(
             maybe(GhostFactor.CHARGER, charger),
             maybe(GhostFactor.SERVICES, services),
-            GhostMaybe(GhostFactor.MOISTURE).takeIf { cleanGone != null },
-            GhostMaybe(GhostFactor.PROTECTOR).takeIf { protectorGone != null },
+            clean?.let { GhostMaybe(GhostFactor.MOISTURE, from = it.second) },
+            protector?.let { GhostMaybe(GhostFactor.PROTECTOR, from = it.second) },
         )
-        val seen = done.lastOrNull { it.n == done.maxOfOrNull { r -> r.n } && it.n > 0 }
-        return GhostSoFar(done.size, minutes, seen?.n ?: 0, seen?.kind, ruledOut, maybe, step(done, minutes, charger, services, cleanGone, protectorGone), touchedIn { true })
+        val all = done.map { it.value }
+        val seen = all.lastOrNull { it.n == all.maxOfOrNull { r -> r.n } && it.n > 0 }
+        val step = step(all, still, tappingRs.map { it.value }, valid2, minutes, charger, services, clean?.first, protector?.first)
+        return GhostSoFar(all.size, minutes, seen?.n ?: 0, seen?.kind, ruledOut, maybe, step, all.any { it.n >= 1 })
     }
 
     private fun step(
-        done: List<GhostRound>, minutes: Int, charger: Change, services: Change, cleanGone: Boolean?, protectorGone: Boolean?,
+        all: List<GhostRound>, still: List<GhostRound>, tapping: List<GhostRound>, valid2: List<GhostRound>, minutes: Int,
+        charger: Change, services: Change, cleanLong: Boolean?, protectorLong: Boolean?,
     ): GhostStep {
-        val twos = done.filter { it.kind == GhostKind.TOP_ONLY }.map { GhostRead.read(it) }
-        val r1 = done.any { it.kind == GhostKind.STILL }
-        val r2 = twos.any { !it.tooOften }
-        val r2Redo = twos.isNotEmpty() && !r2
-        val any = done.any { it.n >= 1 }
-        val enough = done.any { it.n >= ENOUGH }
-        val long = done.any { it.long }
-        val appSign = twos.any { !it.tooOften && it.pattern is GhostPattern.AfterTopTap }
-        val r4Valid = done.any { it.servicesOff }
-        val r4Bad = !r4Valid && done.any { it.kind == GhostKind.SERVICES_OFF }
-        val last2 = done.takeLast(2)
-        val quietBefore = if (done.size >= 3 && last2.all { it.n == 0 }) done.dropLast(2).lastOrNull { it.n >= ENOUGH }?.n else null
-        val allTried = (done.any { it.unplugged && it.n >= 1 } || done.all { it.unplugged }) &&
-            done.any { it.servicesOff && it.n >= 1 } &&
-            done.any { it.kind == GhostKind.CLEAN_DRY && it.n >= 1 } &&
-            done.any { it.kind == GhostKind.NO_PROTECTOR && it.n >= 1 }
+        val r1 = all.any { it.kind == GhostKind.STILL }
+        val r2 = valid2.isNotEmpty()
+        val r2Redo = tapping.isNotEmpty() && !r2
+        val any = all.any { it.n >= 1 }
+        val enough = all.any { it.n >= ENOUGH }
+        val long = all.any { it.long }
+        val appSign = valid2.any { GhostRead.read(it).pattern is GhostPattern.AfterTopTap }
+        val stillTouched = still.any { it.n >= 1 }
+        val r4Valid = still.any { it.servicesOff }
+        val r4Bad = !r4Valid && all.any { it.kind == GhostKind.SERVICES_OFF }
+        val quietBefore = still.takeLast(2).takeIf { it.size == 2 && it.all { r -> r.n == 0 } }
+            ?.let { still.dropLast(2).lastOrNull { it.n >= ENOUGH }?.n }
+        val allTried = (still.any { it.unplugged && it.n >= 1 } || still.all { it.unplugged }) &&
+            still.any { it.servicesOff && it.n >= 1 } &&
+            still.any { it.kind == GhostKind.CLEAN_DRY && it.n >= 1 } &&
+            still.any { it.kind == GhostKind.NO_PROTECTOR && it.n >= 1 }
         fun s(row: Int, next: GhostNext, before: Int = 0) = GhostStep(row, next, minutes, before)
         return when {
-            done.isEmpty() -> s(1, GhostNext.ROUND_1)
+            all.isEmpty() -> s(1, GhostNext.ROUND_1)
             !r1 -> s(2, GhostNext.ROUND_1)
             !r2 && !r2Redo -> s(3, GhostNext.ROUND_2)
             r2Redo -> s(4, GhostNext.ROUND_2_AGAIN)
@@ -131,21 +153,23 @@ object GhostSteps {
             !any -> s(6, GhostNext.NOTHING_LONG)
             !enough && !long -> s(7, GhostNext.TOO_FEW_SHORT)
             !enough -> s(8, GhostNext.TOO_FEW_LONG)
-            appSign && !r4Valid && !r4Bad -> s(9, GhostNext.ROUND_4)
-            appSign && !r4Valid -> s(10, GhostNext.ROUND_4_AGAIN)
-            charger == Change.Gone -> s(11, GhostNext.CHARGER_BACK_IN)
-            services == Change.Gone -> s(12, GhostNext.SERVICES_BACK_ON)
+            appSign && valid2.none { it.servicesOff } -> s(9, GhostNext.ROUND_2_NO_SERVICES)
+            tapping.any { it.n >= ENOUGH } && !stillTouched && valid2.size == 1 -> s(10, GhostNext.ONLY_WHILE_TAPPING)
+            charger is Change.Gone -> s(11, GhostNext.CHARGER_BACK_IN)
+            services is Change.Gone -> s(12, GhostNext.SERVICES_BACK_ON)
             charger is Change.CameBack -> s(13, GhostNext.OTHER_CHARGER)
             services is Change.CameBack -> s(14, GhostNext.FIND_THE_APP)
             // Until a 10 minute run came after it.
-            cleanGone == false -> s(15, GhostNext.CLEAN_GONE)
-            protectorGone == false -> s(16, GhostNext.PROTECTOR_GONE)
+            cleanLong == false -> s(15, GhostNext.CLEAN_GONE)
+            protectorLong == false -> s(16, GhostNext.PROTECTOR_GONE)
             quietBefore != null -> s(17, GhostNext.QUIET, quietBefore)
-            charger == Change.Untested && done.any { it.charging } -> s(18, GhostNext.NO_CHARGER)
+            // Rows 18 to 22 change one thing in a still round: only once a still round had touches.
+            !stillTouched -> s(24, GhostNext.AGAIN)
+            still.none { it.unplugged } && still.any { it.charging } -> s(18, GhostNext.NO_CHARGER)
             !r4Valid && !r4Bad -> s(19, GhostNext.ROUND_4)
             !r4Valid -> s(20, GhostNext.ROUND_4_AGAIN)
-            done.none { it.kind == GhostKind.CLEAN_DRY } -> s(21, GhostNext.CLEAN_DRY)
-            done.none { it.kind == GhostKind.NO_PROTECTOR } -> s(22, GhostNext.NO_PROTECTOR)
+            all.none { it.kind == GhostKind.CLEAN_DRY } -> s(21, GhostNext.CLEAN_DRY)
+            all.none { it.kind == GhostKind.NO_PROTECTOR } -> s(22, GhostNext.NO_PROTECTOR)
             allTried -> s(23, GhostNext.SUPPORT)
             else -> s(24, GhostNext.AGAIN)
         }
@@ -192,7 +216,8 @@ object GhostReport {
                 else res.afterTaps?.takeIf { it > 0 }?.let { add("$it <0.5 s after a top tap (taps covered ${res.coverPct}%)") }
             }
         }.joinToString(", ")
-        return head + body + if (r.badRound4) " (a service was on)" else ""
+        val services = maxOf(r.servicesStart, r.servicesEnd)
+        return "$head$body, $services service${if (services == 1) "" else "s"} on"
     }
 
     /** What the next step's button says, for the report. */
@@ -200,6 +225,8 @@ object GhostReport {
         GhostNext.ROUND_1 -> "round 1: still"
         GhostNext.ROUND_2 -> "touch only the top"
         GhostNext.ROUND_2_AGAIN -> "round 2 again"
+        GhostNext.ROUND_2_NO_SERVICES -> "round 2 again, services off"
+        GhostNext.ONLY_WHILE_TAPPING -> "round 2 again"
         GhostNext.ROUND_4 -> "other apps' services off"
         GhostNext.ROUND_4_AGAIN -> "round 4 again"
         GhostNext.CHARGER_BACK_IN -> "again with the charger"
@@ -213,7 +240,7 @@ object GhostReport {
         else -> "record 10 min"
     }
 
-    /** Up to 7 lines: the span, the last 4 rounds, the services count of the newest round, the next step shown. */
+    /** Up to 6 lines: the span, the last 4 rounds (each with its services count), the next step shown. */
     fun lines(rounds: List<GhostRound>, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): List<String> {
         if (rounds.isEmpty()) return listOf("Ghost recorder: not run.")
         fun fmt(p: String) = java.text.SimpleDateFormat(p, java.util.Locale.ENGLISH).apply { timeZone = zone }
@@ -226,7 +253,6 @@ object GhostReport {
         val step = GhostSteps.soFar(rounds).step
         return listOf("Ghost recorder: ${rounds.size} round${if (rounds.size == 1) "" else "s"}, $span") +
             rounds.takeLast(4).map(::round) +
-            "Other apps' accessibility services on: ${maxOf(last.servicesStart, last.servicesEnd)}" +
             "Next step shown: ${next(step.next)} (${step.row})"
     }
 }
