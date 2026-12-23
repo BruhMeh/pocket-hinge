@@ -89,7 +89,7 @@ private fun KeyboardCard(vm: HomeViewModel) {
                     Button(
                         onClick = {
                             vm.turnOnKeyboard { ok ->
-                                // The buttons go away and the focus with them: a quick second A must not land.
+                                // The buttons go away and Android puts the focus on the page's first control: a quick second A must not press it.
                                 armClickGuard()
                                 asking = false
                                 if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

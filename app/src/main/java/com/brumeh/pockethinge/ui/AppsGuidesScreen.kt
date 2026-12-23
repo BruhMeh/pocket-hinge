@@ -343,7 +343,8 @@ private fun HelperRow(vm: HomeViewModel, onChanged: () -> Unit, focus: FocusRequ
 internal fun HelperDisclosure(vm: HomeViewModel, takeFocus: Boolean = true, onDone: () -> Unit) {
     val context = LocalContext.current
     val notNow = remember { FocusRequester() }
-    // Its buttons go away and the focus moves (back to the panel switch, or nowhere): a quick second A must not land.
+    // Its buttons go away and the focus moves, back to the panel switch or (Android) to the page's first control:
+    // a quick second A must not press it.
     val done = { if (takeFocus) armClickGuard(); onDone() }
     // The whole block in view, title included: a zero-size marker below the buttons scrolled Home to its top.
     val block = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
