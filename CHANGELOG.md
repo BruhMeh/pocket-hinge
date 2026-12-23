@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **The panel's FPS target, mode and fan reach the profile a PC game uses.** With a Windows game running inside an app, Pocket Nuts can keep a profile for that game apart from the app's; the panel now writes to and shows the profile Pocket Nuts uses for the game. If Pocket Nuts doesn't take a change, the Performance tab says so and the row shows its setting again.
+
 ## 0.9.7 (beta)
 
 ### Fixes

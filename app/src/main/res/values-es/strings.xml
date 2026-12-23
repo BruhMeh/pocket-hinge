@@ -444,6 +444,7 @@
     <string name="perf_control_do">Activar control</string>
     <string name="perf_overlay_blocked">Pocket Nuts necesita Mostrar sobre otras apps para mostrar su overlay. En la lista que se abre, elige Pocket Nuts y permítelo.</string>
     <string name="perf_overlay_allow">Permitir para Pocket Nuts…</string>
+    <string name="perf_refused">Pocket Nuts no aceptó el cambio.</string>
     <string name="shot_pick">Capturar una vez</string>
     <string name="shot_pick_top">Pantalla de arriba</string>
     <string name="shot_pick_bottom">Pantalla de abajo</string>

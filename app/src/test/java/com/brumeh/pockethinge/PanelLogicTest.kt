@@ -279,6 +279,51 @@ class PanelLogicTest {
         assertNull(PanelLogic.profileFor(emptyList(), "com.game"))
     }
 
+    private val pc = "com.pc.app"
+
+    private fun seen(game: String?, profile: String?, fresh: Boolean = true) =
+        NutsLive(1, true, if (fresh) 100 else 7_000, game, profile, true, 60, "balanced", "holding", null, 60.0, 9.0, 61.0)
+
+    private fun key(live: NutsLive?, remembered: String? = null, game: String? = pc) = PanelLogic.nutsKey(game, live, remembered)
+
+    @Test
+    fun aPcGameWritesToItsOwnProfileOrThePackages() {
+        // The exe has its own profile.
+        assertEquals(PanelLogic.NutsKey("$pc/game.exe", "$pc/game.exe"), key(seen("$pc/game.exe", "$pc/game.exe")))
+        // Only the package has one: the package, remembered for the app.
+        assertEquals(PanelLogic.NutsKey(pc, pc), key(seen("$pc/game.exe", pc)))
+        // Neither has one (Nuts uses the default): the exe's key.
+        assertEquals(PanelLogic.NutsKey("$pc/game.exe", "$pc/game.exe"), key(seen("$pc/game.exe", null)))
+        // A second game in the same app replaces the remembered key.
+        assertEquals(PanelLogic.NutsKey("$pc/two.exe", "$pc/two.exe"), key(seen("$pc/two.exe", null), remembered = "$pc/game.exe"))
+    }
+
+    @Test
+    fun theRememberedKeyHoldsWhileFocusIsOnTheOtherScreen() {
+        // Nuts then reports the other app, or the package without the exe.
+        assertEquals(PanelLogic.NutsKey("$pc/game.exe", "$pc/game.exe"), key(seen("com.other", "com.other"), remembered = "$pc/game.exe"))
+        assertEquals(PanelLogic.NutsKey("$pc/game.exe", "$pc/game.exe"), key(seen(pc, pc), remembered = "$pc/game.exe"))
+        assertEquals(PanelLogic.NutsKey("$pc/game.exe", "$pc/game.exe"), key(seen("$pc/game.exe", null, fresh = false), remembered = "$pc/game.exe"))
+        // A key remembered for another app is not used (the service also forgets it when the app changes).
+        assertEquals(PanelLogic.NutsKey(pc, null), key(seen("com.other", "com.other"), remembered = "com.other/x.exe"))
+    }
+
+    @Test
+    fun anotherAppsOrAStaleRowIsNotUsed() {
+        assertEquals(PanelLogic.NutsKey(pc, null), key(seen("com.other", "com.other")))
+        assertEquals(PanelLogic.NutsKey(pc, null), key(seen("$pc/game.exe", "$pc/game.exe", fresh = false)))
+        assertEquals(PanelLogic.NutsKey(pc, null), key(null))
+        // A package that only starts like the game's is another app.
+        assertEquals(PanelLogic.NutsKey(pc, null), key(seen("$pc.plus/game.exe", "$pc.plus")))
+    }
+
+    @Test
+    fun aPlainAppKeepsItsPackageAndNoGameSendsNothing() {
+        assertEquals(PanelLogic.NutsKey("com.emu", null), key(seen("com.emu", "com.emu"), game = "com.emu"))
+        assertEquals(PanelLogic.NutsKey("com.emu", null), key(seen("com.emu", null), game = "com.emu"))
+        assertNull(key(seen("com.emu", "com.emu"), game = null))
+    }
+
     @Test
     fun ayaneosPageComesBackOnlyWhenTheTopWentHome() {
         assertTrue(PanelLogic.freesBottom(Screensnap(null, false), keysShowing = false))

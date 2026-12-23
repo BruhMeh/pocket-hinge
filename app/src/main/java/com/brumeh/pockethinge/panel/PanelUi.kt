@@ -465,7 +465,7 @@ private fun androidx.compose.foundation.layout.RowScope.Seg(icon: ImageVector, w
 private fun Performance(s: PanelState, a: PanelActions) {
     // Clear of the tabs (16 dp + 64 dp + 16 dp gap), as the Guide tab: the overlay hint under four rows ran onto them.
     val scroll = rememberScrollState()
-    LaunchedEffect(s.perf.overlayBlocked) { if (s.perf.overlayBlocked) scroll.animateScrollTo(scroll.maxValue) }
+    LaunchedEffect(s.perf.overlayBlocked, s.perf.refused) { if (s.perf.overlayBlocked || s.perf.refused) scroll.animateScrollTo(scroll.maxValue) }
     Column(
         Modifier.fillMaxSize().padding(start = Side, end = Side, top = 52.dp, bottom = 96.dp).verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -494,6 +494,7 @@ private fun Performance(s: PanelState, a: PanelActions) {
             PerfRow(stringResource(R.string.perf_mode), listOf("smooth", "balanced", "aggressive"), p.mode, { stringResource(perfName(it)) }) { a.nuts("mode", it) }
             PerfRow(stringResource(R.string.perf_fan), listOf("auto", "quiet", "balanced", "cool", "ayaneo"), p.fan, { stringResource(perfName(it)) }) { a.nuts("fan", it) }
         }
+        if (p.refused) Text(stringResource(R.string.perf_refused), color = TouchHi, fontSize = 16.sp)
         PerfRow(stringResource(R.string.perf_overlay), listOf("off", "mini", "compact", "full"), p.overlay, { stringResource(perfName(it)) }) { a.nuts("overlay", it) }
         if (p.overlayBlocked) {
             Text(stringResource(R.string.perf_overlay_blocked), color = TouchHi, fontSize = 16.sp)
