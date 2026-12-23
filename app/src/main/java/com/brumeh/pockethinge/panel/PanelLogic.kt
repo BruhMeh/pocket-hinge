@@ -245,9 +245,32 @@ object PanelLogic {
     fun freesBottom(snap: Screensnap?, keysShowing: Boolean): Boolean =
         snap != null && snap.game == null && !snap.bottomTaken && !snap.bottomApp && !keysShowing
 
+    /** What to do about AYANEO's page after a reading with the panel off the bottom. */
+    enum class Free { NONE, WAIT, SEND }
+
+    /**
+     * A reading is about 0.1 s old when it is acted on, and an app started in that moment (a frontend opened as a game
+     * closes) would lose the focus to AYANEO's page: the page is called only when [freesBottom] held in the reading
+     * the panel left in ([wasUp]) and again in the next one; any reading where it fails drops the [pending] call.
+     */
+    fun free(pending: Boolean, wasUp: Boolean, frees: Boolean): Free = when {
+        !frees -> Free.NONE
+        pending -> Free.SEND
+        wasUp -> Free.WAIT
+        else -> Free.NONE
+    }
+
     /** AYANEO's bottom launcher, its home intent delivered again (no chooser: limited to its package). */
     const val FREE_BOTTOM_COMMAND =
         "am start --display 2 -a android.intent.action.MAIN -c android.intent.category.SECONDARY_HOME -p com.ayaneo.home"
+
+    /**
+     * [FREE_BOTTOM_COMMAND] only while the top screen's front task is still the home screen or [self]'s page, checked
+     * in the same shell so nothing started since the last reading gets covered.
+     */
+    fun freeBottomCommand(self: String): String =
+        "dumpsys activity activities | grep -E '^Display #|^  \\* Task\\{' | grep -A1 '^Display #0' | " +
+            "grep -qE 'type=home|A=[0-9]+:${self.replace(".", "\\.")} ' && $FREE_BOTTOM_COMMAND"
 
     /** The panel's window is made again when the type it needs changed or the helper it was made with is gone. */
     fun newWindow(type: Int, wanted: Int, sameHelper: Boolean): Boolean = type != wanted || !sameHelper

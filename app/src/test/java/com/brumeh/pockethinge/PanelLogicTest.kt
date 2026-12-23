@@ -342,6 +342,42 @@ class PanelLogicTest {
         assertFalse(PanelLogic.freesBottom(null, keysShowing = false))
     }
 
+    /** Readings after the panel was up on the bottom, the panel off the bottom in each: the call made in each. */
+    private fun frees(vararg readings: Screensnap?, keysAt: Int = -1): List<PanelLogic.Free> {
+        var pending = false
+        var wasUp = true
+        return readings.mapIndexed { i, snap ->
+            PanelLogic.free(pending, wasUp, PanelLogic.freesBottom(snap, i == keysAt)).also {
+                pending = it == PanelLogic.Free.WAIT
+                wasUp = false
+            }
+        }
+    }
+
+    @Test
+    fun ayaneosPageIsCalledOnlyAfterTwoReadingsInARowAgree() {
+        val home = Screensnap(null, false)
+        assertEquals(listOf(PanelLogic.Free.WAIT, PanelLogic.Free.SEND, PanelLogic.Free.NONE), frees(home, home, home))
+        // A frontend or a game on top, the keys, or the screens off in the second reading: no call, not later either.
+        val dropped = listOf(PanelLogic.Free.WAIT, PanelLogic.Free.NONE, PanelLogic.Free.NONE)
+        assertEquals(dropped, frees(home, Screensnap("com.retrohrai.launcher", false), home))
+        assertEquals(dropped, frees(home, Screensnap(null, false, bottomGame = "com.retroarch.aarch64"), home))
+        assertEquals(dropped, frees(home, home, home, keysAt = 1))
+        assertEquals(dropped, frees(home, null, home))
+        // The keys on as the panel left: nothing waits.
+        assertEquals(listOf(PanelLogic.Free.NONE, PanelLogic.Free.NONE), frees(home, home, keysAt = 0))
+        // Without the panel having been up on the bottom: nothing.
+        assertEquals(PanelLogic.Free.NONE, PanelLogic.free(pending = false, wasUp = false, frees = true))
+    }
+
+    @Test
+    fun ayaneosPageCommandChecksTheTopInTheSameShell() {
+        val c = PanelLogic.freeBottomCommand("$self.debug")
+        assertTrue(c.startsWith("dumpsys activity activities"))
+        assertTrue(c.contains("A=[0-9]+:com\\.brumeh\\.pockethinge\\.debug '"))
+        assertTrue(c.endsWith("&& " + PanelLogic.FREE_BOTTOM_COMMAND))
+    }
+
     @Test
     fun overlayRefusedForThePermissionShowsTheHintUntilOneWorks() {
         val refused = com.brumeh.pockethinge.nuts.NutsClient.Reply(false, PanelLogic.OVERLAY_NOT_ALLOWED)

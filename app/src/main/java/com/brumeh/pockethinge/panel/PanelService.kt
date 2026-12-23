@@ -211,6 +211,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private val _state = MutableStateFlow(PanelState())
     private var window: Pair<WindowManager, ComposeView>? = null
     private var hiddenFor: String? = null
+
+    /** The panel left the bottom with the top gone home: AYANEO's page is called if the next reading agrees. */
+    private var freePending = false
     private var topApp: String? = null
 
     /** The Nuts profile key of a PC game seen inside [topApp]; forgotten when the app changes. */
@@ -324,8 +327,13 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 val wasUp = window != null && windowDisplay == PanelLogic.BOTTOM
                 removeWindow()
                 undim()
-                if (wasUp && PanelLogic.freesBottom(snap, keys)) freeBottom()
+                when (PanelLogic.free(freePending, wasUp, PanelLogic.freesBottom(snap, keys))) {
+                    PanelLogic.Free.WAIT -> freePending = true
+                    PanelLogic.Free.SEND -> { freePending = false; freeBottom() }
+                    PanelLogic.Free.NONE -> freePending = false
+                }
             }
+            if (show) freePending = false
             val seen = poke.value
             for (i in 0 until 20) {
                 delay(100)
@@ -342,7 +350,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
      * delivered to it again pauses and resumes it.
      */
     private suspend fun freeBottom() {
-        runCatching { app.shell.exec(app.shell.readPrivilege, PanelLogic.FREE_BOTTOM_COMMAND) }
+        runCatching { app.shell.exec(app.shell.readPrivilege, PanelLogic.freeBottomCommand(packageName)) }
     }
 
     private suspend fun readSnap(): Screensnap? {
