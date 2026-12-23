@@ -85,10 +85,14 @@ g() { S settings get "$1" "$2"; }
 lock() { echo "$(g global locked_focus_display_id)/$(S getprop persist.tc.locked_focus_display_id)"; }
 
 echo "== Pocket Hinge regression on $(S getprop ro.product.model), $PKG from $(basename "$APK") =="
+# A release build beside the debug one draws its own panel over the debug build's windows and takes their taps.
+REL_PKG="${PKG%.debug}"
+[ "$PKG" != "$REL_PKG" ] && S pm list packages -e "$REL_PKG" | grep -qx "package:$REL_PKG" &&
+  { echo "$REL_PKG is enabled: run 'adb shell pm disable-user --user 0 $REL_PKG' first, then put its accessibility service back"; exit 2; }
 # Values this run may touch, read first and compared at the end.
 KEYS="global:locked_focus_display_id global:dual_display_mode system:screen_brightness system:screen_brightness_mode secure:enabled_accessibility_services secure:default_input_method secure:enabled_input_methods secure:back_gesture_inset_scale_left secure:back_gesture_inset_scale_right"
 # Android may rewrite an accessibility entry as pkg/.Class: always spelled pkg/pkg.Class here.
-before() { local k; for k in $KEYS; do echo "$k=$(g "${k%%:*}" "${k#*:}")"; done | sed -E '/enabled_accessibility/s#([=:])([^/:]+)/\.#\1\2/\2.#g'; echo "locales=$(S cmd locale get-app-locales "$PKG" 2>/dev/null)"; }
+before() { local k; for k in $KEYS; do echo "$k=$(g "${k%%:*}" "${k#*:}")"; done | sed -E '/enabled_accessibility/s#([=:])([^/:]+)/\.#\1\2/\2.#g'; echo "locales=$(S cmd locale get-app-locales "$PKG" 2>/dev/null | sed -E 's/^Unknown package .*|^Locales for .* are \[\]$/none/')"; }   # not installed yet = none set
 before > "$TMP/before.txt"
 A logcat -c
 
@@ -221,6 +225,8 @@ if installed "$FE" && installed "$RA"; then
   S am force-stop "$FE"; S am force-stop "$RA"; launch "$FE"; sleep 2
   wait_panel down && ok "$FE on top: no panel" || no "$FE on top: no panel"
   launch "$RA"
+  # A frontend still starting can bring itself back over the game: start the game again once.
+  case "$(top_pkg)" in "$FE"*) echo "  (the frontend came back over the game: started again)"; sleep 2; launch "$RA" ;; esac
   wait_panel up && ok "a game started over it: panel on the bottom" || no "a game started over it: panel on the bottom"
   S am force-stop "$RA"; sleep 3
   case "$(top_pkg)" in "$FE"*) wait_panel down && ok "$FE back on top: the panel leaves" || no "$FE back on top: the panel leaves" ;;
@@ -371,6 +377,8 @@ check "$(g secure default_input_method)" "$IME_WAS" "keyboard put back"
 
 # ---------------------------------------------------------------------------------------------------------------
 area "8 Touchpad"
+# Area 5's Put everything back turns the helper off when this run turned it on.
+HELPER_AGAIN=0; helper_on || { HELPER_AGAIN=1; hinge; section Settings; tap "Turn on Hinge helper…" && tap "Agree and turn on" 3; }
 helper_on || no "Hinge helper on before the touchpad (its tile needs it)"
 launch "$RA"; wait_panel up; btap $WAKE; btap $TILE_TOUCHPAD 3
 S dumpsys input | grep -q "Pocket Hinge mouse" && ok "Mouse mode: the virtual mouse exists" || no "Mouse mode: the virtual mouse exists"
@@ -378,6 +386,7 @@ btap $PAD_TOUCH 3
 S dumpsys input | grep -q "Pocket Hinge mouse" && no "Touch mode: no virtual mouse" || ok "Touch mode: no virtual mouse"
 btap 155 700 3; btap $PAD_DONE 3
 S dumpsys input | grep -q "Pocket Hinge mouse" && no "Done: no virtual mouse" || ok "Done: no virtual mouse left"
+[ $HELPER_AGAIN = 1 ] && { S am force-stop "$RA"; hinge; section Settings; tap "Put everything back" && tap "Put back" 3; }
 
 # ---------------------------------------------------------------------------------------------------------------
 area "9 Guides"
