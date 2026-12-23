@@ -10,9 +10,9 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * The crash's text for Downloads/PocketHinge-crash.txt: when, which Hinge and which firmware, then class names and
- * frames of the exception, its causes and suppressed ones. Messages are left out: they can hold paths, names and
- * text from other apps. Pure, so the text and the cap are checked in tests.
+ * The crash's text for Downloads/PocketHinge-crash.txt: when, which Hinge and which firmware, then class names,
+ * masked messages and frames of the exception, its causes and suppressed ones. Pure, so the text, the masking and the
+ * cap are checked in tests.
  */
 object CrashText {
     const val KEEP = 3
@@ -31,12 +31,41 @@ object CrashText {
     private fun StringBuilder.throwable(e: Throwable, label: String, seen: MutableSet<Throwable>) {
         // A cause that points back at an exception already written: a loop, written once.
         if (!seen.add(e)) { append("${label}${e.javaClass.name} (again)\n"); return }
-        append("$label${e.javaClass.name}\n")
+        append("$label${e.javaClass.name}${message(e)?.let { ": $it" }.orEmpty()}\n")
         val frames = e.stackTrace
         frames.take(FRAMES).forEach { append("\tat $it\n") }
         if (frames.size > FRAMES) append("\t... ${frames.size - FRAMES} more\n")
         e.suppressed.forEach { throwable(it, "Suppressed: ", seen) }
         e.cause?.let { throwable(it, "Caused by: ", seen) }
+    }
+
+    const val MESSAGE_MAX = 200
+    const val HIDDEN = "<hidden>"
+    private val OURS = listOf("com.brumeh.", "android.", "com.android.", "androidx.", "java.", "javax.", "kotlin.", "kotlinx.")
+
+    /** Classes whose messages echo raw input that has no shape to mask (JSON values without quotes). */
+    private val NO_MESSAGE = setOf("org.json.JSONException")
+
+    /** [e]'s message, masked, then one line and [MESSAGE_MAX] characters; null when it has none or can't be masked. */
+    fun message(e: Throwable): String? {
+        if (e.javaClass.name in NO_MESSAGE) return null
+        return mask(e.message ?: return null)
+    }
+
+    fun mask(text: String): String {
+        var t = text
+        // Quotes: double and backtick, then single ones that are not an apostrophe inside a word. Unclosed: to the end.
+        t = t.replace(Regex("\"[^\"]*\"?|`[^`]*`?|(?<![A-Za-z])'[^']*'?"), HIDDEN)
+        t = t.replace(Regex("(?i)\\b(?:content|https?|file)://\\S+"), HIDDEN)
+        // A path runs to ": " (Android's "<path>: open failed") or the line's end, spaces included.
+        t = t.replace(Regex("(?m)(^|[\\s(=\\[])/\\w[^\\n]*?(?=: |$)"), "$1$HIDDEN")
+        t = Regex("[A-Za-z_][\\w$]*(?:\\.[A-Za-z_][\\w$]*)+").replace(t) { m ->
+            if (OURS.any { m.value.startsWith(it) }) m.value else HIDDEN
+        }
+        // A component's class after a hidden package (cmp=pkg/.Main, ProcessRecord{... pkg/u0a12}).
+        t = t.replace(Regex("$HIDDEN/\\S+"), HIDDEN)
+        t = t.replace(Regex("\\s*\\n\\s*"), " ").trim()
+        return if (t.length > MESSAGE_MAX) t.take(MESSAGE_MAX - 1) + "…" else t
     }
 
     /** [new] first, then the reports already in [old], at most [KEEP] of them and [MAX_BYTES] in all. */
