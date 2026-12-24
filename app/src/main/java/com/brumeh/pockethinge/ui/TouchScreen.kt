@@ -93,7 +93,7 @@ private fun FixesCard(vm: HomeViewModel) {
                 Text(stringResource(R.string.fix_refresh_set))
             }
         }
-        LaunchedEffect(s.refreshChanged) { if (actionFocused[0]) runCatching { action.requestFocus() } }
+        LaunchedEffect(s.refreshChanged) { if (actionFocused[0]) action.focusAfterSwap() }
         StackGap()
 
         Label(stringResource(R.string.fix_edge_title))

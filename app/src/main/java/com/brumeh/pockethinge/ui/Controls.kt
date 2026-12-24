@@ -278,6 +278,7 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
         onDispose { openConfirms.intValue-- }
     }
     val cancel = remember { FocusRequester() }
+    val openedAt = remember { android.os.SystemClock.uptimeMillis() }
     // The whole block in view, question included: focusing Cancel only brought the buttons in.
     val block = remember { BringIntoViewRequester() }
     val error = MaterialTheme.colorScheme.error
@@ -289,7 +290,7 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
         SideOrStacked {
             OutlinedButton(c::cancel, Modifier.control().focusRequester(cancel)) { Text(keep) }
             OutlinedButton(
-                { c.confirm(onConfirm) },
+                { if (!tapTooSoon(openedAt, android.os.SystemClock.uptimeMillis())) c.confirm(onConfirm) },
                 Modifier.control(),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = error),
                 border = BorderStroke(1.dp, error),

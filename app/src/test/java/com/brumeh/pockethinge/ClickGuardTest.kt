@@ -2,6 +2,7 @@ package com.brumeh.pockethinge
 
 import android.view.KeyEvent
 import com.brumeh.pockethinge.ui.ClickGuard
+import com.brumeh.pockethinge.ui.tapTooSoon
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,6 +10,15 @@ import org.junit.Test
 class ClickGuardTest {
     private val a = KeyEvent.KEYCODE_BUTTON_A
     private val w = ClickGuard.WINDOW_MS
+
+    @Test
+    fun aConfirmsActionIgnoresATapInItsFirstWindow() {
+        // The second tap of a double tap, on the block that opened under the finger: ignored.
+        assertTrue(tapTooSoon(openedAt = 1_000, now = 1_200))
+        assertTrue(tapTooSoon(openedAt = 1_000, now = 1_000 + w - 1))
+        // A tap once the window is over confirms.
+        assertFalse(tapTooSoon(openedAt = 1_000, now = 1_000 + w))
+    }
 
     @Test
     fun aClickBegunJustAfterFocusWasPlacedGoesNowhere() {

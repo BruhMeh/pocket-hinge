@@ -214,12 +214,31 @@ suspend fun bringIntoViewSettled(vararg requesters: androidx.compose.foundation.
  */
 @OptIn(ExperimentalFoundationApi::class)
 suspend fun FocusRequester.focusAfterSwap(vararg views: androidx.compose.foundation.relocation.BringIntoViewRequester?): Boolean {
-    if (runCatching { requestFocus() }.isFailure) return false
+    if (!placeFocus()) return false
     withFrameNanos { }
     withFrameNanos { }
     bringIntoViewSettled(*views)
     return true
 }
+
+/**
+ * Focus placed for the user: requested, and the click guard armed once this control holds it, so a quick second A
+ * does not press a control nobody has seen yet. False when the request failed.
+ */
+fun FocusRequester.placeFocus(): Boolean {
+    if (runCatching { requestFocus() }.isFailure) return false
+    if (holdsFocus()) armClickGuard()
+    return true
+}
+
+/**
+ * True when this requester's control, or a control inside it (a group), has focus now. Compose sends focus callbacks
+ * later, so the answer is read from the focus state itself: only a focused control can be captured, and a focused
+ * child can be saved only where one is inside.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+fun FocusRequester.holdsFocus(): Boolean =
+    runCatching { captureFocus().also { if (it) freeFocus() } || saveFocusedChild() }.getOrDefault(false)
 
 /** A control whose bottom is [contentBottom] down the page shows with [margin] below it at scroll 0. */
 fun fitsAtTop(contentBottom: Float, height: Float, margin: Float): Boolean = contentBottom + margin <= height

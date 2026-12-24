@@ -392,7 +392,7 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
         if (s.ghostChosen != null && picked[0]) {
             picked[0] = false
             withFrameNanos { }
-            if (runCatching { slot.requestFocus() }.isFailure) runCatching { lock.requestFocus() }
+            if (!slot.placeFocus()) lock.placeFocus()
             // As at the end of a round: the result and the picked round's Start in view.
             withFrameNanos { }
             bringIntoViewSettled(head, control)
@@ -418,7 +418,7 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
                 // Every round goes, Clear rounds with them: focus goes to the card's filled Start, not back to Clear rounds,
                 // now or when the next round's result brings that button back.
                 confirm.refocus = false
-                scope.launch { withFrameNanos { }; withFrameNanos { }; if (!slot.focusAfterSwap(head, control)) runCatching { lock.requestFocus() } }
+                scope.launch { withFrameNanos { }; withFrameNanos { }; if (!slot.focusAfterSwap(head, control)) lock.placeFocus() }
             },
         )
         return
@@ -427,7 +427,7 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
         SameRow { m ->
             if (soFar.lock) {
                 // Only moves focus to the Lock bottom touch card on this page; it never locks by itself.
-                OutlinedButton({ runCatching { lock.requestFocus() } }, m.control().slotIf(2)) { Text(stringResource(R.string.lock_title), textAlign = TextAlign.Center) }
+                OutlinedButton({ lock.placeFocus() }, m.control().slotIf(2)) { Text(stringResource(R.string.lock_title), textAlign = TextAlign.Center) }
             }
             if (canOther && target.asked) {
                 OutlinedButton({ otherOpen = true }, m.control().focusRequester(otherButton).bringIntoViewRequester(otherView)) { Text(stringResource(R.string.ghost_other), textAlign = TextAlign.Center) }
@@ -547,7 +547,7 @@ private fun OtherRounds(onPick: (GhostKind) -> Unit, onClose: () -> Unit) {
     }
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        runCatching { first.requestFocus() }
+        first.placeFocus()
     }
 }
 

@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.brumeh.pockethinge.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -173,7 +175,7 @@ private fun Removable(what: String, onRemove: () -> Unit, detail: Int = R.string
         Column(Modifier.weight(1f)) { content() }
         OutlinedButton(confirm::ask, Modifier.control().focusRequester(confirm.origin)) { Text(stringResource(R.string.comp_remove)) }
     }
-    LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } } }
+    LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; confirm.origin.focusAfterSwap() } }
 }
 
 /** A field and its Add button; [add] returns whether it took the text (then the field empties). */

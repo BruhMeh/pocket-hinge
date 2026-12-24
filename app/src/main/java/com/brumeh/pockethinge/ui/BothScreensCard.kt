@@ -84,7 +84,7 @@ fun BothScreensCard(vm: HomeViewModel) {
         }
         // Back on (Undo, the countdown, the notification): the focused button is gone, so focus
         // returns to Bottom off… instead of falling to the top bar.
-        LaunchedEffect(Unit) { if (wasOff[0]) { wasOff[0] = false; withFrameNanos { }; runCatching { bottomOff.origin.requestFocus() } } }
+        LaunchedEffect(Unit) { if (wasOff[0]) { wasOff[0] = false; withFrameNanos { }; bottomOff.origin.focusAfterSwap() } }
         if (bottomOff.open) {
             ConfirmBlock(
                 bottomOff, stringResource(R.string.scr_off_ask_bottom), waysBack(s.backends.hasRoot),
@@ -140,8 +140,8 @@ fun BothScreensCard(vm: HomeViewModel) {
             LaunchedEffect(canSwap) { if (!canSwap && swapFocused[0]) runCatching { shot.requestFocus() } }
         }
         LaunchedEffect(Unit) {
-            if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } }
-            if (closing.refocus) { closing.refocus = false; runCatching { closing.origin.requestFocus() } }
+            if (confirm.refocus) { confirm.refocus = false; confirm.origin.focusAfterSwap() }
+            if (closing.refocus) { closing.refocus = false; closing.origin.focusAfterSwap() }
         }
     }
 }

@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.brumeh.pockethinge.ui
 
@@ -52,7 +52,7 @@ fun ScreenOffCard(vm: HomeViewModel) {
             val was = lastOff[0] ?: return@LaunchedEffect
             lastOff[0] = null
             withFrameNanos { }
-            runCatching { (if (was == ScreenOffMode.TOP) top else bottom).origin.requestFocus() }
+            (if (was == ScreenOffMode.TOP) top else bottom).origin.focusAfterSwap()
         }
         Text(stringResource(R.string.scr_off_none), style = MaterialTheme.typography.bodyLarge)
         val ways = waysBack(s.backends.hasRoot)
@@ -132,5 +132,5 @@ fun ScreenOffNow(vm: HomeViewModel) {
         Button(vm::bothScreensOn, Modifier.control().focusRequester(safe)) { Text(stringResource(R.string.scr_both_on)) }
     }
     // Keep replaces the two buttons with one: focus follows to it.
-    LaunchedEffect(left == null) { runCatching { safe.requestFocus() } }
+    LaunchedEffect(left == null) { safe.focusAfterSwap() }
 }

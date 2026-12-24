@@ -126,6 +126,8 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
     val focusIn = remember { booleanArrayOf(false) }
     val dotsFocused = remember { booleanArrayOf(false) }
     LaunchedEffect(step) {
+        // Access also moves on by itself when access appears: a press meant for the old step must not hit the new one.
+        armClickGuard()
         if (inputMode.inputMode == InputMode.Keyboard) runCatching { start.requestFocus() }
         scroll.scrollTo(0)
     }

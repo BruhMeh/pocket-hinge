@@ -198,7 +198,7 @@ private fun AppPage(vm: HomeViewModel, pkg: String) {
                     onClick = { vm.checkOpen(pkg) { ends -> if (ends) confirm.ask() else vm.openGame(pkg) } },
                     modifier = Modifier.control().focusRequester(confirm.origin),
                 ) { Text(stringResource(R.string.games_open)) }
-                androidx.compose.runtime.LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; runCatching { confirm.origin.requestFocus() } } }
+                androidx.compose.runtime.LaunchedEffect(Unit) { if (confirm.refocus) { confirm.refocus = false; confirm.origin.focusAfterSwap() } }
             }
             ProfileRows(vm, pkg)
         }

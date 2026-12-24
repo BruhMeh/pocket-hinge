@@ -56,6 +56,13 @@ class RefocusWatch {
     }
 }
 
+/**
+ * A confirm's action button ignores a tap until [ClickGuard.WINDOW_MS] after the confirm opened at [openedAt]: the
+ * block can open under the finger that opened it, and the second tap of a double tap would confirm. Keys in that
+ * time are already dropped by [clickGuard], armed as the confirm opens.
+ */
+fun tapTooSoon(openedAt: Long, now: Long): Boolean = now - openedAt < ClickGuard.WINDOW_MS
+
 val refocusWatch = RefocusWatch()
 
 /** The app's one guard: armed where focus is placed for the user, read in MainActivity.dispatchKeyEvent. */
