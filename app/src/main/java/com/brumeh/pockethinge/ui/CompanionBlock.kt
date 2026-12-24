@@ -112,8 +112,14 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String, page: Boolean =
         if (bad) WarnLine(stringResource(R.string.comp_link_bad))
         val faqs = Companion.gameFaqsSearch(name)
         if (n.links.none { it.url == faqs.url }) {
-            // It goes once used: focus goes to the row it added.
-            OutlinedButton({ rows.want = "links" to n.links.size; vm.saveNotes(key, n.copy(links = n.links + faqs)) }, Modifier.control()) { Text(stringResource(R.string.comp_add_gamefaqs)) }
+            // It goes once used: focus goes to the row it added. It hands its focus up first, as the link field's Add
+            // keeps it: a focused control that goes is refocused by Android on the page's first control.
+            val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+            OutlinedButton({
+                rows.want = "links" to n.links.size
+                focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Up)
+                vm.saveNotes(key, n.copy(links = n.links + faqs))
+            }, Modifier.control()) { Text(stringResource(R.string.comp_add_gamefaqs)) }
         }
 
         Head(stringResource(R.string.comp_notes))
