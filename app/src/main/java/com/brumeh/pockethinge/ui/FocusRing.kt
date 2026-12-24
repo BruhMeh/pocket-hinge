@@ -296,6 +296,8 @@ class PageControls {
     /** The page's scrolling pane, set by the page while it is shown. */
     internal var pane: LayoutCoordinates? = null
     internal var scroll: ScrollState? = null
+    /** Whether the page may go to its top now: only right after the activity placed its focus. */
+    val top = ArrivalTop()
     /** No control of the page can take focus: the pane itself is the stop, with no ring. */
     val paneStop = mutableStateOf(false)
     val paneFocus = FocusRequester()
@@ -352,6 +354,24 @@ class PageControls {
 }
 
 val LocalPageControls = compositionLocalOf<PageControls?> { null }
+
+/**
+ * A page goes to its top only for an arrival: when the activity placed its focus (a section or page opened with the
+ * pad, a start named late while no key moved since), never for the first key after a touch, which only shows the ring
+ * where the user scrolled to, and never after any key. The page asks [take] when it gets the focus or a late start.
+ */
+class ArrivalTop {
+    private var pending = false
+
+    /** The activity placed the page's focus for an arrival. */
+    fun placed() { pending = true }
+
+    /** A key, or the first key after a touch: whatever the page does next is not an arrival. */
+    fun cancel() { pending = false }
+
+    /** True once after [placed], with no [cancel] since: the page may go to its top. */
+    fun take(): Boolean = pending.also { pending = false }
+}
 
 /**
  * The controls ([shown], window px, empty when not on screen) to the right of [from] on its row, nearest first: they

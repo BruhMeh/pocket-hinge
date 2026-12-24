@@ -155,17 +155,19 @@ internal fun Page(title: Int, vm: HomeViewModel, name: String? = null, content: 
         controls?.scroll = scroll.state
         onDispose { if (controls?.scroll === scroll.state) controls.scroll = null }
     }
+    // Only for an arrival (ArrivalTop): a page opened by touch gets its first focus from the first key after a touch,
+    // which must not scroll, and neither may a start named after it.
     LaunchedEffect(pageStart) {
         if (pageStart != null && entered[0]) {
             delay(300)
-            startAtTop()
+            if (controls?.top?.take() != false) startAtTop()
         }
     }
     Scaffold(
         modifier = Modifier.dpadScrollKeys(scroll).onFocusChanged {
             if (it.hasFocus && !entered[0]) {
                 entered[0] = true
-                scope.launch { startAtTop() }
+                if (controls?.top?.take() != false) scope.launch { startAtTop() }
             }
         },
         topBar = {

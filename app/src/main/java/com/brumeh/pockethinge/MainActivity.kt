@@ -262,6 +262,8 @@ class MainActivity : ComponentActivity() {
                         val controls = remember { PageControls() }
                         val focusPage = {
                             if (!view.isInTouchMode) {
+                                // An arrival: the page may go to its top for it (ArrivalTop).
+                                controls.top.placed()
                                 val before = focusedInPage[0]
                                 // The named start; when it cannot take focus now (disabled, not composed yet) or none is named,
                                 // the page's first control; with none at all, the pane itself.
@@ -307,6 +309,8 @@ class MainActivity : ComponentActivity() {
                         // Whatever it placed is the user's focus now: a start the page names later (its data) never moves it.
                         val placeAfterTouch = { kept: Boolean ->
                             placed[0] = false
+                            controls.top.cancel()
+                            if (railOpen || kept) com.brumeh.pockethinge.ui.quietPlace = false
                             if (!railOpen && !kept) {
                                 val stop = runningStop.value?.focus
                                 val shown = controls.shown(ringRoom, footRoom)
@@ -326,6 +330,8 @@ class MainActivity : ComponentActivity() {
                         val ownLeave = remember { booleanArrayOf(false) }
                         DisposableEffect(Unit) {
                             val show: () -> Unit = {
+                                controls.top.cancel()
+                                com.brumeh.pockethinge.ui.quietPlace = true
                                 val kept = keptNow()
                                 // A and Start keep touch mode, where clickables refuse focus: leave it first.
                                 if (view.isInTouchMode) {
@@ -366,6 +372,10 @@ class MainActivity : ComponentActivity() {
                                 if (ownLeave[0]) return@OnTouchModeChangeListener
                                 // A D-pad key left touch mode before the activity saw it: the first press after a touch.
                                 if (!touch && firstPress.leftTouch(android.os.SystemClock.uptimeMillis())) {
+                                    // At once, not when the placing below runs: leaving touch mode can hand the page a
+                                    // focus first, and nothing may scroll for it.
+                                    controls.top.cancel()
+                                    com.brumeh.pockethinge.ui.quietPlace = true
                                     val kept = keptNow()
                                     view.post { placeAfterTouch(kept) }
                                     return@OnTouchModeChangeListener
@@ -400,7 +410,7 @@ class MainActivity : ComponentActivity() {
                                             if (com.brumeh.pockethinge.ui.refocusWatch.pageFocus(it.hasFocus)) com.brumeh.pockethinge.ui.armClickGuard()
                                         }
                                             .onGloballyPositioned { pageCoords[0] = it }
-                                            .onPreviewKeyEvent { placed[0] = false; false }
+                                            .onPreviewKeyEvent { placed[0] = false; controls.top.cancel(); false }
                                             .onFocusedBoundsChanged { focusedInPage[0] = it }
                                             // Only when no control used the key (a text field's cursor, a slider).
                                             .onKeyEvent { e ->
