@@ -3,6 +3,11 @@
 ## 0.9.8 (beta)
 
 ### Changes
+- **Hinge's pages are easier to use with the controller.** After a touch, the first press of the D-pad, A or Start only shows where the selection is, on a control already on screen; the next press acts. Each page starts on a useful control, such as the option in use, and B from an app's or a game's page goes back to the row you opened.
+- On the Screens page, A or Right on an item goes into its settings, and Left or B goes back to that item. Right on the D-pad stays on its row instead of jumping to a far button, and an open question keeps the selection until you answer it or press B.
+- A text field opens the keyboard when you press A on it or tap it, no longer when the D-pad passes over it. Long texts between two controls can be read with the D-pad.
+- Without root or Shizuku, Home shows the System access card first.
+- **A crash leaves a file you can attach to a bug report.** When Hinge crashes it writes Downloads/PocketHinge-crash.txt: the time, the Hinge, Android and firmware versions, where it failed and the error, with names, addresses and paths hidden. It keeps the last three crashes. Nothing is sent.
 - **The Ghost recorder explains what it saw.** Each round starts after a 5 s countdown with the DS on a table, records every contact on the bottom screen (where, when, how long, how many fingers) and shows them on a map there. Rounds compare one thing at a time: touching only the top screen, without the charger, with other apps' accessibility services off, after cleaning, without the protector, and a 10 minute run. The card shows what the rounds rule out and one next step, keeps the rounds until you clear them, and won't start while the bottom touch is locked or the bottom screen is off. A round stops without a result if Hinge leaves the screen, the bottom touch gets locked or the bottom screen goes off; an edge swipe on the bottom during a round is recorded as a touch instead of going Back. Copy diagnostics and Report on GitHub include a short summary of the rounds, with no app names.
 
 ### Fixes
@@ -14,7 +19,18 @@
 - The touch Check and Accuracy no longer run under an open touchpad, where every target read as missed: starting a test closes the touchpad first.
 - With the top screen at 120 Hz or more, the touchpad takes each finger move as the bottom screen reports it, instead of waiting for the next frame.
 - Touchpad in Mouse mode: lifting one finger of a two-finger scroll no longer turns the wheel by itself.
-- Start on the controller no longer presses the selected control in Hinge's pages; it does nothing there. A game on top keeps its Start.
+- Start on the controller no longer presses the selected control in Hinge's pages; at most it shows where the selection is. A game on top keeps its Start.
+- **The controller no longer jumps to the bottom screen.** With the panel on, opening Hinge over a game or pressing Home sent the controller to AYANEO's bottom page a second or two later, until the top screen was touched. While Hinge is open over a game the bottom now shows AYANEO's wallpaper; its page comes back when you press Home.
+- Starting or stopping the touchpad with the controller no longer opens the keyboard.
+- In normal use, opening a frontend right after a game closes no longer makes it come back over the next game. AYANEO's page returns to the bottom screen about a second later than before.
+- A quick double press of A no longer presses a button on the page, notice or question it just opened, nor the one the selection lands on when a notice or a button goes away. The notices for the Hinge helper and the Hinge keyboard open on Not now instead of Agree.
+- After something you selected goes away (a link you removed, a permission you gave, a notice you closed), the selection goes to the next useful control.
+- A double tap on a button that opens a question no longer also confirms it.
+- **Hinge no longer closes when Android's WebView is turned off or missing.** Opening a web page in the panel shows a message instead.
+- With Pocket Nuts connected, the panel's FPS no longer stops on the last number when Pocket Nuts has no reading: it shows a dash. A new game no longer starts with the previous game's number.
+- Screens: Same brightness on both is disabled without root, with the reason above it. It looked available and did nothing.
+- The guide explains how to update without Shizuku or root, step by step, and when Hinge opens again by itself.
+- A setting the firmware won't let Hinge read (the controller lock, the screen mode, the bottom brightness and a few more) is now read through root or Shizuku, or left alone, and Copy diagnostics names it.
 
 ## 0.9.7 (beta)
 
