@@ -307,11 +307,13 @@ class MainActivity : ComponentActivity() {
                         // The first key after a touch only shows the focus: on the running round's Stop; else the page's start if
                         // it is whole on screen, else the topmost control that is; with none, the page back at its top and its start.
                         // Whatever it placed is the user's focus now: a start the page names later (its data) never moves it.
-                        val placeAfterTouch = { kept: Boolean ->
+                        // [keepAt]: the control that had the focus when touch mode ended, read then: Android's handover to the
+                        // window's first control names that one in controls.keep before this runs.
+                        val placeAfterTouch = { kept: Boolean, keepAt: FocusRequester? ->
                             placed[0] = false
                             controls.top.cancel()
                             // Kept: leaving touch mode gave the window's first control the focus meanwhile; it goes back.
-                            if (kept && !railOpen) placeQuietly(focusScope) { controls.keep?.let { r -> runCatching { r.requestFocus() }; r.holdsFocus() } ?: false }
+                            if (kept && !railOpen) placeQuietly(focusScope) { keepAt?.let { r -> runCatching { r.requestFocus() }; r.holdsFocus() } ?: false }
                             if (railOpen) com.brumeh.pockethinge.ui.quietPlace = false
                             if (!railOpen && !kept) {
                                 val stop = runningStop.value?.focus
@@ -335,13 +337,14 @@ class MainActivity : ComponentActivity() {
                                 controls.top.cancel()
                                 com.brumeh.pockethinge.ui.quietPlace = true
                                 val kept = keptNow()
+                                val keepAt = controls.keep
                                 // A and Start keep touch mode, where clickables refuse focus: leave it first.
                                 if (view.isInTouchMode) {
                                     ownLeave[0] = true
                                     try { view.requestFocusFromTouch() } finally { ownLeave[0] = false }
                                 }
                                 // Posted: until Compose has seen the mode change, its clickables refuse focus.
-                                view.post { placeAfterTouch(kept) }
+                                view.post { placeAfterTouch(kept, keepAt) }
                             }
                             showFocusAfterTouch = show
                             onDispose { if (showFocusAfterTouch === show) showFocusAfterTouch = null }
@@ -379,7 +382,8 @@ class MainActivity : ComponentActivity() {
                                     controls.top.cancel()
                                     com.brumeh.pockethinge.ui.quietPlace = true
                                     val kept = keptNow()
-                                    view.post { placeAfterTouch(kept) }
+                                    val keepAt = controls.keep
+                                    view.post { placeAfterTouch(kept, keepAt) }
                                     return@OnTouchModeChangeListener
                                 }
                                 // Compose's own first focus may have taken the top bar already: the page's start wins.
@@ -412,7 +416,7 @@ class MainActivity : ComponentActivity() {
                                             if (com.brumeh.pockethinge.ui.refocusWatch.pageFocus(it.hasFocus)) com.brumeh.pockethinge.ui.armClickGuard()
                                         }
                                             .onGloballyPositioned { pageCoords[0] = it }
-                                            .onPreviewKeyEvent { placed[0] = false; controls.top.cancel(); false }
+                                            .onPreviewKeyEvent { placed[0] = false; controls.top.cancel(); controls.keys++; false }
                                             .onFocusedBoundsChanged { focusedInPage[0] = it }
                                             // Only when no control used the key (a text field's cursor, a slider).
                                             .onKeyEvent { e ->

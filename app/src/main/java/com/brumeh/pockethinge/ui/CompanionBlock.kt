@@ -191,8 +191,11 @@ internal class RowFocus {
     companion object { val START = Any() }
 }
 
+/** Frames a new row asks for the focus; it stops once it held it for [ROW_HOLD_FRAMES] in a row. */
+private const val ROW_FOCUS_FRAMES = 12
+private const val ROW_HOLD_FRAMES = 3
+
 /** The place, in the list left after row [index] of [size] went, of the row that takes the focus: the next, else the previous; null when none is left. */
-private const val ROW_FOCUS_FRAMES = 10
 
 internal fun afterRemoval(index: Int, size: Int): Int? = when {
     size <= 1 -> null
@@ -204,16 +207,20 @@ internal fun afterRemoval(index: Int, size: Int): Int? = when {
 @Composable
 private fun Removable(what: String, rows: RowFocus, id: Pair<String, Int>, onRemove: () -> Unit, detail: Int = R.string.comp_remove_detail, content: @Composable () -> Unit) {
     val confirm = rememberConfirm()
-    // Watched, not keyed: taking the request (want = null) must not restart this and cancel the focus it is placing.
-    LaunchedEffect(id) {
+    val controls = LocalPageControls.current
+    // Watched, not keyed on the request: taking it (want = null) must not restart this and cancel the focus it places.
+    LaunchedEffect(rows, id) {
         androidx.compose.runtime.snapshotFlow { rows.want }.collect { w ->
             if (w != id || confirm.open) return@collect
             rows.want = null
-            // A new row: asked each frame until it holds the focus (a refocus elsewhere can come after a single request).
+            // A new row: asked until it held the focus a few frames in a row, since Android's refocus of the page's first
+            // control can land after a request; never again once a key moved on.
+            val keys = controls?.keys
+            var held = 0
             repeat(ROW_FOCUS_FRAMES) {
                 withFrameNanos { }
-                if (confirm.origin.holdsFocus()) return@collect
-                confirm.origin.placeFocus()
+                if (controls?.keys != keys) return@collect
+                if (confirm.origin.holdsFocus()) { if (++held >= ROW_HOLD_FRAMES) return@collect } else { held = 0; confirm.origin.placeFocus() }
             }
         }
     }

@@ -311,6 +311,8 @@ class PageControls {
      * focus to the window's first control, so a control the first key keeps takes it back from this.
      */
     var keep: FocusRequester? = null
+    /** Keys the page has seen: a focus placed for the user stops taking the focus back once one comes. */
+    var keys = 0
     /** Whether the page may go to its top now: only right after the activity placed its focus. */
     val top = ArrivalTop()
     /** No control of the page can take focus: the pane itself is the stop, with no ring. */
