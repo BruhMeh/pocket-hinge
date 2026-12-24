@@ -77,7 +77,10 @@ fun Modifier.focusRing(radius: Int = 24, inset: Boolean = false): Modifier = com
     }
     this
         .zIndex(if (focused) 1f else 0f)
-        .onFocusChanged { focused = it.hasFocus }
+        .onFocusChanged {
+            focused = it.hasFocus
+            if (it.isFocused) controls?.keep = own
+        }
         .then(if (controls != null) Modifier.focusRequester(own).onGloballyPositioned { controls.placed(key, it) } else Modifier)
         .graphicsLayer { val s = 1f + (focusScale(size.width, FocusLook.GROW_SIDE.dp.toPx()) - 1f) * grow; scaleX = s; scaleY = s }
         .drawWithContent {
@@ -160,9 +163,13 @@ class FocusMarginSpec(private val margin: Float) : BringIntoViewSpec {
  */
 var quietPlace = false
 
-/** How far to scroll for a focused control at [offset]..+[size]: none while [quiet] and it is whole on screen, else [marginScroll]. */
+/**
+ * How far to scroll for a focused control at [offset]..+[size]: none at all while [quiet] (the control the first key
+ * picks is whole, and one Android focused on its way out of touch mode, cut off or off screen, must not move the page
+ * either), else [marginScroll]. A request that gets no scroll counts as done, so none waits for the quiet to end.
+ */
 fun placeScroll(offset: Float, size: Float, containerSize: Float, margin: Float, quiet: Boolean): Float =
-    if (quiet && offset >= 0f && offset + size <= containerSize) 0f else marginScroll(offset, size, containerSize, margin)
+    if (quiet) 0f else marginScroll(offset, size, containerSize, margin)
 
 /**
  * Runs [place] with [quietPlace] on, and keeps it on for the few frames the focus move's own scroll requests and a
@@ -299,6 +306,11 @@ class PageControls {
     /** The page's scrolling pane, set by the page while it is shown. */
     internal var pane: LayoutCoordinates? = null
     internal var scroll: ScrollState? = null
+    /**
+     * The control that has the focus now (a text field being typed in names itself): leaving touch mode, Android hands the
+     * focus to the window's first control, so a control the first key keeps takes it back from this.
+     */
+    var keep: FocusRequester? = null
     /** Whether the page may go to its top now: only right after the activity placed its focus. */
     val top = ArrivalTop()
     /** No control of the page can take focus: the pane itself is the stop, with no ring. */

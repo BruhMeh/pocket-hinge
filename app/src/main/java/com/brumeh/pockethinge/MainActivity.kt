@@ -310,7 +310,9 @@ class MainActivity : ComponentActivity() {
                         val placeAfterTouch = { kept: Boolean ->
                             placed[0] = false
                             controls.top.cancel()
-                            if (railOpen || kept) com.brumeh.pockethinge.ui.quietPlace = false
+                            // Kept: leaving touch mode gave the window's first control the focus meanwhile; it goes back.
+                            if (kept && !railOpen) placeQuietly(focusScope) { controls.keep?.let { r -> runCatching { r.requestFocus() }; r.holdsFocus() } ?: false }
+                            if (railOpen) com.brumeh.pockethinge.ui.quietPlace = false
                             if (!railOpen && !kept) {
                                 val stop = runningStop.value?.focus
                                 val shown = controls.shown(ringRoom, footRoom)

@@ -46,7 +46,9 @@ class OnScreenOrderTest {
         // Controller's Top, whole but 20 px from the pane's foot: the margin would scroll it up; the first press does not.
         assertEquals(0f, placeScroll(offset = 600f, size = 100f, containerSize = 720f, margin = 128f, quiet = true))
         assertEquals(marginScroll(600f, 100f, 720f, 128f), placeScroll(offset = 600f, size = 100f, containerSize = 720f, margin = 128f, quiet = false))
-        // Not whole (cut at the foot): it still scrolls, quiet or not.
-        assertEquals(marginScroll(680f, 100f, 720f, 128f), placeScroll(offset = 680f, size = 100f, containerSize = 720f, margin = 128f, quiet = true))
+        // A control Android focused on its way out of touch mode, cut at the foot or off screen: no scroll either while quiet.
+        assertEquals(0f, placeScroll(offset = 680f, size = 100f, containerSize = 720f, margin = 128f, quiet = true))
+        assertEquals(0f, placeScroll(offset = -300f, size = 100f, containerSize = 720f, margin = 128f, quiet = true))
+        assertEquals(marginScroll(680f, 100f, 720f, 128f), placeScroll(offset = 680f, size = 100f, containerSize = 720f, margin = 128f, quiet = false))
     }
 }
