@@ -229,7 +229,7 @@ Settings › Automation lists the last five commands and what came of each.
 
 When a new version is out, an Update card shows on Home and in Settings. Tap Update: Hinge downloads the
 new version, checks that it is a newer Pocket Hinge signed like the one you have, and installs it over this one. Your
-settings stay. Hinge closes and opens again by itself.
+settings stay.
 
 With Shizuku or root, Hinge gives itself permission to install the update. Without them, Android asks:
 
@@ -238,3 +238,6 @@ With Shizuku or root, Hinge gives itself permission to install the update. Witho
 2. Android asks you to confirm the update. Confirm it.
 3. Google Play Protect can then show "App scan recommended". Choose to scan the app; once Play Protect says the app
    looks safe, the update goes on. Don't turn Play Protect off to update Hinge.
+
+With Shizuku or root, or with "Display over other apps" allowed, Hinge opens again by itself after the update. Without
+them it may only show the notification "Updated to … Tap to open", and only if Android lets Hinge show notifications.
