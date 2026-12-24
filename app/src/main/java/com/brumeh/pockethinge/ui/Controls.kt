@@ -232,7 +232,7 @@ private fun SideOrStacked(content: @Composable () -> Unit) {
  * field does not. Up and Down leave it. B while keys show leaves the field (the keys go, the text stays), and the next
  * B goes back; with the keys put away (⌄) B goes back at once.
  */
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PadTextField(
     value: String,
@@ -247,6 +247,8 @@ fun PadTextField(
     var allowed by remember { mutableStateOf(false) }
     var inField by remember { mutableStateOf(false) }
     var ask by remember { mutableIntStateOf(0) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val controls = LocalPageControls.current
     val field = remember { FocusRequester() }
     val outer = remember { FocusRequester() }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -262,13 +264,21 @@ fun PadTextField(
                     // Before the field sees the press: its tap may then take the focus.
                     awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
                     allowed = true
-                    // After the page had its say: a scroll consumes the drag, and then it was no tap.
-                    val up = waitForUpOrCancellation(androidx.compose.ui.input.pointer.PointerEventPass.Final)
-                    if (fieldEntry(up != null, inField) == FieldEntry.REVOKE) allowed = false
+                    waitForUpOrCancellation(androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                    // A tap: the field took the focus by now (its focus event comes a frame or two after the up). A drag
+                    // never asked for it: the leave goes, so the D-pad cannot enter the field later.
+                    scope.launch {
+                        withFrameNanos { }
+                        withFrameNanos { }
+                        if (fieldEntry(inField) == FieldEntry.REVOKE) allowed = false
+                    }
                 }
             }
             .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { allowed = true; ask++ },
     ) {
+        // The field's own scroll gets no focus margin: a margin a short field cannot give made it ask for the cursor's
+        // scroll on every frame, and what it could not use moved the page to its top.
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides NoMarginSpec) {
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
@@ -278,7 +288,7 @@ fun PadTextField(
             modifier = Modifier.fillMaxWidth().focusRequester(field)
                 .focusProperties { canFocus = allowed }
                 .onFocusChanged {
-                    if (it.isFocused) inField = true
+                    if (it.isFocused) { inField = true; controls?.keep = field }
                     else if (inField) { inField = false; allowed = false }
                 }
                 // Up and Down leave the field (the pad has no other way out); A asks for the keys again (after ⌄). Enter
@@ -293,14 +303,22 @@ fun PadTextField(
                     }
                 },
         )
+        }
     }
+}
+
+/** Scrolls only as far as needed to show a request, with no margin: for a text field's own scroll. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+object NoMarginSpec : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+        marginScroll(offset, size, containerSize, 0f)
 }
 
 /** What a finger's gesture that began on a text field leaves: the field may keep taking the focus, or not. */
 enum class FieldEntry { KEEP, REVOKE }
 
-/** A tap ([tap]: up without a drag or a cancel) keeps the field's leave to take the focus; a drag takes it back unless the field already has it ([inField]). */
-fun fieldEntry(tap: Boolean, inField: Boolean): FieldEntry = if (tap || inField) FieldEntry.KEEP else FieldEntry.REVOKE
+/** Two frames after a finger's gesture on the field ends: the field keeps its leave if it took the focus ([inField], a tap), else (a drag) it goes. */
+fun fieldEntry(inField: Boolean): FieldEntry = if (inField) FieldEntry.KEEP else FieldEntry.REVOKE
 
 /** Frames after a confirm opens in which it takes the focus back from a refocus outside it (about a fifth of a second). */
 const val CONFIRM_HOLD_FRAMES = 12
