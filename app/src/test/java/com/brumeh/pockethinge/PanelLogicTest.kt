@@ -249,10 +249,31 @@ class PanelLogicTest {
     private fun fpsLive(game: String?, ts: Long?, fps: Double?) =
         NutsLive(1, true, 100, game, null, true, 60, "balanced", "holding", null, fps, 9.0, 61.0, ts = ts)
 
-    /** The FPS shown after each read in [reads], starting not connected with Hinge's own [own] count. */
-    private fun fpsAfter(vararg reads: NutsLive?, own: String = "60"): List<String> {
+    /** The FPS shown after each read in [reads], starting not connected with Hinge's own [own] count; [top]: the panel's game, by default Nuts' own. */
+    private fun fpsAfter(vararg reads: NutsLive?, own: String = "60", top: (NutsLive?) -> String? = { it?.game }): List<String> {
         var run: PanelLogic.FpsRun? = null
-        return reads.map { live -> PanelLogic.fpsRun(run, live).let { next -> PanelLogic.shownFps(run, next, own).also { run = next } } }
+        return reads.map { live -> PanelLogic.fpsRun(run, live, top(live)).let { next -> PanelLogic.shownFps(run, next, own).also { run = next } } }
+    }
+
+    @Test
+    fun fpsFromAToBNeverShowsAsNumberUnderBsName() {
+        // B is on top; Nuts' first sample still names A, with A's number: the dash, then B's own number.
+        val tops = listOf("com.a", "com.b", "com.b")
+        var i = 0
+        assertEquals(listOf("58", "–", "60"),
+            fpsAfter(fpsLive("com.a", 1, 58.0), fpsLive("com.a", 2, 358.0), fpsLive("com.b", 3, 60.0), top = { tops[i++] }))
+    }
+
+    @Test
+    fun fpsOfAPcGameInsideTheAppOnTopCounts() {
+        val pc = "com.winlator/game.exe"
+        assertEquals(listOf("45", "45"), fpsAfter(fpsLive(pc, 1, 45.0), fpsLive(pc, 2, null), top = { "com.winlator" }))
+    }
+
+    @Test
+    fun fpsOfAPictureInPictureGameWithHomeOnTopCounts() {
+        // No game on top (home), Nuts still measuring A in picture-in-picture: its number, no dash.
+        assertEquals(listOf("59", "60"), fpsAfter(fpsLive("com.a", 1, 59.0), fpsLive("com.a", 2, 60.0), top = { null }))
     }
 
     @Test

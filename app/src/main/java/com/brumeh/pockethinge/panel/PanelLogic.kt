@@ -213,10 +213,15 @@ object PanelLogic {
     /**
      * The run after one read of Nuts' `/live` ([live] null: not connected). A read with the same `ts` is the
      * same sample; a sample with an FPS, another game or a disconnect starts over, and a new game never
-     * shows the old game's number.
+     * shows the old game's number. While the panel's game [top] is on screen, a sample that names another app
+     * (Nuts' first one after a switch still names the game before) shows [NO_FPS]: the panel's title follows [top].
+     * A PC game inside [top] (`top/file.exe`) is [top]'s; with no game on top (home over a picture-in-picture game)
+     * Nuts' game is the one to show.
      */
-    fun fpsRun(prev: FpsRun?, live: com.brumeh.pockethinge.nuts.NutsLive?): FpsRun? = when {
+    fun fpsRun(prev: FpsRun?, live: com.brumeh.pockethinge.nuts.NutsLive?, top: String?): FpsRun? = when {
         live == null -> null
+        top != null && live.game != null && live.game != top && !live.game.startsWith("$top/") ->
+            FpsRun(live.game, live.ts, FPS_GONE_AFTER, NO_FPS)
         live.fps != null -> FpsRun(live.game, live.ts, 0, "%d".format(live.fps.toInt()))
         prev == null || prev.game != live.game -> FpsRun(live.game, live.ts, 1, NO_FPS)
         live.ts != null && live.ts == prev.ts -> prev

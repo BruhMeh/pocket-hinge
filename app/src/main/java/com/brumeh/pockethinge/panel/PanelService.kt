@@ -463,7 +463,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val own = if (_state.value.touch && _state.value.tab == PanelTab.PERFORMANCE) app.nuts.profiles()?.let { PanelLogic.profileFor(it, key) } else null
         val (word, at) = if (next == null) null to now else PanelLogic.dwell(_state.value.word, wordAt, next, now)
         wordAt = at
-        val run = PanelLogic.fpsRun(fpsRun, live)
+        val run = PanelLogic.fpsRun(fpsRun, live, topApp)
         val wasRun = fpsRun
         fpsRun = run
         _state.update {
