@@ -1,5 +1,24 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.brumeh.pockethinge.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.focusGroup
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
@@ -68,19 +87,37 @@ fun ScreensScreen(vm: HomeViewModel) {
         }),
         stringResource(if (shots.file == ShotFile.ONE) R.string.shot_one else R.string.shot_two),
     )
+    // Each item's control, and the pane beside the list: A or Right on an item go into the pane, on its first control
+    // that takes the focus (nothing when none does); Left from the pane, or B, comes back to that item.
+    val items = remember { ScreensItem.entries.associateWith { FocusRequester() } }
+    val pane = remember { FocusRequester() }
+    var inPane by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val keys = LocalInputModeManager.current
+    val enter: () -> Unit = {
+        // After the pane of a newly picked item is composed; never after a tap, which would put a ring in it.
+        if (keys.inputMode == InputMode.Keyboard) scope.launch { withFrameNanos { }; runCatching { pane.requestFocus() } }
+    }
+    // A second B goes Home; an open confirm's own B, composed inside the pane, cancels it first.
+    BackHandler(enabled = inPane) { items.getValue(item).placeFocus() }
     Page(R.string.nav_screens, vm) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.width(232.dp).padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ListItem(stringResource(R.string.scr_bright_title), brightSub, item == ScreensItem.BRIGHT, followFocus = off.mode == ScreenOffMode.NONE) { item = ScreensItem.BRIGHT }
+                ListItem(stringResource(R.string.scr_bright_title), brightSub, item == ScreensItem.BRIGHT, items.getValue(ScreensItem.BRIGHT), enter, followFocus = off.mode == ScreenOffMode.NONE) { item = ScreensItem.BRIGHT }
                 val offSub = stringResource(when (off.mode) {
                     ScreenOffMode.NONE -> R.string.scr_off_none
                     ScreenOffMode.BOTTOM -> R.string.scr_off_bottom_state
                     ScreenOffMode.TOP -> R.string.scr_off_top_state
                 })
-                ListItem(stringResource(R.string.scr_off_title), offSub, item == ScreensItem.OFF) { item = ScreensItem.OFF }
-                ListItem(stringResource(R.string.shot_title), shotsSub, item == ScreensItem.SHOTS, followFocus = off.mode == ScreenOffMode.NONE) { item = ScreensItem.SHOTS }
+                ListItem(stringResource(R.string.scr_off_title), offSub, item == ScreensItem.OFF, items.getValue(ScreensItem.OFF), enter) { item = ScreensItem.OFF }
+                ListItem(stringResource(R.string.shot_title), shotsSub, item == ScreensItem.SHOTS, items.getValue(ScreensItem.SHOTS), enter, followFocus = off.mode == ScreenOffMode.NONE) { item = ScreensItem.SHOTS }
             }
-            Column(Modifier.weight(1f)) {
+            Column(
+                Modifier.weight(1f).focusRequester(pane).onFocusChanged { inPane = it.hasFocus }
+                    // Left out of the pane returns to its own item, not to the nearest one, which would swap the pane.
+                    .focusProperties { exit = { dir -> if (dir == FocusDirection.Left) items.getValue(item) else FocusRequester.Default } }
+                    .focusGroup(),
+            ) {
                 when (item) {
                     ScreensItem.BRIGHT -> BrightnessCard(vm)
                     ScreensItem.OFF -> ScreenOffCard(vm)
@@ -94,23 +131,28 @@ fun ScreensScreen(vm: HomeViewModel) {
 /**
  * A list row: selected while focused or last focused, so the detail beside it is its own. With
  * [followFocus] off only a press selects it (a first focus landing on it must not swap the detail).
+ * [focus] is its control; A and Right also [enter] the detail.
  */
 @Composable
-private fun ListItem(title: String, sub: String, selected: Boolean, followFocus: Boolean = true, onSelect: () -> Unit) {
+private fun ListItem(title: String, sub: String, selected: Boolean, focus: FocusRequester, enter: () -> Unit, followFocus: Boolean = true, onSelect: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     // The item in use is where the page starts.
-    val start = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-    if (selected) StartWhenFree(start)
+    if (selected) StartWhenFree(focus)
     Column(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .focusRing(12, inset = true)
-            .startable(start)
+            .startable(focus)
             .clip(RoundedCornerShape(12.dp))
             .background(bg)
             .onFocusChanged { if (it.isFocused && followFocus) onSelect() }
-            .clickable(onClick = onSelect)
+            .onPreviewKeyEvent { e ->
+                if (e.key != Key.DirectionRight) return@onPreviewKeyEvent false
+                if (e.type == KeyEventType.KeyDown) { onSelect(); enter() }
+                true
+            }
+            .clickable { onSelect(); enter() }
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleSmall)

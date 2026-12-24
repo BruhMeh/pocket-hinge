@@ -1,5 +1,12 @@
 package com.brumeh.pockethinge.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -283,7 +290,7 @@ fun ConfirmTrigger(c: Confirm, text: String, enabled: Boolean, modifier: Modifie
 }
 
 /** The question (amber), what is lost, then the safe choice ([keep], Cancel by default), focused, and the action in the error colour. B keeps. */
-@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConfirm: () -> Unit, keep: String = stringResource(R.string.cancel)) {
     BackHandler { c.cancel() }
@@ -297,8 +304,30 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
     // The whole block in view, question included: focusing Cancel only brought the buttons in.
     val block = remember { BringIntoViewRequester() }
     val error = MaterialTheme.colorScheme.error
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val size = remember { intArrayOf(0, 0) }
     // The band: moving focus between the buttons keeps the question in view too.
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(block).focusBand(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        Modifier.fillMaxWidth().bringIntoViewRequester(block).focusBand()
+            .onSizeChanged { size[0] = it.width; size[1] = it.height }
+            // An open confirm keeps the focus: no direction leaves it. Up or Down with no button that way brings the block's
+            // top or foot into view instead, so a long one can be read; a short one, already whole, does not move.
+            .onPreviewKeyEvent { e ->
+                val up = e.key == androidx.compose.ui.input.key.Key.DirectionUp
+                if (!up && e.key != androidx.compose.ui.input.key.Key.DirectionDown) return@onPreviewKeyEvent false
+                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown &&
+                    !focusManager.moveFocus(if (up) androidx.compose.ui.focus.FocusDirection.Up else androidx.compose.ui.focus.FocusDirection.Down)
+                ) {
+                    val h = size[1].toFloat()
+                    scope.launch { block.bringIntoView(androidx.compose.ui.geometry.Rect(0f, if (up) 0f else h - 1f, size[0].toFloat(), if (up) 1f else h)) }
+                }
+                true
+            }
+            .focusProperties { exit = { androidx.compose.ui.focus.FocusRequester.Cancel } }
+            .focusGroup(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         WarnLine(ask, MaterialTheme.typography.titleSmall)
         // In full: a narrow column (Debloat's 260 dp side on the DS) cut it after three lines.
         Text(detail, style = MaterialTheme.typography.bodyMedium)

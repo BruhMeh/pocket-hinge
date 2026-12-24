@@ -60,9 +60,11 @@ import com.brumeh.pockethinge.apps.Placement
 @Composable
 fun GuidesScreen(vm: HomeViewModel) {
     var open by rememberSaveable { mutableStateOf(vm.takePage(Screen.GUIDES)) }
+    // The row B came back from: focus returns to it, found by its game (the list can reorder meanwhile).
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val page = open
     if (page != null) {
-        BackHandler { val b = vm.backTo; vm.backTo = null; if (b != null) vm.link(b.first, b.second, null) else open = null }
+        BackHandler { val b = vm.backTo; vm.backTo = null; if (b != null) vm.link(b.first, b.second, null) else { opened = page; open = null } }
         BackLabel(vm, if (vm.backTo != null) R.string.nav_apps else R.string.nav_guides)
         GamePage(vm, page)
         return
@@ -94,7 +96,7 @@ fun GuidesScreen(vm: HomeViewModel) {
                 if (g.group == Catalog.Group.PLAYING) stringResource(R.string.cat_now, where) else "$where · ${ago(g.seen)}",
                 dot = g.group == Catalog.Group.PLAYING,
                 end = thingsText(things),
-                start = i == 0,
+                start = backToRow(all.map { it.key }, opened, g.key, i),
             ) { open = g.key }
         }
     }
@@ -123,9 +125,11 @@ private fun GamePage(vm: HomeViewModel, key: String) {
 @Composable
 fun AppsScreen(vm: HomeViewModel) {
     var open by rememberSaveable { mutableStateOf(vm.takePage(Screen.APPS)) }
+    // The row B came back from: focus returns to it, found by its app (the list can reorder meanwhile).
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val page = open
     if (page != null) {
-        BackHandler { val b = vm.backTo; vm.backTo = null; if (b != null) vm.link(b.first, b.second, null) else open = null }
+        BackHandler { val b = vm.backTo; vm.backTo = null; if (b != null) vm.link(b.first, b.second, null) else { opened = page; open = null } }
         BackLabel(vm, if (vm.backTo != null) R.string.nav_guides else R.string.nav_apps)
         AppPage(vm, page)
         return
@@ -155,7 +159,7 @@ fun AppsScreen(vm: HomeViewModel) {
                 else ago(e.lastSeen).replaceFirstChar { it.uppercase() },
                 dot = top,
                 end = setText(set, vm.profile(e.pkg).topPct),
-                start = i == 0,
+                start = backToRow(list.map { it.pkg }, opened, e.pkg, i),
             ) { open = e.pkg }
         }
     }
@@ -266,6 +270,10 @@ private fun Modifier.pageStart(): Modifier {
     }
     return startable(r)
 }
+
+/** Whether the row [key] at [index] is the list's start: the row B came back from ([opened]), else the first one. */
+internal fun backToRow(keys: List<String>, opened: String?, key: String, index: Int): Boolean =
+    if (opened != null && opened in keys) key == opened else index == 0
 
 /** "today", "yesterday", "3 days ago", in Hinge's language (Android's relative dates follow the system's). */
 @Composable

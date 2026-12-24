@@ -4,6 +4,7 @@ import com.brumeh.pockethinge.ui.AccessStart
 import com.brumeh.pockethinge.ui.Arrival
 import com.brumeh.pockethinge.ui.accessStart
 import com.brumeh.pockethinge.ui.arrival
+import com.brumeh.pockethinge.ui.backToRow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,5 +28,15 @@ class ArrivalTest {
         // With access: the page's first enabled control.
         assertEquals(AccessStart.NONE, accessStart(hasRoot = false, hasShell = true, shizukuNeedsPermission = false))
         assertEquals(AccessStart.NONE, accessStart(hasRoot = true, hasShell = true, shizukuNeedsPermission = false))
+    }
+
+    @Test
+    fun backFromAPageLandsOnItsRowByKeyElseOnTheFirst() {
+        val keys = listOf("emu", "game", "app")
+        // The list reordered while the page was open: still the row of that game.
+        assertEquals(listOf(false, true, false), keys.mapIndexed { i, k -> backToRow(keys, "game", k, i) })
+        // Its row is gone, or nothing was opened: the first row.
+        assertEquals(listOf(true, false, false), keys.mapIndexed { i, k -> backToRow(keys, "removed", k, i) })
+        assertEquals(listOf(true, false, false), keys.mapIndexed { i, k -> backToRow(keys, null, k, i) })
     }
 }

@@ -390,6 +390,11 @@ class MainActivity : ComponentActivity() {
                                             .onFocusedBoundsChanged { focusedInPage[0] = it }
                                             // Only when no control used the key (a text field's cursor, a slider).
                                             .onKeyEvent { e ->
+                                                // Right moves along its row or into the pane beside it; with nothing there it does nothing.
+                                                if (e.key == Key.DirectionRight) {
+                                                    if (e.type == KeyEventType.KeyDown) focusedInPage[0]?.takeIf { it.isAttached }?.boundsInWindow()?.let { controls.focusRightOnRow(it) }
+                                                    return@onKeyEvent true
+                                                }
                                                 if (e.key != Key.DirectionLeft || e.type != KeyEventType.KeyDown) return@onKeyEvent false
                                                 val from = focusedInPage[0]?.takeIf { it.isAttached }?.boundsInRoot() ?: return@onKeyEvent false
                                                 focusManager.moveFocus(FocusDirection.Left)
