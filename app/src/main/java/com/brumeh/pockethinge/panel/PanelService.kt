@@ -294,8 +294,12 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                 topApp = top
                 hiddenFor = null // Hide lasts until the app on top changes.
                 nutsKey = null
+                // The old app's number never shows under the new title: the dash at once, and Nuts' run and Hinge's
+                // own count start over for the new app.
+                fpsRun = null
+                flips = null
                 // A refusal belongs to the app it was made for.
-                _state.update { it.copy(perf = it.perf.copy(refused = false)) }
+                _state.update { it.copy(fps = PanelLogic.NO_FPS, perf = it.perf.copy(refused = false)) }
             }
             // The keys, the touchpad or a touch test take the panel's place while they are on.
             val keys = HingeIme.showing.value || app.touchpad.active.value || app.touchTests.active.value

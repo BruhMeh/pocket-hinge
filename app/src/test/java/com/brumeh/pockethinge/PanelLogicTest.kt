@@ -265,6 +265,18 @@ class PanelLogicTest {
     }
 
     @Test
+    fun fpsTopChangesThenTheSample() {
+        // The panel saw B on top first: its run starts over (null) and shows the dash. Nuts' next sample still names A,
+        // with A's number: still the dash under B's name. Then B's own sample: B's number.
+        val afterSwitch = PanelLogic.fpsRun(null, fpsLive("com.a", 2, 59.0), "com.b")
+        assertEquals(PanelLogic.NO_FPS, PanelLogic.shownFps(null, afterSwitch, PanelLogic.NO_FPS))
+        val b = PanelLogic.fpsRun(afterSwitch, fpsLive("com.b", 3, 60.0), "com.b")
+        assertEquals("60", PanelLogic.shownFps(afterSwitch, b, PanelLogic.NO_FPS))
+        // Not connected: the state's own dash stays until Hinge's own count reads for B.
+        assertEquals(PanelLogic.NO_FPS, PanelLogic.shownFps(null, null, PanelLogic.NO_FPS))
+    }
+
+    @Test
     fun fpsOfAPcGameInsideTheAppOnTopCounts() {
         val pc = "com.winlator/game.exe"
         assertEquals(listOf("45", "45"), fpsAfter(fpsLive(pc, 1, 45.0), fpsLive(pc, 2, null), top = { "com.winlator" }))
