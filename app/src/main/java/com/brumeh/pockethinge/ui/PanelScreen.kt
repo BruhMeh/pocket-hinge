@@ -14,7 +14,7 @@ import com.brumeh.pockethinge.R
 @Composable
 fun PanelScreen(vm: HomeViewModel) {
     Page(R.string.nav_panel, vm) {
-        PanelSwitchCard(vm)
+        PanelSwitchCard(vm, start = true)
         QuietCard(vm)
     }
 }

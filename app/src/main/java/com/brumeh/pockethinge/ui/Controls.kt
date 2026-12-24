@@ -122,7 +122,7 @@ fun AppChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: Mod
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, minWidth: Dp = 104.dp, enabled: Boolean = true) {
+fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, minWidth: Dp = 104.dp, enabled: Boolean = true, start: FocusRequester? = null) {
     if (options.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val fit = ((maxWidth + FocusGap) / (minWidth + FocusGap)).toInt().coerceIn(1, options.size)
@@ -134,7 +134,8 @@ fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) 
             maxItemsInEachRow = perRow,
         ) {
             options.forEach { (value, label) ->
-                AppChip(selected == value, { onSelect(value) }, label, Modifier.weight(1f), enabled)
+                // [start] names the chosen chip, where the page starts.
+                AppChip(selected == value, { onSelect(value) }, label, Modifier.weight(1f).then(if (start != null && selected == value) Modifier.startable(start) else Modifier), enabled)
             }
         }
     }

@@ -104,6 +104,9 @@ import com.brumeh.pockethinge.ui.firstPress
 import com.brumeh.pockethinge.ui.holdsFocus
 import com.brumeh.pockethinge.ui.onScreenOrder
 import com.brumeh.pockethinge.ui.runningStop
+import com.brumeh.pockethinge.ui.Arrival
+import com.brumeh.pockethinge.ui.arrival
+import com.brumeh.pockethinge.ui.showFocusAfterTouch
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalDensity
 import com.brumeh.pockethinge.ui.HomeViewModel
@@ -168,9 +171,6 @@ class MainActivity : ComponentActivity() {
 
     /** Moves to the previous (-1) or next (1) open section; set while the sections are shown. */
     private var sectionStep: ((Int) -> Unit)? = null
-
-    /** Shows the focus for the first key after a touch (see FirstPress); set while the sections are shown. */
-    private var showFocus: (() -> Unit)? = null
 
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -258,10 +258,22 @@ class MainActivity : ComponentActivity() {
                         // landed in Input's "Try it here" and opened the keyboard. L1/R1 and A keep touch mode
                         // (Android leaves it only for navigation keys); the first D-pad press places focus below.
                         val focusScope = androidx.compose.runtime.rememberCoroutineScope()
+                        val controls = remember { PageControls() }
                         val focusPage = {
                             if (!view.isInTouchMode) {
                                 val before = focusedInPage[0]
-                                runCatching { (pageStart.value ?: page).requestFocus() }
+                                // The named start; when it cannot take focus now (disabled, not composed yet) or none is named,
+                                // the page's first control; with none at all, the pane itself.
+                                val start = pageStart.value
+                                controls.paneStop.value = false
+                                val landed = arrival(
+                                    start = { start != null && runCatching { start.requestFocus() }.isSuccess && start.holdsFocus() },
+                                    first = controls::focusFirst,
+                                )
+                                if (landed == Arrival.PANE) {
+                                    controls.paneStop.value = true
+                                    focusScope.launch { withFrameNanos { }; runCatching { controls.paneFocus.requestFocus() } }
+                                }
                                 val at = android.os.SystemClock.uptimeMillis()
                                 val previous = com.brumeh.pockethinge.ui.clickGuard.arm(at)
                                 // Placed again on the control that has it (a page start named late): the guard must not
@@ -277,7 +289,6 @@ class MainActivity : ComponentActivity() {
                         // names later (with its data) move it; a reload that names it again must not move a user's focus.
                         val placed = remember { booleanArrayOf(false) }
                         val pageHasFocus = remember { booleanArrayOf(false) }
-                        val controls = remember { PageControls() }
                         // A control is whole on screen inside the pane less its ring, and less the fade at the foot.
                         val density = LocalDensity.current
                         val ringRoom = with(density) { FocusLook.REACH.dp.toPx() }
@@ -308,7 +319,7 @@ class MainActivity : ComponentActivity() {
                         // Set while this activity itself leaves touch mode for that key: its listener leaves it alone.
                         val ownLeave = remember { booleanArrayOf(false) }
                         DisposableEffect(Unit) {
-                            showFocus = {
+                            val show: () -> Unit = {
                                 val kept = keptNow()
                                 // A and Start keep touch mode, where clickables refuse focus: leave it first.
                                 if (view.isInTouchMode) {
@@ -318,9 +329,11 @@ class MainActivity : ComponentActivity() {
                                 // Posted: until Compose has seen the mode change, its clickables refuse focus.
                                 view.post { placeAfterTouch(kept) }
                             }
-                            onDispose { showFocus = null }
+                            showFocusAfterTouch = show
+                            onDispose { if (showFocusAfterTouch === show) showFocusAfterTouch = null }
                         }
-                        LaunchedEffect(screen) {
+                        // A page opened inside a section (an app's, a game's) and the way back count as a section change.
+                        LaunchedEffect(screen, backLabel) {
                             if (!railOpen) {
                                 delay(120)
                                 focusPage()
@@ -383,7 +396,8 @@ class MainActivity : ComponentActivity() {
                                                 // Compose weighs distance and can pick a control far off: see leftGoesToRail.
                                                 val to = focusedInPage[0]?.takeIf { it.isAttached }?.boundsInRoot()
                                                 val shown = pageCoords[0]?.takeIf { it.isAttached }?.boundsInRoot()
-                                                if (to != null && shown != null && leftGoesToRail(from, to, shown)) {
+                                                // On the pane itself (no control on the page) Left opens the rail.
+                                                if (to != null && shown != null && (leftGoesToRail(from, to, shown) || (to == from && controls.paneStop.value))) {
                                                     railAsked[0] = true
                                                     runCatching { railItems.getValue(screen).requestFocus() }
                                                     railAsked[0] = false
@@ -447,7 +461,7 @@ class MainActivity : ComponentActivity() {
         val timed = com.brumeh.pockethinge.ui.roundHold.value || (application as PocketHingeApp).touchTests.active.value
         // The first D-pad, A or Start press after a touch only shows the focus; during a round, A on it stops the round.
         // Not the soft keyboard's keys (its Enter after a tap on a text field).
-        val show = showFocus
+        val show = showFocusAfterTouch
         if (show != null && event.flags and KeyEvent.FLAG_SOFT_KEYBOARD == 0) {
             when (firstPress.key(event.keyCode, event.downTime, event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0, timed)) {
                 FirstPress.Do.SHOW -> { show(); return true }

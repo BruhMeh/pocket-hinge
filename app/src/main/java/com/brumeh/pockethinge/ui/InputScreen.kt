@@ -151,28 +151,23 @@ fun ControllerCard(vm: HomeViewModel, note: Boolean) {
     val current by vm.controller.collectAsStateWithLifecycle()
     // On Input the chips are where the pad starts: entering the page as a whole could pick the
     // keyboard card's text field, whose focus opens the keyboard.
+    // The option in use; without access the chips are disabled and the page starts on its first enabled control.
     val start = remember { FocusRequester() }
-    if (note) {
-        val pageStart = LocalPageStart.current
-        DisposableEffect(start) {
-            if (pageStart.value == null) pageStart.value = start
-            onDispose { if (pageStart.value === start) pageStart.value = null }
-        }
-    }
+    val named = note && state.controllerWritable && current != null
+    if (named) StartWhenFree(start)
     SectionCard(stringResource(R.string.ctl_title)) {
         if (state.backends.checked && !state.controllerWritable) WarnLine(stringResource(R.string.need_shell))
-        Box(Modifier.focusRequester(start).focusGroup()) {
-            ChoiceChips(
-                listOf(
-                    PadScreen.TOP to stringResource(R.string.ctl_top),
-                    PadScreen.BOTTOM to stringResource(R.string.ctl_bottom),
-                    PadScreen.FOLLOW to stringResource(R.string.ctl_follow),
-                ),
-                selected = current,
-                onSelect = vm::setController,
-                enabled = state.controllerWritable,
-            )
-        }
+        ChoiceChips(
+            listOf(
+                PadScreen.TOP to stringResource(R.string.ctl_top),
+                PadScreen.BOTTOM to stringResource(R.string.ctl_bottom),
+                PadScreen.FOLLOW to stringResource(R.string.ctl_follow),
+            ),
+            selected = current,
+            onSelect = vm::setController,
+            enabled = state.controllerWritable,
+            start = start.takeIf { named },
+        )
         StackGap()
         current?.let {
             Desc(

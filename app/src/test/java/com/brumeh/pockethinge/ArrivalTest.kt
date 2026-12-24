@@ -1,0 +1,31 @@
+package com.brumeh.pockethinge
+
+import com.brumeh.pockethinge.ui.AccessStart
+import com.brumeh.pockethinge.ui.Arrival
+import com.brumeh.pockethinge.ui.accessStart
+import com.brumeh.pockethinge.ui.arrival
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ArrivalTest {
+    @Test
+    fun theNamedStartThenTheFirstControlThenThePane() {
+        var tried = 0
+        assertEquals(Arrival.START, arrival(start = { true }, first = { tried++; true }))
+        // The first control is not asked when the start took the focus.
+        assertEquals(0, tried)
+        // A start that cannot take focus (disabled, not composed yet), or none named.
+        assertEquals(Arrival.FIRST, arrival(start = { false }, first = { true }))
+        // No control on the page can take focus: the pane is the stop.
+        assertEquals(Arrival.PANE, arrival(start = { false }, first = { false }))
+    }
+
+    @Test
+    fun settingsWithoutAccessStartsOnGrantElseOnTheGuide() {
+        assertEquals(AccessStart.GRANT, accessStart(hasRoot = false, hasShell = false, shizukuNeedsPermission = true))
+        assertEquals(AccessStart.GUIDE, accessStart(hasRoot = false, hasShell = false, shizukuNeedsPermission = false))
+        // With access: the page's first enabled control.
+        assertEquals(AccessStart.NONE, accessStart(hasRoot = false, hasShell = true, shizukuNeedsPermission = false))
+        assertEquals(AccessStart.NONE, accessStart(hasRoot = true, hasShell = true, shizukuNeedsPermission = false))
+    }
+}

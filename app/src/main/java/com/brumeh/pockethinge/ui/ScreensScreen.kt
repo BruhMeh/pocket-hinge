@@ -98,11 +98,15 @@ fun ScreensScreen(vm: HomeViewModel) {
 @Composable
 private fun ListItem(title: String, sub: String, selected: Boolean, followFocus: Boolean = true, onSelect: () -> Unit) {
     val bg = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+    // The item in use is where the page starts.
+    val start = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    if (selected) StartWhenFree(start)
     Column(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .focusRing(12, inset = true)
+            .startable(start)
             .clip(RoundedCornerShape(12.dp))
             .background(bg)
             .onFocusChanged { if (it.isFocused && followFocus) onSelect() }

@@ -47,6 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -88,18 +90,21 @@ fun HomeScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     Page(R.string.nav_home, vm) {
         CrashCard(vm)
         LockedCard(vm)
+        // Without access most cards below are disabled: this card comes first and its button is where focus starts.
+        if (state.backends.checked && !state.backends.hasShell) {
+            SectionCard(stringResource(R.string.section_access)) {
+                Muted(stringResource(if (state.backends.shizuku == com.brumeh.pockethinge.shell.ShizukuState.NO_PERMISSION) R.string.access_grant else R.string.access_none))
+                val guide = remember { androidx.compose.ui.focus.FocusRequester() }
+                StartWhenFree(guide)
+                Button(modifier = Modifier.control().startable(guide), onClick = onSetup) { Text(stringResource(R.string.access_guide)) }
+            }
+        }
         BothScreensCard(vm)
         DeviceHero(state)
         ControllerCard(vm, note = false)
         NutsCard(vm)
         PanelSwitchCard(vm)
         UpdateCard(update, onInstall = vm::installUpdate)
-        if (state.backends.checked && !state.backends.hasShell) {
-            SectionCard(stringResource(R.string.section_access)) {
-                Muted(stringResource(if (state.backends.shizuku == com.brumeh.pockethinge.shell.ShizukuState.NO_PERMISSION) R.string.access_grant else R.string.access_none))
-                Button(modifier = Modifier.control(), onClick = onSetup) { Text(stringResource(R.string.access_guide)) }
-            }
-        }
     }
 }
 
@@ -181,10 +186,13 @@ internal fun Page(title: Int, vm: HomeViewModel, name: String? = null, content: 
                 Modifier
                     .widthIn(max = 900.dp)
                     .fillMaxWidth()
-                    .dpadScrollPane(scroll).moreBelowFade(scroll.state).verticalScroll(scroll.state, enabled = !roundHold.value).padding(bottom = PaneEnd)
+                    .dpadScrollPane(scroll).moreBelowFade(scroll.state)
+                    // With no control that can take focus the pane is the stop, with no ring: the first key scrolls it or opens the rail.
+                    .then(if (controls != null) Modifier.focusRequester(controls.paneFocus).focusProperties { canFocus = controls.paneStop.value }.focusTarget() else Modifier)
+                    .verticalScroll(scroll.state, enabled = !roundHold.value).padding(bottom = PaneEnd)
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) { content() }
+            ) { androidx.compose.runtime.CompositionLocalProvider(LocalInPane provides true) { content() } }
         }
     }
 }
@@ -342,11 +350,19 @@ private fun BackendsCard(
         }
         Text(stringResource(summary), color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (b.hasRoot) return@SectionCard
+        // Without access the page starts on Grant when it shows, else on the step-by-step guide.
+        val grant = remember { androidx.compose.ui.focus.FocusRequester() }
+        val guide = remember { androidx.compose.ui.focus.FocusRequester() }
+        val first = accessStart(b.hasRoot, b.hasShell, b.shizuku == ShizukuState.NO_PERMISSION)
         if (b.shizuku == ShizukuState.NO_PERMISSION) {
-            Button(modifier = Modifier.control(), onClick = onGrantShizuku) { Text(stringResource(R.string.grant_shizuku)) }
+            if (first == AccessStart.GRANT) StartWhenFree(grant)
+            Button(modifier = Modifier.control().startable(grant), onClick = onGrantShizuku) { Text(stringResource(R.string.grant_shizuku)) }
         }
         setup()
-        if (!b.hasShell) Button(modifier = Modifier.control(), onClick = onGuide) { Text(stringResource(R.string.access_guide)) }
+        if (!b.hasShell) {
+            if (first == AccessStart.GUIDE) StartWhenFree(guide)
+            Button(modifier = Modifier.control().startable(guide), onClick = onGuide) { Text(stringResource(R.string.access_guide)) }
+        }
     }
 }
 
@@ -498,13 +514,13 @@ private fun LockedCard(vm: HomeViewModel) {
         onDispose { if (pageStart.value === unlock) pageStart.value = null }
     }
     SectionCard(stringResource(R.string.lock_on)) {
-        Button(onClick = vm::unlockTouch, modifier = Modifier.control().focusRequester(unlock)) { Text(stringResource(R.string.lock_unlock)) }
+        Button(onClick = vm::unlockTouch, modifier = Modifier.control().startable(unlock)) { Text(stringResource(R.string.lock_unlock)) }
     }
 }
 
 /** The bottom panel's switch: it needs the shell (to see what each screen holds) and Display over other apps. */
 @Composable
-fun PanelSwitchCard(vm: HomeViewModel) {
+fun PanelSwitchCard(vm: HomeViewModel, start: Boolean = false) {
     val s by vm.state.collectAsStateWithLifecycle()
     val on by vm.panelOn.collectAsStateWithLifecycle()
     val shell = s.backends.hasShell
@@ -520,7 +536,8 @@ fun PanelSwitchCard(vm: HomeViewModel) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     SectionCard(stringResource(R.string.panel_title)) {
         if (s.backends.checked && !shell) WarnLine(stringResource(R.string.need_shell))
-        Box(Modifier.focusRequester(switchFocus).onFocusChanged { switchFocused = it.hasFocus }) {
+        if (start) StartWhenFree(switchFocus)
+        Box(Modifier.startable(switchFocus).onFocusChanged { switchFocused = it.hasFocus }) {
             SwitchRow(checked = on && shell, onCheckedChange = {
                 if (shell) {
                     vm.setPanel(it)

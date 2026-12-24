@@ -28,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -66,7 +67,7 @@ fun Modifier.focusRing(radius: Int = 24, inset: Boolean = false): Modifier = com
     val grow by animateFloatAsState(if (focused && !inset) 1f else 0f, tween(120), label = "focus")
     val accent = MaterialTheme.colorScheme.primary
     // Every control of a page is known with its place, for the first key after a touch.
-    val controls = LocalPageControls.current
+    val controls = LocalPageControls.current?.takeIf { LocalInPane.current }
     val own = remember { FocusRequester() }
     val key = remember { Any() }
     if (controls != null) androidx.compose.runtime.DisposableEffect(controls) {
@@ -263,6 +264,9 @@ class PageControls {
     /** The page's scrolling pane, set by the page while it is shown. */
     internal var pane: LayoutCoordinates? = null
     internal var scroll: ScrollState? = null
+    /** No control of the page can take focus: the pane itself is the stop, with no ring. */
+    val paneStop = mutableStateOf(false)
+    val paneFocus = FocusRequester()
 
     internal fun add(key: Any, requester: FocusRequester) { entries[key] = Entry(requester) }
     internal fun remove(key: Any) { entries.remove(key) }
@@ -273,6 +277,15 @@ class PageControls {
     /** The pane in the window, less [top] and [bottom] px where a control is not whole (its ring, the fade at the foot). */
     fun shown(top: Float, bottom: Float): androidx.compose.ui.geometry.Rect? =
         pane?.takeIf { it.isAttached }?.boundsInWindow()?.let { it.copy(top = it.top + top, bottom = it.bottom - bottom) }
+
+    /** The page's first control that takes the focus, top to bottom, scrolled into view or not. False when none does. */
+    fun focusFirst(): Boolean {
+        val list = entries.values.mapNotNull { e -> e.at?.takeIf { it.isAttached }?.let { e.requester to it.positionInWindow() } }
+        return list.sortedWith(compareBy({ it.second.y }, { it.second.x })).any { (r, _) ->
+            runCatching { r.requestFocus() }
+            r.holdsFocus()
+        }
+    }
 
     /**
      * The page's start ([named], when it is placed) if it is whole inside [page] (window px), else the topmost
@@ -293,6 +306,39 @@ class PageControls {
 }
 
 val LocalPageControls = compositionLocalOf<PageControls?> { null }
+
+/** Where a page's first focus lands, tried in this order: its named start, its first control, else the pane itself. */
+enum class Arrival { START, FIRST, PANE }
+
+/** The first of [start], [first] that takes the focus (each is tried only if the one before did not), else the pane. */
+fun arrival(start: () -> Boolean, first: () -> Boolean): Arrival = when {
+    start() -> Arrival.START
+    first() -> Arrival.FIRST
+    else -> Arrival.PANE
+}
+
+/** Without access, Settings starts on Grant while Shizuku waits only for Hinge's permission, else on the guide. */
+enum class AccessStart { NONE, GRANT, GUIDE }
+
+fun accessStart(hasRoot: Boolean, hasShell: Boolean, shizukuNeedsPermission: Boolean): AccessStart = when {
+    hasRoot || hasShell -> AccessStart.NONE
+    shizukuNeedsPermission -> AccessStart.GRANT
+    else -> AccessStart.GUIDE
+}
+
+/** True inside a page's scrolling pane: its controls register with [PageControls], the top bar's do not. */
+val LocalInPane = compositionLocalOf { false }
+
+/**
+ * Names [r] the page's start while no other start is named: a card that needs the focus first (a crash, the touch
+ * lock, a screen off) names itself over it, and [r] comes back once that card is gone.
+ */
+@Composable
+fun StartWhenFree(r: FocusRequester) {
+    val start = LocalPageStart.current
+    androidx.compose.runtime.LaunchedEffect(r) { androidx.compose.runtime.snapshotFlow { start.value }.collect { if (it == null) start.value = r } }
+    androidx.compose.runtime.DisposableEffect(r) { onDispose { if (start.value === r) start.value = null } }
+}
 
 /**
  * [focusRequester] for a control (or group) a page names as its start: its place is noted too, so the first key after

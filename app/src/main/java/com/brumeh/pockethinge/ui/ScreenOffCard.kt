@@ -126,10 +126,10 @@ fun ScreenOffNow(vm: HomeViewModel) {
         Text(stringResource(R.string.scr_off_confirm, left), style = MaterialTheme.typography.titleSmall, color = WarnColor)
         ButtonGroup {
             OutlinedButton(vm::keepScreenOff, Modifier.control().weight(1f)) { Text(stringResource(R.string.keep)) }
-            Button(vm::bothScreensOn, Modifier.control().weight(1f).focusRequester(safe)) { Text(stringResource(R.string.scr_undo)) }
+            Button(vm::bothScreensOn, Modifier.control().weight(1f).startable(safe)) { Text(stringResource(R.string.scr_undo)) }
         }
     } else {
-        Button(vm::bothScreensOn, Modifier.control().focusRequester(safe)) { Text(stringResource(R.string.scr_both_on)) }
+        Button(vm::bothScreensOn, Modifier.control().startable(safe)) { Text(stringResource(R.string.scr_both_on)) }
     }
     // Keep replaces the two buttons with one: focus follows to it.
     LaunchedEffect(left == null) { safe.focusAfterSwap() }

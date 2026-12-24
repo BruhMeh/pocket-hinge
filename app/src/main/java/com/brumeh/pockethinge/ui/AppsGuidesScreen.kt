@@ -170,17 +170,19 @@ private fun AppPage(vm: HomeViewModel, pkg: String) {
     val name = remember(pkg) { vm.gameLabel(pkg) }
     Page(R.string.nav_apps, vm, name = name) {
         SectionCard(stringResource(R.string.games_opens_on)) {
-            Box(Modifier.pageStart()) {
-                ChoiceChips(
-                    listOf(
-                        OpensOn.TOP to stringResource(R.string.opens_top),
-                        OpensOn.BOTTOM to stringResource(R.string.opens_bottom),
-                        null to stringResource(R.string.opens_unset),
-                    ),
-                    selected = e?.rule,
-                    onSelect = { vm.setOpensOn(pkg, it) },
-                )
-            }
+            // The option in use, "Not set" included, is where the page starts.
+            val opens = remember { FocusRequester() }
+            StartWhenFree(opens)
+            ChoiceChips(
+                listOf(
+                    OpensOn.TOP to stringResource(R.string.opens_top),
+                    OpensOn.BOTTOM to stringResource(R.string.opens_bottom),
+                    null to stringResource(R.string.opens_unset),
+                ),
+                selected = e?.rule,
+                onSelect = { vm.setOpensOn(pkg, it) },
+                start = opens,
+            )
             StackGap()
             if (Placement.reopensOnMove(pkg)) Desc(stringResource(R.string.games_reopen_note))
             val confirm = rememberConfirm()
@@ -262,7 +264,7 @@ private fun Modifier.pageStart(): Modifier {
         start.value = r
         onDispose { if (start.value === r) start.value = null }
     }
-    return focusRequester(r)
+    return startable(r)
 }
 
 /** "today", "yesterday", "3 days ago", in Hinge's language (Android's relative dates follow the system's). */

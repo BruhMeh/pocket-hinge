@@ -121,7 +121,7 @@ fun BothScreensCard(vm: HomeViewModel) {
             Button(
                 onClick = { activity?.moveTaskToBack(true); vm.screenshot() },
                 enabled = shell,
-                modifier = Modifier.control().weight(1f).focusRequester(shot),
+                modifier = Modifier.control().weight(1f).startable(shot),
             ) { Text(stringResource(R.string.act_screenshot)) }
             OutlinedButton(
                 onClick = { if (plan?.reopens?.isNotEmpty() == true) confirm.ask() else vm.swap() },

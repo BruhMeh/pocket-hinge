@@ -116,6 +116,9 @@ class FirstPress {
 
 val firstPress = FirstPress()
 
+/** Shows the focus for the first key after a touch; set by what is shown (the sections, setup). */
+var showFocusAfterTouch: (() -> Unit)? = null
+
 /** The Stop of the timed check or recorder round that runs now: its control and its action. */
 class Stop(val focus: androidx.compose.ui.focus.FocusRequester, val stop: () -> Unit)
 

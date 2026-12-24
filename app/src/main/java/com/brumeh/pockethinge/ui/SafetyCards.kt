@@ -53,7 +53,7 @@ fun CrashCard(vm: HomeViewModel) {
     SectionCard(stringResource(R.string.crash_title)) {
         Text(stringResource(R.string.crash_body, names), style = MaterialTheme.typography.bodyMedium)
         ButtonGroup {
-            Button(onClick = vm::applyAgain, modifier = Modifier.control().weight(1f).focusRequester(apply)) { Text(stringResource(R.string.crash_apply)) }
+            Button(onClick = vm::applyAgain, modifier = Modifier.control().weight(1f).startable(apply)) { Text(stringResource(R.string.crash_apply)) }
             OutlinedButton(onClick = vm::keepAsItIs, modifier = Modifier.control().weight(1f)) { Text(stringResource(R.string.crash_keep)) }
         }
     }

@@ -2,6 +2,11 @@
 
 package com.brumeh.pockethinge.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.CompositionLocalProvider
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -107,7 +112,9 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshAccess() }
 
     // Each step starts at its title, not where the previous one was scrolled to.
-    val scroll = rememberScrollState()
+    // Up and Down scroll the step when no control is that way, so a long translation can be read without touch.
+    val dpad = rememberDpadScroll()
+    val scroll = dpad.state
     // With a D-pad, Android would hand focus to the last button and scroll the page down to it:
     // start each step on the (invisible) step indicator at the top instead.
     // Welcome starts on Continue, which stays on screen at the bottom, so the first A goes on.
@@ -116,19 +123,25 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
     val home = remember { FocusRequester() }
     // Extras starts on the first permission still missing, or Continue when none is.
     val extrasFirst = remember { FocusRequester() }
+    // Access starts on its step's own button, which fits without scrolling; the dots only while access is read.
+    val access = remember { FocusRequester() }
     val start = when (step) {
         Step.WELCOME -> next
         Step.READY -> home
         Step.EXTRAS -> if (vm.helperOn() && android.provider.Settings.canDrawOverlays(context)) next else extrasFirst
-        else -> top
+        Step.ACCESS -> access
     }
+    val place = { if (runCatching { start.requestFocus() }.isFailure || !start.holdsFocus()) runCatching { top.requestFocus() } }
+    val controls = remember { PageControls() }
+    val ringRoom = with(LocalDensity.current) { FocusLook.REACH.dp.toPx() }
+    val scope = rememberCoroutineScope()
     val inputMode = LocalInputModeManager.current
     val focusIn = remember { booleanArrayOf(false) }
     val dotsFocused = remember { booleanArrayOf(false) }
     LaunchedEffect(step) {
         // Access also moves on by itself when access appears: a press meant for the old step must not hit the new one.
         armClickGuard()
-        if (inputMode.inputMode == InputMode.Keyboard) runCatching { start.requestFocus() }
+        if (inputMode.inputMode == InputMode.Keyboard) place()
         scroll.scrollTo(0)
     }
     // The app opens in touch mode, where a focus request is dropped: focus on the first D-pad press.
@@ -137,10 +150,31 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
         // Not only without focus: Compose's own first focus lands on the invisible step dots. Asked again a
         // frame later and when the window gets focus: on Android 12 (Konkr Pocket Block) the first request
         // came before the window had focus and was dropped, so only the second key placed it.
-        val place = { runCatching { start.requestFocus() } }
         // Nothing focused yet, or only the step dots: a retry must not undo a key that already moved focus on.
         val unplaced = { !focusIn[0] || dotsFocused[0] }
+        // The first key after a touch only shows the focus: the step's start if it is whole on screen, else the topmost
+        // control that is, else the step back at its top and its start.
+        val afterTouch = {
+            val shown = controls.shown(ringRoom, ringRoom)
+            if (shown == null || !controls.focusOnScreen(shown, start)) scope.launch { scroll.scrollTo(0); place() }
+        }
+        val ownLeave = booleanArrayOf(false)
+        val show: () -> Unit = {
+            // A and Start keep touch mode, where clickables refuse focus: leave it first.
+            if (view.isInTouchMode) {
+                ownLeave[0] = true
+                try { view.requestFocusFromTouch() } finally { ownLeave[0] = false }
+            }
+            view.post { afterTouch() }
+        }
+        showFocusAfterTouch = show
         val listener = ViewTreeObserver.OnTouchModeChangeListener { touch ->
+            if (touch) firstPress.touch(android.os.SystemClock.uptimeMillis())
+            if (ownLeave[0]) return@OnTouchModeChangeListener
+            if (!touch && firstPress.leftTouch(android.os.SystemClock.uptimeMillis())) {
+                view.post { afterTouch() }
+                return@OnTouchModeChangeListener
+            }
             if (!touch) {
                 place()
                 view.post { if (unplaced()) place() }
@@ -152,17 +186,19 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
         view.viewTreeObserver.addOnTouchModeChangeListener(listener)
         view.viewTreeObserver.addOnWindowFocusChangeListener(windowFocus)
         onDispose {
+            if (showFocusAfterTouch === show) showFocusAfterTouch = null
             view.viewTreeObserver.removeOnTouchModeChangeListener(listener)
             view.viewTreeObserver.removeOnWindowFocusChangeListener(windowFocus)
         }
     }
 
+    CompositionLocalProvider(LocalPageControls provides controls, LocalInPane provides true) {
     Scaffold(
-        Modifier.onFocusChanged { focusIn[0] = it.hasFocus },
+        Modifier.onFocusChanged { focusIn[0] = it.hasFocus }.dpadScrollKeys(dpad).onGloballyPositioned { controls.pane = it },
         bottomBar = {
             if (step == Step.WELCOME || step == Step.EXTRAS) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), contentAlignment = Alignment.CenterEnd) {
-                    Button(onClick = { step = if (step == Step.WELCOME) Step.ACCESS else Step.READY }, modifier = Modifier.control().focusRequester(next).testTag("ob_continue")) {
+                    Button(onClick = { step = if (step == Step.WELCOME) Step.ACCESS else Step.READY }, modifier = Modifier.control().startable(next).testTag("ob_continue")) {
                         Text(stringResource(R.string.ob_continue))
                     }
                 }
@@ -171,7 +207,7 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(
-                Modifier.widthIn(max = 1100.dp).fillMaxWidth().moreBelowFade(scroll).verticalScroll(scroll).padding(bottom = PaneEnd).padding(24.dp),
+                Modifier.widthIn(max = 1100.dp).fillMaxWidth().dpadScrollPane(dpad).moreBelowFade(scroll).verticalScroll(scroll).padding(bottom = PaneEnd).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 // Read out when it takes the focus, instead of an empty stop.
@@ -179,7 +215,7 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
                 Box(Modifier.focusRequester(top).onFocusChanged { dotsFocused[0] = it.isFocused }.focusable().semantics { contentDescription = dots }) { StepDots(step.ordinal) }
                 when (step) {
                     Step.WELCOME -> Welcome(s)
-                    Step.ACCESS -> Access(s, vm, onDone = { step = Step.EXTRAS })
+                    Step.ACCESS -> Access(s, vm, access, onDone = { step = Step.EXTRAS })
                     Step.EXTRAS -> {
                         Text(stringResource(R.string.ob_extras_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
                         Muted(stringResource(R.string.ob_extras_lead))
@@ -189,6 +225,7 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
                 }
             }
         }
+    }
     }
 }
 
@@ -237,7 +274,7 @@ private fun Welcome(s: HomeState) {
 }
 
 @Composable
-private fun Access(s: HomeState, vm: HomeViewModel, onDone: () -> Unit) {
+private fun Access(s: HomeState, vm: HomeViewModel, action: FocusRequester, onDone: () -> Unit) {
     val b = s.backends
     // Root (xsu or su) or a ready Shizuku: nothing to set up.
     LaunchedEffect(b.checked, b.hasShell) { if (b.checked && b.hasShell) onDone() }
@@ -304,7 +341,7 @@ private fun Access(s: HomeState, vm: HomeViewModel, onDone: () -> Unit) {
                             }
                         },
                         enabled = !(current == 0 && busy),
-                        modifier = Modifier.control().testTag("ob_access_action"),
+                        modifier = Modifier.control().startable(action).testTag("ob_access_action"),
                     ) {
                         Text(
                             stringResource(
