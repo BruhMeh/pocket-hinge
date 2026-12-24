@@ -419,10 +419,26 @@ class PanelLogicTest {
     @Test
     fun ayaneosPageCommandChecksTheTopInTheSameShell() {
         val c = PanelLogic.FREE_BOTTOM_IF_HOME
-        assertTrue(c.startsWith("dumpsys activity activities"))
-        assertTrue(c.contains("grep -q 'type=home' && "))
+        val home = PanelLogic.HOME_ON_TOP
+        assertTrue(home.startsWith("h() { dumpsys activity activities"))
+        assertTrue(home.endsWith("grep -A1 '^Display #0' | grep -q 'type=home'; }"))
         assertFalse(c.contains("pockethinge"))
-        assertTrue(c.endsWith("&& " + PanelLogic.FREE_BOTTOM_COMMAND))
+        // Home checked before the call; the cancelled touch on the top only after the call went out, the dispatcher's
+        // state allows it and home is still on top, checked last; CANCEL after DOWN either way.
+        assertEquals(
+            home + "; h && " + PanelLogic.FREE_BOTTOM_COMMAND + " && { " + PanelLogic.FOCUS_ON_BOTTOM + "; } && h && " + PanelLogic.FOCUS_TOP_TOUCH,
+            c,
+        )
+        val check = PanelLogic.FOCUS_ON_BOTTOM
+        // The current state only, not the one at the last ANR, which the dump prints after it.
+        assertTrue(check.startsWith("s=\$(dumpsys input | sed -n '/^Input Dispatcher State:/,/^  Display: /p'); "))
+        assertTrue(check.contains("grep -qx '  FocusedDisplayId: 2' && "))
+        assertTrue(check.contains("grep -qx '  LockedGamepadDisplayId: -1' && "))
+        assertTrue(check.contains("grep -qx '  TouchStates: <no displays touched>' || "))
+        assertTrue(check.contains("! echo \"\$s\" | grep -qE '^    0: '"))
+        // xsu takes about 800 characters inline.
+        assertTrue(c.length < 800)
+        assertEquals("{ input -d 0 motionevent DOWN 2 2; input -d 0 motionevent CANCEL 2 2; }", PanelLogic.FOCUS_TOP_TOUCH)
     }
 
     @Test

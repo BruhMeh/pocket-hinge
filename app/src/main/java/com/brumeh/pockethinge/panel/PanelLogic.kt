@@ -283,12 +283,38 @@ object PanelLogic {
         "am start --display 2 -a android.intent.action.MAIN -c android.intent.category.SECONDARY_HOME -p com.ayaneo.home"
 
     /**
+     * The page's start moves the focused display, and the gamepad with it, to the bottom; a touch is what moves it
+     * between the screens, so a touch on the top gives it back, cancelled. An app still reads a cancelled touch as a
+     * short press (an on-screen overlay lights the button under it), so it goes only to the home screen. `am start`
+     * returns after the focus has moved, so the touch comes after it. CANCEL follows DOWN whatever DOWN returns.
+     */
+    const val FOCUS_TOP_TOUCH = "{ input -d 0 motionevent DOWN 2 2; input -d 0 motionevent CANCEL 2 2; }"
+
+    /**
+     * Whether [FOCUS_TOP_TOUCH] may go: from the input dispatcher's current state (the dump's first section; a second
+     * one is its state at the last ANR), the focused display is the bottom, no controller lock holds the pad (the lock
+     * keeps it where it is), and no finger is down on the top, as a touch from another source would cancel that drag or
+     * hold, and the finger gives the pad back by itself. Anything else, a dump it can't read included: no touch. The
+     * focused display is set inside the activity start, so it has moved by the time `am start` returns.
+     */
+    const val FOCUS_ON_BOTTOM =
+        "s=\$(dumpsys input | sed -n '/^Input Dispatcher State:/,/^  Display: /p'); " +
+            "echo \"\$s\" | grep -qx '  FocusedDisplayId: 2' && echo \"\$s\" | grep -qx '  LockedGamepadDisplayId: -1' && " +
+            "{ echo \"\$s\" | grep -qx '  TouchStates: <no displays touched>' || { echo \"\$s\" | grep -qx '  TouchStatesByDisplay:' && " +
+            "echo \"\$s\" | grep -qE '^    -?[0-9]+: ' && ! echo \"\$s\" | grep -qE '^    0: '; }; }"
+
+    /** A shell function `h`: the top screen's front task is the home screen. */
+    const val HOME_ON_TOP =
+        "h() { dumpsys activity activities | grep -E '^Display #|^  \\* Task\\{' | grep -A1 '^Display #0' | grep -q 'type=home'; }"
+
+    /**
      * [FREE_BOTTOM_COMMAND] only while the top screen's front task is still the home screen, checked in the same shell
-     * so nothing started since the last reading (Hinge's own page included) gets covered.
+     * so nothing started since the last reading (Hinge's own page included) gets covered; then, only if the call went
+     * out, [FOCUS_ON_BOTTOM] holds and the home screen is still on top, checked again last, [FOCUS_TOP_TOUCH]: only
+     * after Hinge's own call, never on its own, and never onto an app.
      */
     const val FREE_BOTTOM_IF_HOME =
-        "dumpsys activity activities | grep -E '^Display #|^  \\* Task\\{' | grep -A1 '^Display #0' | " +
-            "grep -q 'type=home' && $FREE_BOTTOM_COMMAND"
+        "$HOME_ON_TOP; h && $FREE_BOTTOM_COMMAND && { $FOCUS_ON_BOTTOM; } && h && $FOCUS_TOP_TOUCH"
 
     /** The panel's window is made again when the type it needs changed or the helper it was made with is gone. */
     fun newWindow(type: Int, wanted: Int, sameHelper: Boolean): Boolean = type != wanted || !sameHelper
