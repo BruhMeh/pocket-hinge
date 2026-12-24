@@ -156,7 +156,7 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
         // control that is, else the step back at its top and its start.
         val afterTouch = {
             val shown = controls.shown(ringRoom, ringRoom)
-            if (shown == null || !controls.focusOnScreen(shown, start)) scope.launch { scroll.scrollTo(0); place() }
+            if (shown == null || !placeQuietly(scope) { controls.focusOnScreen(shown, start) }) scope.launch { scroll.scrollTo(0); place() }
         }
         val ownLeave = booleanArrayOf(false)
         val show: () -> Unit = {

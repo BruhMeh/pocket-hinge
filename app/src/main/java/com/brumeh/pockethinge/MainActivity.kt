@@ -107,6 +107,7 @@ import com.brumeh.pockethinge.ui.runningStop
 import com.brumeh.pockethinge.ui.Arrival
 import com.brumeh.pockethinge.ui.arrival
 import com.brumeh.pockethinge.ui.showFocusAfterTouch
+import com.brumeh.pockethinge.ui.placeQuietly
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalDensity
 import com.brumeh.pockethinge.ui.HomeViewModel
@@ -309,8 +310,11 @@ class MainActivity : ComponentActivity() {
                             if (!railOpen && !kept) {
                                 val stop = runningStop.value?.focus
                                 val shown = controls.shown(ringRoom, footRoom)
-                                val done = (stop != null && runCatching { stop.requestFocus() }.isSuccess && stop.holdsFocus()) ||
-                                    (shown != null && controls.focusOnScreen(shown, pageStart.value))
+                                // On a control already whole on screen: nothing scrolls for it.
+                                val done = placeQuietly(focusScope) {
+                                    (stop != null && runCatching { stop.requestFocus() }.isSuccess && stop.holdsFocus()) ||
+                                        (shown != null && controls.focusOnScreen(shown, pageStart.value))
+                                }
                                 if (!done) focusScope.launch {
                                     controls.scroll?.scrollTo(0)
                                     focusPage()

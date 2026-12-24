@@ -3,6 +3,8 @@ package com.brumeh.pockethinge
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import com.brumeh.pockethinge.ui.onScreenOrder
+import com.brumeh.pockethinge.ui.placeScroll
+import com.brumeh.pockethinge.ui.marginScroll
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -38,5 +40,13 @@ class OnScreenOrderTest {
 
     @Test fun nothingWholeOnScreen() {
         assertEquals(emptyList<Int>(), onScreenOrder(listOf(Rect.Zero), listOf(Size(100f, 50f)), page, start = 0))
+    }
+
+    @Test fun theFirstPressDoesNotScrollForAControlAlreadyWhole() {
+        // Controller's Top, whole but 20 px from the pane's foot: the margin would scroll it up; the first press does not.
+        assertEquals(0f, placeScroll(offset = 600f, size = 100f, containerSize = 720f, margin = 128f, quiet = true))
+        assertEquals(marginScroll(600f, 100f, 720f, 128f), placeScroll(offset = 600f, size = 100f, containerSize = 720f, margin = 128f, quiet = false))
+        // Not whole (cut at the foot): it still scrolls, quiet or not.
+        assertEquals(marginScroll(680f, 100f, 720f, 128f), placeScroll(offset = 680f, size = 100f, containerSize = 720f, margin = 128f, quiet = true))
     }
 }

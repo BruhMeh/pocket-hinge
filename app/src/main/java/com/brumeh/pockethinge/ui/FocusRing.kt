@@ -151,8 +151,33 @@ val LocalPageStart = compositionLocalOf { mutableStateOf<FocusRequester?>(null) 
 @OptIn(ExperimentalFoundationApi::class)
 class FocusMarginSpec(private val margin: Float) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
-        marginScroll(offset, size, containerSize, margin)
+        placeScroll(offset, size, containerSize, margin, quietPlace)
 }
+
+/**
+ * Set while the first key after a touch places the focus on a control that is already whole on screen: that key only
+ * shows the ring, so neither the focus margin nor a card's band scrolls for it. The margin works again from the next key.
+ */
+var quietPlace = false
+
+/** How far to scroll for a focused control at [offset]..+[size]: none while [quiet] and it is whole on screen, else [marginScroll]. */
+fun placeScroll(offset: Float, size: Float, containerSize: Float, margin: Float, quiet: Boolean): Float =
+    if (quiet && offset >= 0f && offset + size <= containerSize) 0f else marginScroll(offset, size, containerSize, margin)
+
+/**
+ * Runs [place] with [quietPlace] on, and keeps it on for the few frames the focus move's own scroll requests and a
+ * card's band take to come in. True when [place] placed the focus.
+ */
+fun placeQuietly(scope: kotlinx.coroutines.CoroutineScope, place: () -> Boolean): Boolean {
+    quietPlace = true
+    val placed = runCatching(place).getOrDefault(false)
+    // Nothing placed: the page goes back to its top and its start, which scrolls as usual.
+    if (!placed) { quietPlace = false; return false }
+    scope.launch { repeat(QUIET_FRAMES) { withFrameNanos { } }; quietPlace = false }
+    return true
+}
+
+private const val QUIET_FRAMES = 6
 
 /** Kept around a focused control when it is scrolled into view (the theme's FocusMarginSpec). */
 val FOCUS_MARGIN = 64.dp
@@ -193,6 +218,8 @@ fun Modifier.focusBand(reach: androidx.compose.ui.unit.Dp = FOCUS_BAND): Modifie
                 // Focus only passed through here (a removed control's focus can land on another first): no band, or
                 // it would be the newest request and scroll the page away from where focus ended.
                 if (box[1] !== c || !c.isAttached || !self.isAttached) return@launch
+                // The first key after a touch only shows the ring: no band for it.
+                if (quietPlace) return@launch
                 val bottom = bandBottom(self.localBoundingBoxOf(c, clipBounds = false).bottom, reachPx) ?: return@launch
                 requester.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, self.size.width.toFloat(), bottom))
             }
