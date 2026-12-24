@@ -321,7 +321,9 @@ private fun BackendsCard(
     setup: @Composable () -> Unit,
 ) {
     val b = state.backends
-    SectionCard(stringResource(R.string.section_access)) {
+    // With root it has no button: its text is a stop when the page would pass it unseen.
+    val run = rememberTextRun()
+    SectionCard(stringResource(R.string.section_access), if (b.hasRoot) Modifier.textStop(run) else Modifier) {
         if (!b.checked) {
             Text(stringResource(R.string.checking), color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@SectionCard

@@ -408,8 +408,10 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
     }
     last?.let { if (GhostRead.read(it).verdict.let { v -> v == GhostVerdict.TOO_FEW || v == GhostVerdict.SEEN }) Muted(stringResource(R.string.ghost_pill)) }
     if (hasRounds) {
-        RoundsTable(rounds)
-        SoFar(rounds, soFar)
+        // Between the round buttons and Clear rounds: each is a stop only when it would be passed unseen.
+        val run = rememberTextRun()
+        Column(Modifier.textStop(run), verticalArrangement = Arrangement.spacedBy(8.dp)) { RoundsTable(rounds) }
+        Column(Modifier.textStop(run), verticalArrangement = Arrangement.spacedBy(8.dp)) { SoFar(rounds, soFar) }
     }
     if (confirm.open) {
         ConfirmBlock(

@@ -480,8 +480,18 @@ private fun ProfileRows(vm: HomeViewModel, pkg: String) {
     fun save(n: com.brumeh.pockethinge.apps.Profile) { p = n; vm.setProfile(pkg, n) }
     val shell = remember { vm.canFindGames() }
     val unset = stringResource(R.string.opens_unset)
-    // Under Open app (or its confirm's buttons).
+    // Under Open app (or its confirm's buttons). Without access the block is disabled options and their reason: one
+    // text stop, when it would be passed unseen.
     StackGap()
+    val run = rememberTextRun()
+    androidx.compose.foundation.layout.Column(
+        if (shell) Modifier else Modifier.textStop(run),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+    ) { ProfileBlock(vm, pkg, p, ::save, shell, unset) }
+}
+
+@Composable
+private fun ProfileBlock(vm: HomeViewModel, pkg: String, p: com.brumeh.pockethinge.apps.Profile, save: (com.brumeh.pockethinge.apps.Profile) -> Unit, shell: Boolean, unset: String) {
     Label(stringResource(R.string.prof_title))
     Desc(stringResource(if (shell) R.string.prof_desc else R.string.prof_needs_shell))
     Desc(stringResource(R.string.prof_controller))

@@ -29,6 +29,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -352,6 +353,65 @@ fun accessStart(hasRoot: Boolean, hasShell: Boolean, shizukuNeedsPermission: Boo
     hasRoot || hasShell -> AccessStart.NONE
     shizukuNeedsPermission -> AccessStart.GRANT
     else -> AccessStart.GUIDE
+}
+
+/**
+ * Which parts of a run of text between two controls need a D-pad stop, by their place ([parts]: top..bottom px, in
+ * order), the [pane]'s height and the focus [margin] kept around a focused control. Going down, a part shows whole
+ * when the next stop below, or the control after the run, takes the focus; going up, when the stop above, or the
+ * control before the run, does. A control's own height is taken as one more margin. A part that would be passed
+ * unseen either way is a stop; a run that fits needs none.
+ */
+fun textStops(parts: List<ClosedFloatingPointRange<Float>>, pane: Float, margin: Float): Set<Int> {
+    if (parts.isEmpty()) return emptySet()
+    val stops = HashSet<Int>()
+    // From the control after the run, or from a stop below: how far up the pane then shows.
+    var below = parts.maxOf { it.endInclusive }
+    var reach = pane - 2 * margin
+    for (i in parts.indices.reversed()) {
+        if (below - parts[i].start > reach) { stops += i; below = parts[i].endInclusive; reach = pane - margin }
+    }
+    var above = parts.minOf { it.start }
+    reach = pane - 2 * margin
+    for (i in parts.indices) {
+        if (parts[i].endInclusive - above > reach) { stops += i; above = parts[i].start; reach = pane - margin }
+    }
+    return stops
+}
+
+/** One run of text between two controls; its parts are marked with [textStop]. */
+class TextRun {
+    internal val parts = androidx.compose.runtime.mutableStateMapOf<Any, ClosedFloatingPointRange<Float>>()
+    internal var pane by androidx.compose.runtime.mutableFloatStateOf(Float.MAX_VALUE)
+    internal var margin = 0f
+    internal val stops by androidx.compose.runtime.derivedStateOf {
+        val sorted = parts.entries.sortedBy { it.value.start }
+        textStops(sorted.map { it.value }, pane, margin).map { sorted[it].key }.toSet()
+    }
+}
+
+@Composable
+fun rememberTextRun(): TextRun = remember { TextRun() }
+
+/**
+ * A part of [run]: a D-pad stop, with a row's ring and no action, only when [textStops] says the D-pad would otherwise
+ * pass it without showing it whole, measured on screen (larger text and longer translations count).
+ */
+fun Modifier.textStop(run: TextRun): Modifier = composed {
+    val key = remember { Any() }
+    val controls = LocalPageControls.current
+    val margin = with(LocalDensity.current) { FOCUS_MARGIN.toPx() }
+    androidx.compose.runtime.DisposableEffect(run) { onDispose { run.parts.remove(key) } }
+    focusRing(12, inset = true)
+        .onGloballyPositioned { c ->
+            val top = c.positionInWindow().y
+            val at = top..(top + c.size.height)
+            if (run.parts[key] != at) run.parts[key] = at
+            run.margin = margin
+            controls?.pane?.takeIf { it.isAttached }?.let { run.pane = it.size.height.toFloat() }
+        }
+        .focusProperties { canFocus = key in run.stops }
+        .focusable()
 }
 
 /** Asks for the page's start to take the focus again ([refocusPage]); read by the activity. */
