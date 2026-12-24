@@ -229,8 +229,9 @@ private fun SideOrStacked(content: @Composable () -> Unit) {
  * A text field the D-pad reaches as one control that does not start typing: a focused field starts an input session,
  * which brings any keyboard up (Hinge's own shows its keys for every session), and this field ignores
  * showKeyboardOnFocus. A or a tap goes into the field and asks for the keys; a finger that scrolls the page from the
- * field does not. Up and Down leave it. B while keys show leaves the field (the keys go, the text stays), and the next
- * B goes back; with the keys put away (⌄) B goes back at once.
+ * field does not. Up and Down leave it. B while keys show leaves the field (the keys go, the text stays): the ring takes
+ * the focus, or in touch mode (after a tap; B keeps it) the focus goes. The next B goes back; with the keys put away
+ * (⌄) B goes back at once.
  */
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -255,7 +256,15 @@ fun PadTextField(
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val hingeKeys by com.brumeh.pockethinge.keyboard.HingeIme.showing.collectAsState()
     val keysUp = androidx.compose.foundation.layout.WindowInsets.isImeVisible || hingeKeys
-    BackHandler(enabled = inField && keysUp) { runCatching { outer.requestFocus() } }
+    val inputMode = LocalInputModeManager.current
+    BackHandler(enabled = inField && keysUp) {
+        when (fieldBack(inputMode.inputMode == InputMode.Touch)) {
+            FieldBack.RING -> runCatching { outer.requestFocus() }
+            // The ring is a clickable, which refuses the focus in touch mode: the request fell through to the field and
+            // Back did nothing. The leave goes first, so no refocus (Android's, or the first key's) can pick the field.
+            FieldBack.CLEAR -> { allowed = false; focusManager.clearFocus() }
+        }
+    }
     LaunchedEffect(ask) { if (ask > 0) { withFrameNanos { }; runCatching { field.requestFocus() } } }
     Box(
         modifier.fillMaxWidth().focusRing(8).focusRequester(outer)
@@ -313,6 +322,12 @@ object NoMarginSpec : androidx.compose.foundation.gestures.BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
         marginScroll(offset, size, containerSize, 0f)
 }
+
+/** What B (Back) does in a text field while its keys show: the field's ring takes the focus, or (touch mode) the focus goes. */
+enum class FieldBack { RING, CLEAR }
+
+/** [touch]: the window is in touch mode, where the ring (a clickable) cannot take the focus. */
+fun fieldBack(touch: Boolean): FieldBack = if (touch) FieldBack.CLEAR else FieldBack.RING
 
 /** What a finger's gesture that began on a text field leaves: the field may keep taking the focus, or not. */
 enum class FieldEntry { KEEP, REVOKE }
