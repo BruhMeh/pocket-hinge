@@ -404,11 +404,13 @@ fun Modifier.textStop(run: TextRun): Modifier = composed {
     androidx.compose.runtime.DisposableEffect(run) { onDispose { run.parts.remove(key) } }
     focusRing(12, inset = true)
         .onGloballyPositioned { c ->
-            val top = c.positionInWindow().y
+            // In the page's content, not the window: a scroll moves nothing here, so it writes no state.
+            val pane = controls?.pane?.takeIf { it.isAttached }
+            val top = pane?.localPositionOf(c, androidx.compose.ui.geometry.Offset.Zero)?.y?.plus(controls.scroll?.value ?: 0) ?: c.positionInWindow().y
             val at = top..(top + c.size.height)
             if (run.parts[key] != at) run.parts[key] = at
             run.margin = margin
-            controls?.pane?.takeIf { it.isAttached }?.let { run.pane = it.size.height.toFloat() }
+            pane?.size?.height?.toFloat()?.let { if (run.pane != it) run.pane = it }
         }
         .focusProperties { canFocus = key in run.stops }
         .focusable()

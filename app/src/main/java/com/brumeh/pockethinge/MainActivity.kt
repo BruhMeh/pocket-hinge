@@ -303,16 +303,18 @@ class MainActivity : ComponentActivity() {
                         }
                         // The first key after a touch only shows the focus: on the running round's Stop; else the page's start if
                         // it is whole on screen, else the topmost control that is; with none, the page back at its top and its start.
+                        // Whatever it placed is the user's focus now: a start the page names later (its data) never moves it.
                         val placeAfterTouch = { kept: Boolean ->
+                            placed[0] = false
                             if (!railOpen && !kept) {
                                 val stop = runningStop.value?.focus
                                 val shown = controls.shown(ringRoom, footRoom)
-                                if (stop != null && runCatching { stop.requestFocus() }.isSuccess && stop.holdsFocus()) placed[0] = false
-                                else if (shown != null && controls.focusOnScreen(shown, pageStart.value)) placed[0] = false
-                                else focusScope.launch {
+                                val done = (stop != null && runCatching { stop.requestFocus() }.isSuccess && stop.holdsFocus()) ||
+                                    (shown != null && controls.focusOnScreen(shown, pageStart.value))
+                                if (!done) focusScope.launch {
                                     controls.scroll?.scrollTo(0)
                                     focusPage()
-                                    placed[0] = true
+                                    placed[0] = false
                                 }
                             }
                         }
