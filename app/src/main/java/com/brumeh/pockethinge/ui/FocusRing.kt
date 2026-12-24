@@ -257,8 +257,9 @@ suspend fun FocusRequester.focusAfterSwap(vararg views: androidx.compose.foundat
     if (!placeFocus()) return false
     withFrameNanos { }
     withFrameNanos { }
-    // Android's own refocus of the page's first control can land after this request: ask once more if it did.
-    if (!holdsFocus()) runCatching { requestFocus() }
+    // Android's own refocus of the page's first control can land after this request: ask once more if it did, and the
+    // guard counts from there.
+    if (!holdsFocus()) placeFocus()
     bringIntoViewSettled(*views)
     return true
 }

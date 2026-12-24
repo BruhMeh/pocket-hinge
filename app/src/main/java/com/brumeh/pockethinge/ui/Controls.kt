@@ -287,6 +287,9 @@ fun PadTextField(
     }
 }
 
+/** Frames after a confirm opens in which it takes the focus back from a refocus outside it (about a fifth of a second). */
+const val CONFIRM_HOLD_FRAMES = 12
+
 /** How many [ConfirmBlock]s are open: the hint bar then says that B cancels. */
 val openConfirms = mutableIntStateOf(0)
 
@@ -377,6 +380,8 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
         onDispose { openConfirms.intValue-- }
     }
     val cancel = remember { FocusRequester() }
+    val group = remember { FocusRequester() }
+    val keys = androidx.compose.ui.platform.LocalInputModeManager.current
     val openedAt = remember { android.os.SystemClock.uptimeMillis() }
     // The whole block in view, question included: focusing Cancel only brought the buttons in.
     val block = remember { BringIntoViewRequester() }
@@ -401,6 +406,7 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
                 }
                 true
             }
+            .focusRequester(group)
             .focusProperties { exit = { androidx.compose.ui.focus.FocusRequester.Cancel } }
             .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -419,9 +425,15 @@ fun ConfirmBlock(c: Confirm, ask: String, detail: String, action: String, onConf
         }
     }
     LaunchedEffect(Unit) {
-        runCatching { cancel.requestFocus() }
+        // The button that opened the block went with its focus, and Android puts that focus back on the page's first
+        // control (a game page's Screen settings), possibly after this request: for a few frames the focus is put back on
+        // Cancel whenever it is not inside the block, and the guard counts again from where it lands.
+        cancel.placeFocus()
         armClickGuard()
-        withFrameNanos { }
+        repeat(CONFIRM_HOLD_FRAMES) {
+            withFrameNanos { }
+            if (keys.inputMode == androidx.compose.ui.input.InputMode.Keyboard && !group.holdsFocus()) cancel.placeFocus()
+        }
         bringIntoViewSettled(block)
     }
 }
