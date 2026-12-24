@@ -66,11 +66,13 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String, page: Boolean =
     // page's start. Rows are named by their list and place.
     val rows = remember(key) { RowFocus() }
     val pageStart = LocalPageStart.current
-    LaunchedEffect(rows.want) {
-        if (rows.want != RowFocus.START) return@LaunchedEffect
-        rows.want = null
-        withFrameNanos { }
-        pageStart.value?.focusAfterSwap()
+    LaunchedEffect(rows) {
+        androidx.compose.runtime.snapshotFlow { rows.want }.collect { w ->
+            if (w !== RowFocus.START) return@collect
+            rows.want = null
+            withFrameNanos { }
+            pageStart.value?.focusAfterSwap()
+        }
     }
     // Rows with Remove, fields and buttons stack here: 16 dp between rings; a heading keeps its hint at 8.
     Column(verticalArrangement = Arrangement.spacedBy(FocusGap)) {
@@ -190,6 +192,8 @@ internal class RowFocus {
 }
 
 /** The place, in the list left after row [index] of [size] went, of the row that takes the focus: the next, else the previous; null when none is left. */
+private const val ROW_FOCUS_FRAMES = 10
+
 internal fun afterRemoval(index: Int, size: Int): Int? = when {
     size <= 1 -> null
     index < size - 1 -> index
@@ -200,11 +204,18 @@ internal fun afterRemoval(index: Int, size: Int): Int? = when {
 @Composable
 private fun Removable(what: String, rows: RowFocus, id: Pair<String, Int>, onRemove: () -> Unit, detail: Int = R.string.comp_remove_detail, content: @Composable () -> Unit) {
     val confirm = rememberConfirm()
-    LaunchedEffect(rows.want) {
-        if (rows.want != id || confirm.open) return@LaunchedEffect
-        rows.want = null
-        withFrameNanos { }
-        confirm.origin.focusAfterSwap()
+    // Watched, not keyed: taking the request (want = null) must not restart this and cancel the focus it is placing.
+    LaunchedEffect(id) {
+        androidx.compose.runtime.snapshotFlow { rows.want }.collect { w ->
+            if (w != id || confirm.open) return@collect
+            rows.want = null
+            // A new row: asked each frame until it holds the focus (a refocus elsewhere can come after a single request).
+            repeat(ROW_FOCUS_FRAMES) {
+                withFrameNanos { }
+                if (confirm.origin.holdsFocus()) return@collect
+                confirm.origin.placeFocus()
+            }
+        }
     }
     if (confirm.open) {
         ConfirmBlock(
