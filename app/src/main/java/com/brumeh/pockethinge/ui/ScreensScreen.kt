@@ -128,15 +128,16 @@ private fun BrightnessCard(vm: HomeViewModel) {
     SectionCard(stringResource(R.string.scr_bright_title)) {
         if (s.backends.checked && !shell) WarnLine(stringResource(R.string.need_shell))
         if (s.screenFailed) WarnLine(stringResource(R.string.scr_failed))
-        SwitchRow(checked = same && root, onCheckedChange = { if (root) vm.setSameBright(it) }) {
+        // It sets the bottom backlight too: disabled without root, the reason above it.
+        if (s.backends.checked && !root) WarnLine(stringResource(R.string.need_root_backlight))
+        SwitchRow(checked = same && root, onCheckedChange = vm::setSameBright, enabled = root) {
             Text(stringResource(R.string.scr_same), style = MaterialTheme.typography.bodyLarge)
         }
         val top = s.topBright?.let { Bright.topPct(it) }
         PctSlider(stringResource(R.string.scr_top), top, enabled = shell) { vm.setBright(top = true, pct = it) }
         if (s.topBright != null && top == null) Desc(stringResource(R.string.scr_auto_desc))
         val bottom = s.bottomBright?.toIntOrNull()?.let { Bright.toPct(it) }
-        PctSlider(stringResource(R.string.scr_bottom), bottom, enabled = root) { vm.setBright(top = false, pct = it) }
-        if (s.backends.checked && !root) WarnLine(stringResource(R.string.need_root))
+        PctSlider(stringResource(R.string.scr_bottom), bottom, enabled = root, reason = stringResource(R.string.need_root).takeIf { s.backends.checked && !root }) { vm.setBright(top = false, pct = it) }
 
         Label(stringResource(R.string.scr_tint))
         ChoiceChips(
@@ -156,9 +157,13 @@ private fun BrightnessCard(vm: HomeViewModel) {
     }
 }
 
-/** A labelled 5 %-step slider; the pad moves it one step per press. Null value: not known yet (shown at the left, disabled). */
+/**
+ * A labelled 5 %-step slider; the pad moves it one step per press. Null value: not known yet (shown at the left, disabled).
+ * [reason]: why it is disabled, shown above it with its label.
+ */
 @Composable
-private fun PctSlider(label: String, pct: Int?, enabled: Boolean, onChange: (Int) -> Unit) {
+private fun PctSlider(label: String, pct: Int?, enabled: Boolean, reason: String? = null, onChange: (Int) -> Unit) {
+    reason?.let { WarnLine(it) }
     Text(
         if (pct != null) stringResource(R.string.scr_slider, label, pct) else label,
         style = MaterialTheme.typography.titleSmall,
