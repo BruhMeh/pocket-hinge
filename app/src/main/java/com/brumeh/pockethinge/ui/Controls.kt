@@ -1,5 +1,16 @@
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.foundation.text.KeyboardOptions
@@ -214,11 +225,67 @@ private fun SideOrStacked(content: @Composable () -> Unit) {
 }
 
 /**
- * A text field's keyboard opens on A or a tap, never because the D-pad passed over the field: on focus only while the
- * last input was touch (a tap focuses the field and asks for the keys in one go).
+ * A text field the D-pad reaches as one control that does not start typing: a focused field starts an input session,
+ * which brings any keyboard up (Hinge's own shows its keys for every session), and this field ignores
+ * showKeyboardOnFocus. A or a tap goes into the field and asks for the keys; Up and Down leave it; B, while keys show,
+ * leaves the field (the keys go), and the next B goes back.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun keysOnlyOnAsk(): KeyboardOptions = KeyboardOptions(showKeyboardOnFocus = LocalInputModeManager.current.inputMode == InputMode.Touch)
+fun PadTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    hint: String,
+    singleLine: Boolean,
+    minLines: Int = 1,
+    modifier: Modifier = Modifier,
+) {
+    var editing by remember { mutableStateOf(false) }
+    val inField = remember { booleanArrayOf(false) }
+    val field = remember { FocusRequester() }
+    val outer = remember { FocusRequester() }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val hingeKeys by com.brumeh.pockethinge.keyboard.HingeIme.showing.collectAsState()
+    val keysUp = androidx.compose.foundation.layout.WindowInsets.isImeVisible || hingeKeys
+    BackHandler(enabled = editing && keysUp) { runCatching { outer.requestFocus() } }
+    LaunchedEffect(editing) { if (editing && !inField[0]) { withFrameNanos { }; runCatching { field.requestFocus() } } }
+    Box(
+        modifier.fillMaxWidth().focusRing(8).focusRequester(outer)
+            // A tap reaches the field only once it may take the focus: allowed before the field sees the press.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    editing = true
+                }
+            }
+            .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { editing = true },
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = singleLine,
+            minLines = minLines,
+            placeholder = { Text(hint) },
+            modifier = Modifier.fillMaxWidth().focusRequester(field)
+                .focusProperties { canFocus = editing }
+                .onFocusChanged {
+                    if (it.isFocused) inField[0] = true
+                    else if (inField[0]) { inField[0] = false; editing = false }
+                }
+                // Up and Down leave the field (the pad has no other way out); A asks for the keys again (after ⌄).
+                .onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (e.key) {
+                        Key.DirectionUp -> focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Up)
+                        Key.DirectionDown -> focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)
+                        Key.DirectionCenter, Key.Enter -> { keyboard?.show(); true }
+                        else -> false
+                    }
+                },
+        )
+    }
+}
 
 /** How many [ConfirmBlock]s are open: the hint bar then says that B cancels. */
 val openConfirms = mutableIntStateOf(0)

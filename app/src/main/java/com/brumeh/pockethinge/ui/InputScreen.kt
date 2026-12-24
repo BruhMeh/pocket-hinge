@@ -130,26 +130,7 @@ private fun KeyboardCard(vm: HomeViewModel) {
         StackGap()
         Label(stringResource(R.string.kbd_try))
         var text by remember { mutableStateOf("") }
-        val focusManager = LocalFocusManager.current
-        val keyboard = LocalSoftwareKeyboardController.current
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            singleLine = true,
-            keyboardOptions = keysOnlyOnAsk(),
-            placeholder = { Text(stringResource(R.string.kbd_try_hint)) },
-            // One line: Up and Down leave the field instead of staying in it (the pad has no other way out).
-            modifier = Modifier.fillMaxWidth().focusRing(8).onPreviewKeyEvent { e ->
-                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (e.key) {
-                    Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
-                    Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
-                    // A on the field asks for the keys again (after ⌄), as a tap does.
-                    Key.DirectionCenter, Key.Enter -> { keyboard?.show(); true }
-                    else -> false
-                }
-            },
-        )
+        PadTextField(text, { text = it }, stringResource(R.string.kbd_try_hint), singleLine = true)
     }
 }
 

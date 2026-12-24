@@ -230,29 +230,10 @@ private fun AddField(hint: String, action: String, add: (String) -> Boolean) {
     }
 }
 
-/** A text field the pad can leave: Up and Down move focus out, A asks for the keys again. */
+/** A text field the pad can leave: see [PadTextField]. */
 @Composable
-private fun PadField(value: String, hint: String, singleLine: Boolean, onChange: (String) -> Unit) {
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        singleLine = singleLine,
-        minLines = if (singleLine) 1 else 3,
-        placeholder = { Text(hint) },
-        keyboardOptions = keysOnlyOnAsk(),
-        modifier = Modifier.fillMaxWidth().focusRing(8).onPreviewKeyEvent { e ->
-            if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            when (e.key) {
-                Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
-                Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
-                Key.DirectionCenter -> { keyboard?.show(); true }
-                else -> false
-            }
-        },
-    )
-}
+private fun PadField(value: String, hint: String, singleLine: Boolean, onChange: (String) -> Unit) =
+    PadTextField(value, onChange, hint, singleLine, minLines = if (singleLine) 1 else 3)
 
 @Composable
 private fun Head(text: String) = Text(text, style = MaterialTheme.typography.titleSmall)
