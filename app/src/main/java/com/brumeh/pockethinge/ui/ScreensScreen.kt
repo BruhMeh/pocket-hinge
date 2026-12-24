@@ -96,7 +96,9 @@ fun ScreensScreen(vm: HomeViewModel) {
     val keys = LocalInputModeManager.current
     val enter: () -> Unit = {
         // After the pane of a newly picked item is composed; never after a tap, which would put a ring in it.
-        if (keys.inputMode == InputMode.Keyboard) scope.launch { withFrameNanos { }; runCatching { pane.requestFocus() } }
+        // Placed for the user: the guard arms once a control in the pane holds the focus, so a double A on the item does
+        // not press the pane's first control unseen.
+        if (keys.inputMode == InputMode.Keyboard) scope.launch { withFrameNanos { }; pane.placeFocus() }
     }
     // A second B goes Home; an open confirm's own B, composed inside the pane, cancels it first.
     BackHandler(enabled = inPane) { items.getValue(item).placeFocus() }
