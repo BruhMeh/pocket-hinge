@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -63,9 +65,18 @@ fun Modifier.focusRing(radius: Int = 24, inset: Boolean = false): Modifier = com
     // Follows the system animator scale, so "Remove animations" leaves only the ring.
     val grow by animateFloatAsState(if (focused && !inset) 1f else 0f, tween(120), label = "focus")
     val accent = MaterialTheme.colorScheme.primary
+    // Every control of a page is known with its place, for the first key after a touch.
+    val controls = LocalPageControls.current
+    val own = remember { FocusRequester() }
+    val key = remember { Any() }
+    if (controls != null) androidx.compose.runtime.DisposableEffect(controls) {
+        controls.add(key, own)
+        onDispose { controls.remove(key) }
+    }
     this
         .zIndex(if (focused) 1f else 0f)
         .onFocusChanged { focused = it.hasFocus }
+        .then(if (controls != null) Modifier.focusRequester(own).onGloballyPositioned { controls.placed(key, it) } else Modifier)
         .graphicsLayer { val s = 1f + (focusScale(size.width, FocusLook.GROW_SIDE.dp.toPx()) - 1f) * grow; scaleX = s; scaleY = s }
         .drawWithContent {
             drawContent()
@@ -239,6 +250,76 @@ fun FocusRequester.placeFocus(): Boolean {
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun FocusRequester.holdsFocus(): Boolean =
     runCatching { captureFocus().also { if (it) freeFocus() } || saveFocusedChild() }.getOrDefault(false)
+
+/**
+ * The focusable controls of the shown page (every [focusRing]), where they are, and the page's pane, so the first key
+ * after a touch can focus one that is on screen instead of scrolling back to the page's start.
+ */
+class PageControls {
+    private class Entry(val requester: FocusRequester) { var at: LayoutCoordinates? = null }
+    private val entries = LinkedHashMap<Any, Entry>()
+    /** Where each start a page names ([startable]) is, by its requester. */
+    private val startsAt = HashMap<FocusRequester, LayoutCoordinates>()
+    /** The page's scrolling pane, set by the page while it is shown. */
+    internal var pane: LayoutCoordinates? = null
+    internal var scroll: ScrollState? = null
+
+    internal fun add(key: Any, requester: FocusRequester) { entries[key] = Entry(requester) }
+    internal fun remove(key: Any) { entries.remove(key) }
+    internal fun placed(key: Any, at: LayoutCoordinates) { entries[key]?.at = at }
+    internal fun startPlaced(requester: FocusRequester, at: LayoutCoordinates) { startsAt[requester] = at }
+    internal fun startGone(requester: FocusRequester) { startsAt.remove(requester) }
+
+    /** The pane in the window, less [top] and [bottom] px where a control is not whole (its ring, the fade at the foot). */
+    fun shown(top: Float, bottom: Float): androidx.compose.ui.geometry.Rect? =
+        pane?.takeIf { it.isAttached }?.boundsInWindow()?.let { it.copy(top = it.top + top, bottom = it.bottom - bottom) }
+
+    /**
+     * The page's start ([named], when it is placed) if it is whole inside [page] (window px), else the topmost
+     * control that is. False when none takes the focus.
+     */
+    fun focusOnScreen(page: androidx.compose.ui.geometry.Rect, named: FocusRequester?): Boolean {
+        val list = entries.values.toList()
+        val namedAt = named?.let { startsAt[it] }?.takeIf { it.isAttached }
+        val requesters = list.map { it.requester } + listOfNotNull(named.takeIf { namedAt != null })
+        val coords = list.map { e -> e.at?.takeIf { it.isAttached } } + listOfNotNull(namedAt)
+        val shown = coords.map { it?.boundsInWindow() ?: androidx.compose.ui.geometry.Rect.Zero }
+        val full = coords.map { c -> c?.let { Size(it.size.width.toFloat(), it.size.height.toFloat()) } ?: Size(1f, 1f) }
+        return onScreenOrder(shown, full, page, if (namedAt != null) list.size else null).any { i ->
+            runCatching { requesters[i].requestFocus() }
+            requesters[i].holdsFocus()
+        }
+    }
+}
+
+val LocalPageControls = compositionLocalOf<PageControls?> { null }
+
+/**
+ * [focusRequester] for a control (or group) a page names as its start: its place is noted too, so the first key after
+ * a touch can tell whether the start is whole on screen before asking it for focus (a focused control scrolls itself
+ * into view).
+ */
+fun Modifier.startable(requester: FocusRequester): Modifier = composed {
+    val controls = LocalPageControls.current
+    if (controls != null) androidx.compose.runtime.DisposableEffect(controls, requester) { onDispose { controls.startGone(requester) } }
+    focusRequester(requester).then(if (controls != null) Modifier.onGloballyPositioned { controls.startPlaced(requester, it) } else Modifier)
+}
+
+/**
+ * Which controls are whole on screen, best first: [start] (the page's start), then top to bottom and left to right.
+ * [shown] is each one's clipped bounds in the window and [full] its size; whole means not clipped and inside [page].
+ */
+fun onScreenOrder(
+    shown: List<androidx.compose.ui.geometry.Rect>,
+    full: List<Size>,
+    page: androidx.compose.ui.geometry.Rect,
+    start: Int?,
+): List<Int> =
+    shown.indices.filter { i ->
+        val r = shown[i]
+        r.width >= full[i].width - 1 && r.height >= full[i].height - 1 && r.width > 0 && r.height > 0 &&
+            r.left >= page.left - 1 && r.right <= page.right + 1 && r.top >= page.top - 1 && r.bottom <= page.bottom + 1
+    }.sortedWith(compareBy<Int>({ it != start }, { shown[it].top }, { shown[it].left }))
 
 /** A control whose bottom is [contentBottom] down the page shows with [margin] below it at scroll 0. */
 fun fitsAtTop(contentBottom: Float, height: Float, margin: Float): Boolean = contentBottom + margin <= height

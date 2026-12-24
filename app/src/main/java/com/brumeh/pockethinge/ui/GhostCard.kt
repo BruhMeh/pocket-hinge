@@ -209,15 +209,19 @@ private fun TopOnlyLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester, t
 
 /** Keeps the focus for the whole round (the pad can't move it away); A, B or a tap stop the round without a result. */
 @Composable
-private fun StopButton(vm: HomeViewModel, slot: FocusRequester, width: Dp) = OutlinedButton(
-    { vm.stopGhost(left = false) },
-    Modifier.control().width(width).focusRequester(slot).focusProperties {
-        up = FocusRequester.Cancel
-        down = FocusRequester.Cancel
-        left = FocusRequester.Cancel
-        right = FocusRequester.Cancel
-    },
-) { Text(stringResource(R.string.test_stop)) }
+private fun StopButton(vm: HomeViewModel, slot: FocusRequester, width: Dp) {
+    val stop = { vm.stopGhost(left = false) }
+    RunningStop(slot, stop)
+    OutlinedButton(
+        stop,
+        Modifier.control().width(width).focusRequester(slot).focusProperties {
+            up = FocusRequester.Cancel
+            down = FocusRequester.Cancel
+            left = FocusRequester.Cancel
+            right = FocusRequester.Cancel
+        },
+    ) { Text(stringResource(R.string.test_stop)) }
+}
 
 @Composable
 private fun Progress(g: GhostLive, left: String, right: String) {

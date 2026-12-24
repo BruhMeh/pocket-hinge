@@ -63,6 +63,65 @@ class RefocusWatch {
  */
 fun tapTooSoon(openedAt: Long, now: Long): Boolean = now - openedAt < ClickGuard.WINDOW_MS
 
+/**
+ * The first D-pad, A or Start press after a touch only shows the focus: it moves and presses nothing, and its repeats
+ * and up belong to it. While a timed check or a recorder round runs, A on that press stops it at once instead. B, L1,
+ * R1 and Select act at once and leave the next press the first one. Times are [KeyEvent] uptime ms.
+ */
+class FirstPress {
+    enum class Do { PASS, SHOW, STOP, DROP }
+
+    private var touched = false
+    private var touchedAt = Long.MIN_VALUE / 2
+    /** The press (or presses) that showed the focus: by when it began. */
+    private var from = Long.MIN_VALUE / 2
+    private var to = Long.MIN_VALUE / 2
+
+    /** A touch on the page at [at]. */
+    fun touch(at: Long) { touched = true; touchedAt = at }
+
+    /**
+     * A key event; [down] is its first down (not a repeat). SHOW: place the focus, the event goes nowhere. STOP: stop
+     * the running round. DROP: part of that press, it goes nowhere.
+     */
+    fun key(keyCode: Int, downTime: Long, down: Boolean, timed: Boolean): Do {
+        if (keyCode !in KEYS) return Do.PASS
+        if (downTime in from..to) return Do.DROP
+        if (!touched || !down) return Do.PASS
+        touched = false
+        from = downTime
+        to = downTime
+        return if (timed && keyCode in ClickGuard.CLICK_KEYS) Do.STOP else Do.SHOW
+    }
+
+    /**
+     * The view left touch mode at [at] for a navigation key, before the activity saw that key: true when that was the
+     * first press after a touch, which then only shows the focus (place it now); its events, begun by [at], go nowhere.
+     */
+    fun leftTouch(at: Long): Boolean {
+        if (!touched) return false
+        touched = false
+        from = touchedAt
+        to = at
+        return true
+    }
+
+    companion object {
+        val KEYS = ClickGuard.CLICK_KEYS + setOf(
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_BUTTON_START,
+        )
+    }
+}
+
+val firstPress = FirstPress()
+
+/** The Stop of the timed check or recorder round that runs now: its control and its action. */
+class Stop(val focus: androidx.compose.ui.focus.FocusRequester, val stop: () -> Unit)
+
+/** Set by the running round's Stop button while it is shown. */
+val runningStop = androidx.compose.runtime.mutableStateOf<Stop?>(null)
+
 val refocusWatch = RefocusWatch()
 
 /** The app's one guard: armed where focus is placed for the user, read in MainActivity.dispatchKeyEvent. */

@@ -46,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -144,6 +145,11 @@ internal fun Page(title: Int, vm: HomeViewModel, name: String? = null, content: 
     // A card that reads its data late (Home's screens) names a new page start, and the activity moves
     // focus there: start at the top again once it has.
     val pageStart = LocalPageStart.current.value
+    val controls = LocalPageControls.current
+    androidx.compose.runtime.DisposableEffect(controls, scroll) {
+        controls?.scroll = scroll.state
+        onDispose { if (controls?.scroll === scroll.state) controls.scroll = null }
+    }
     LaunchedEffect(pageStart) {
         if (pageStart != null && entered[0]) {
             delay(300)
@@ -170,7 +176,7 @@ internal fun Page(title: Int, vm: HomeViewModel, name: String? = null, content: 
             )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().padding(padding).onGloballyPositioned { controls?.pane = it }, contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
                     .widthIn(max = 900.dp)

@@ -211,6 +211,20 @@ val openConfirms = mutableIntStateOf(0)
  */
 val roundHold = mutableStateOf(false)
 
+/**
+ * While shown, the running round's Stop ([focus] its control, [stop] its action): the first press after a touch goes
+ * to it (see [FirstPress]).
+ */
+@Composable
+fun RunningStop(focus: FocusRequester, stop: () -> Unit) {
+    val current = androidx.compose.runtime.rememberUpdatedState(stop)
+    DisposableEffect(focus) {
+        val s = Stop(focus) { current.value() }
+        runningStop.value = s
+        onDispose { if (runningStop.value === s) runningStop.value = null }
+    }
+}
+
 /** Buttons that belong together: equal widths, two a row, a lone last one takes the whole row. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

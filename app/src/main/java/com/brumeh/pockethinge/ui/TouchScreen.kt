@@ -171,6 +171,7 @@ private fun TestControls(vm: HomeViewModel, test: TouchTest, card: BringIntoView
     val running = s.testing == test
     if (running) {
         Text(stringResource(R.string.test_running), style = MaterialTheme.typography.bodyLarge)
+        RunningStop(slot, vm::stopTest)
         Button(onClick = vm::stopTest, modifier = Modifier.control().focusRequester(slot)) { Text(stringResource(R.string.test_stop)) }
     } else {
         OutlinedButton(onClick = { vm.startTest(test) }, enabled = s.testing == null, modifier = Modifier.control().focusRequester(slot)) {
