@@ -2,6 +2,7 @@
 
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -141,8 +142,11 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
     LaunchedEffect(step) {
         // Access also moves on by itself when access appears: a press meant for the old step must not hit the new one.
         armClickGuard()
-        if (inputMode.inputMode == InputMode.Keyboard) place()
+        // The top first, then the start: placed after, its own scroll into view brings it in with its ring when it sits
+        // low (Extras' first missing permission); a scroll to the top after it threw that away.
         scroll.scrollTo(0)
+        withFrameNanos { }
+        if (inputMode.inputMode == InputMode.Keyboard) place()
     }
     // The app opens in touch mode, where a focus request is dropped: focus on the first D-pad press.
     val view = LocalView.current
