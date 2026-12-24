@@ -233,10 +233,10 @@ settings stay.
 
 With Shizuku or root, Hinge gives itself permission to install the update. Without them, Android asks:
 
-1. The first time, Android opens "Install unknown apps" for Pocket Hinge. Turn on the permission, go back to Hinge
-   and tap Update again.
-2. Android asks you to confirm the update. Confirm it.
-3. Google Play Protect can then show "App scan recommended". Choose to scan the app; once Play Protect says the app
+1. The first time, Android says it isn't allowed to install unknown apps from this source. Tap Settings, turn on
+   "Allow from this source" for Pocket Hinge, go back to Hinge and tap Update again.
+2. Android may ask you to confirm the update. Confirm it.
+3. Google Play Protect may then show "App scan recommended". Choose to scan the app; once Play Protect says the app
    looks safe, the update goes on. Don't turn Play Protect off to update Hinge.
 
 With Shizuku or root, or with "Display over other apps" allowed, Hinge opens again by itself after the update. Without
