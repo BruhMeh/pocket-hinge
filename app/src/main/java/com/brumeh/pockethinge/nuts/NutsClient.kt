@@ -40,6 +40,8 @@ data class NutsLive(
      * not running (a crash, a reboot). False without a pin and with an older Nuts that has no such column.
      */
     val refreshHeld: Boolean = false,
+    /** Epoch ms of Nuts' sample: it advances on each Nuts cycle; null when there is none. */
+    val ts: Long? = null,
 ) {
     /** Nuts' loop runs and the sample is fresh: older than 6 s means it stopped measuring. */
     val measuring: Boolean get() = running && ageMs != null && ageMs <= MAX_AGE_MS
@@ -72,6 +74,7 @@ data class NutsLive(
                 overlay = str("overlay"),
                 control = num("control")?.toInt()?.let { it == 1 },
                 refreshHeld = row["refresh_held_hz"] is Number,
+                ts = num("ts")?.toLong(),
             )
         }
     }

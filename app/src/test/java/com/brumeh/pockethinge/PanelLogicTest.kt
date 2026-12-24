@@ -246,6 +246,59 @@ class PanelLogicTest {
         assertNull(PanelLogic.fps(10, 100))
     }
 
+    private fun fpsLive(game: String?, ts: Long?, fps: Double?) =
+        NutsLive(1, true, 100, game, null, true, 60, "balanced", "holding", null, fps, 9.0, 61.0, ts = ts)
+
+    /** The FPS shown after each read in [reads], starting not connected with Hinge's own [own] count. */
+    private fun fpsAfter(vararg reads: NutsLive?, own: String = "60"): List<String> {
+        var run: PanelLogic.FpsRun? = null
+        return reads.map { live -> PanelLogic.fpsRun(run, live).let { next -> PanelLogic.shownFps(run, next, own).also { run = next } } }
+    }
+
+    @Test
+    fun fpsKeepsTheNumberForOneEmptySampleThenDashes() {
+        val g = "com.game"
+        assertEquals(listOf("58", "58", "–"), fpsAfter(fpsLive(g, 1, 58.7), fpsLive(g, 2, null), fpsLive(g, 3, null)))
+    }
+
+    @Test
+    fun fpsCountsSamplesByTsNotReads() {
+        val g = "com.game"
+        // The same ts read three times is one sample: the number stays.
+        assertEquals(listOf("58", "58", "58", "58"), fpsAfter(fpsLive(g, 1, 58.0), fpsLive(g, 2, null), fpsLive(g, 2, null), fpsLive(g, 2, null)))
+        // Without a ts each read counts.
+        assertEquals(listOf("58", "58", "–"), fpsAfter(fpsLive(g, 1, 58.0), fpsLive(g, null, null), fpsLive(g, null, null)))
+    }
+
+    @Test
+    fun fpsSampleWithANumberStartsTheCountOver() {
+        val g = "com.game"
+        assertEquals(listOf("58", "58", "30", "30", "–"),
+            fpsAfter(fpsLive(g, 1, 58.0), fpsLive(g, 2, null), fpsLive(g, 3, 30.0), fpsLive(g, 4, null), fpsLive(g, 5, null)))
+    }
+
+    @Test
+    fun fpsNewGameNeverShowsTheOldGamesNumber() {
+        assertEquals(listOf("58", "–", "40"), fpsAfter(fpsLive("com.a", 1, 58.0), fpsLive("com.b", 2, null), fpsLive("com.b", 3, 40.0)))
+        // First sample after connecting without a number: the dash, not Hinge's own count.
+        assertEquals(listOf("–"), fpsAfter(fpsLive("com.a", 1, null), own = "60"))
+    }
+
+    @Test
+    fun fpsDisconnectDropsNutsNumberUntilOwnCountReads() {
+        val g = "com.game"
+        // Disconnected: the dash right away, then Hinge's own count; connecting again starts a new run.
+        assertEquals(listOf("58", "–", "60", "–"), fpsAfter(fpsLive(g, 1, 58.0), null, null, fpsLive(g, 2, null)))
+        // Never connected: Hinge's own count stays.
+        assertEquals(listOf("60", "60"), fpsAfter(null, null))
+    }
+
+    @Test
+    fun nutsLiveReadsTs() {
+        assertEquals(1_700L, NutsLive.from(mapOf("ts" to 1_700L)).ts)
+        assertNull(NutsLive.from(emptyMap()).ts)
+    }
+
     @Test fun guideKeyPickThenFoundThenApp() {
         val crash = com.brumeh.pockethinge.companion.EmuGame("rom:Crash.chd", "duck", 1)
         assertEquals(null, PanelLogic.guideKey(null, crash, null))

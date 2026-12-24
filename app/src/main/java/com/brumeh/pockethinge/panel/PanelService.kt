@@ -445,6 +445,9 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
     private fun keyFor(game: String?, live: com.brumeh.pockethinge.nuts.NutsLive?) =
         PanelLogic.nutsKey(game, live, nutsKey).also { if (game != null && game == topApp) nutsKey = it?.remember }
 
+    /** Nuts' FPS run; null while Nuts is not connected. */
+    private var fpsRun: PanelLogic.FpsRun? = null
+
     private fun onNuts(n: NutsState) {
         val now = SystemClock.elapsedRealtime()
         val live = (n as? NutsState.Connected)?.live
@@ -460,10 +463,12 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val own = if (_state.value.touch && _state.value.tab == PanelTab.PERFORMANCE) app.nuts.profiles()?.let { PanelLogic.profileFor(it, key) } else null
         val (word, at) = if (next == null) null to now else PanelLogic.dwell(_state.value.word, wordAt, next, now)
         wordAt = at
+        val run = PanelLogic.fpsRun(fpsRun, live)
+        val wasRun = fpsRun
+        fpsRun = run
         _state.update {
             it.copy(
-                // Without a reading from Nuts, Hinge's own count (ownFps) stays.
-                fps = live?.fps?.let { f -> "%d".format(f.toInt()) } ?: it.fps,
+                fps = PanelLogic.shownFps(wasRun, run, it.fps),
                 target = live?.fpsTarget?.takeIf { t -> t > 0 && live.autoOn && word != PanelLogic.Word.WAITING },
                 word = word,
                 nutsLine = PanelLogic.nutsLine(n),

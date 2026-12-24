@@ -200,6 +200,32 @@ object PanelLogic {
     /** Frames per second over [ms]; null for a gap too short or long to mean anything, or a wrapped count. */
     fun fps(frames: Long, ms: Long): Int? = if (frames < 0 || ms !in 500..10_000) null else Math.round(frames * 1000.0 / ms).toInt()
 
+    const val NO_FPS = "–"
+
+    /** Nuts samples in a row without an FPS that show [NO_FPS]; one is normal in play (a new surface, a cycle with no frame). */
+    const val FPS_GONE_AFTER = 2
+
+    /** Nuts' FPS for [game]: the [last] number and how many samples in a row since had none; [ts] tells samples apart. */
+    data class FpsRun(val game: String?, val ts: Long?, val empty: Int, val last: String) {
+        val shown get() = if (empty >= FPS_GONE_AFTER) NO_FPS else last
+    }
+
+    /**
+     * The run after one read of Nuts' `/live` ([live] null: not connected). A read with the same `ts` is the
+     * same sample; a sample with an FPS, another game or a disconnect starts over, and a new game never
+     * shows the old game's number.
+     */
+    fun fpsRun(prev: FpsRun?, live: com.brumeh.pockethinge.nuts.NutsLive?): FpsRun? = when {
+        live == null -> null
+        live.fps != null -> FpsRun(live.game, live.ts, 0, "%d".format(live.fps.toInt()))
+        prev == null || prev.game != live.game -> FpsRun(live.game, live.ts, 1, NO_FPS)
+        live.ts != null && live.ts == prev.ts -> prev
+        else -> prev.copy(ts = live.ts, empty = prev.empty + 1)
+    }
+
+    /** The panel's FPS: Nuts' while connected, [NO_FPS] right after a disconnect until [own] (Hinge's count) reads again. */
+    fun shownFps(prev: FpsRun?, run: FpsRun?, own: String): String = run?.shown ?: if (prev != null) NO_FPS else own
+
     /**
      * The game the Guide tab shows for [top]: the user's pick while that app stays on top, else the
      * game found inside it (an emulator), else the app itself.
