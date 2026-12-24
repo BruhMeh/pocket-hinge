@@ -1,5 +1,8 @@
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.foundation.text.KeyboardOptions
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
@@ -209,6 +212,13 @@ private fun SideOrStacked(content: @Composable () -> Unit) {
         }
     }
 }
+
+/**
+ * A text field's keyboard opens on A or a tap, never because the D-pad passed over the field: on focus only while the
+ * last input was touch (a tap focuses the field and asks for the keys in one go).
+ */
+@Composable
+fun keysOnlyOnAsk(): KeyboardOptions = KeyboardOptions(showKeyboardOnFocus = LocalInputModeManager.current.inputMode == InputMode.Touch)
 
 /** How many [ConfirmBlock]s are open: the hint bar then says that B cancels. */
 val openConfirms = mutableIntStateOf(0)

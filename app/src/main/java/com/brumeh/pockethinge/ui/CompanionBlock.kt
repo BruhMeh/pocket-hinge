@@ -2,6 +2,10 @@
 
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,14 +62,24 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String, page: Boolean =
         }
         return
     }
+    // After a row is added focus goes to it; after one is removed, to the next row, else the previous one, else the
+    // page's start. Rows are named by their list and place.
+    val rows = remember(key) { RowFocus() }
+    val pageStart = LocalPageStart.current
+    LaunchedEffect(rows.want) {
+        if (rows.want != RowFocus.START) return@LaunchedEffect
+        rows.want = null
+        withFrameNanos { }
+        pageStart.value?.focusAfterSwap()
+    }
     // Rows with Remove, fields and buttons stack here: 16 dp between rings; a heading keeps its hint at 8.
     Column(verticalArrangement = Arrangement.spacedBy(FocusGap)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Head(stringResource(R.string.comp_guides))
             Hint(stringResource(if (saved.isEmpty()) R.string.comp_links_where else R.string.cat_saved_where))
         }
-        saved.forEach { g ->
-            Removable(g.title, onRemove = { vm.removeSaved(key, g.id) }, detail = R.string.guide_remove_saved) {
+        saved.forEachIndexed { i, g ->
+            Removable(g.title, rows, "saved" to i, onRemove = { rows.removed("saved", i, saved.size); vm.removeSaved(key, g.id) }, detail = R.string.guide_remove_saved) {
                 Column {
                     Text(
                         if (g.author.isBlank()) g.title else stringResource(R.string.guide_by, g.title, g.author),
@@ -81,7 +95,7 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String, page: Boolean =
             }
         }
         n.links.forEachIndexed { i, l ->
-            Removable(l.title, onRemove = { vm.saveNotes(key, n.copy(links = n.links.filterIndexed { j, _ -> j != i })) }) {
+            Removable(l.title, rows, "links" to i, onRemove = { rows.removed("links", i, n.links.size); vm.saveNotes(key, n.copy(links = n.links.filterIndexed { j, _ -> j != i })) }) {
                 Column {
                     Text(l.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Hint(l.url, oneLine = true)
@@ -92,13 +106,14 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String, page: Boolean =
         AddField(stringResource(R.string.comp_link_hint), stringResource(R.string.comp_link_add)) { typed ->
             val url = Companion.linkUrl(typed)
             bad = url == null
-            if (url != null) vm.saveNotes(key, n.copy(links = n.links + Link(url.substringAfter("://").trimEnd('/'), url)))
+            if (url != null) { rows.want = "links" to n.links.size; vm.saveNotes(key, n.copy(links = n.links + Link(url.substringAfter("://").trimEnd('/'), url))) }
             url != null
         }
         if (bad) WarnLine(stringResource(R.string.comp_link_bad))
         val faqs = Companion.gameFaqsSearch(name)
         if (n.links.none { it.url == faqs.url }) {
-            OutlinedButton({ vm.saveNotes(key, n.copy(links = n.links + faqs)) }, Modifier.control()) { Text(stringResource(R.string.comp_add_gamefaqs)) }
+            // It goes once used: focus goes to the row it added.
+            OutlinedButton({ rows.want = "links" to n.links.size; vm.saveNotes(key, n.copy(links = n.links + faqs)) }, Modifier.control()) { Text(stringResource(R.string.comp_add_gamefaqs)) }
         }
 
         Head(stringResource(R.string.comp_notes))
@@ -110,7 +125,7 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String, page: Boolean =
 
         Head(stringResource(R.string.comp_checklist))
         n.checks.forEachIndexed { i, c ->
-            Removable(c.text, onRemove = { vm.saveNotes(key, n.copy(checks = n.checks.filterIndexed { j, _ -> j != i })) }) {
+            Removable(c.text, rows, "checks" to i, onRemove = { rows.removed("checks", i, n.checks.size); vm.saveNotes(key, n.copy(checks = n.checks.filterIndexed { j, _ -> j != i })) }) {
                 Row(
                     Modifier.fillMaxWidth().rowFocus().toggleable(c.done, role = Role.Checkbox) { done ->
                         vm.saveNotes(key, n.copy(checks = n.checks.mapIndexed { j, x -> if (j == i) x.copy(done = done) else x }))
@@ -128,15 +143,15 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String, page: Boolean =
             }
         }
         AddField(stringResource(R.string.comp_check_hint), stringResource(R.string.comp_check_add)) { t ->
-            t.isNotBlank().also { if (it) vm.saveNotes(key, n.copy(checks = n.checks + Check(t.trim(), false))) }
+            t.isNotBlank().also { if (it) { rows.want = "checks" to n.checks.size; vm.saveNotes(key, n.copy(checks = n.checks + Check(t.trim(), false))) } }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Head(stringResource(R.string.comp_files))
             Hint(stringResource(R.string.comp_files_hint))
         }
         var cantOpen by remember { mutableStateOf(false) }
-        n.files.forEach { f ->
-            Removable(f.name, onRemove = { vm.removeFile(key, f) }, detail = R.string.comp_file_remove_detail) {
+        n.files.forEachIndexed { i, f ->
+            Removable(f.name, rows, "files" to i, onRemove = { rows.removed("files", i, n.files.size); vm.removeFile(key, f) }, detail = R.string.comp_file_remove_detail) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(f.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     OutlinedButton({ cantOpen = !vm.openFileOnTop(f) }, Modifier.control()) { Text(stringResource(R.string.comp_file_open)) }
@@ -146,7 +161,7 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String, page: Boolean =
         if (cantOpen) WarnLine(stringResource(R.string.comp_file_no_app))
         val pick = androidx.activity.compose.rememberLauncherForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
-        ) { uri -> if (uri != null) vm.addFile(key, uri) }
+        ) { uri -> if (uri != null) { rows.want = "files" to n.files.size; vm.addFile(key, uri) } }
         OutlinedButton({ runCatching { pick.launch(arrayOf("application/pdf", "image/*", "text/*")) } }, Modifier.control()) {
             Text(stringResource(R.string.comp_file_add))
         }
@@ -155,17 +170,44 @@ fun CompanionBlock(vm: HomeViewModel, key: String, name: String, page: Boolean =
     }
 }
 
-/** A row with Remove, which asks in place first, saying what is lost ([detail]). */
+/**
+ * Where focus goes after a row is added or removed: the row named [want] (its list and place) once it is composed, or
+ * the page's start ([START]).
+ */
+internal class RowFocus {
+    var want by mutableStateOf<Any?>(null)
+
+    /** Row [index] of [size] in [list] goes: the next row (which takes its place), else the previous one, else the start. */
+    fun removed(list: String, index: Int, size: Int) { want = afterRemoval(index, size)?.let { list to it } ?: START }
+
+    companion object { val START = Any() }
+}
+
+/** The place, in the list left after row [index] of [size] went, of the row that takes the focus: the next, else the previous; null when none is left. */
+internal fun afterRemoval(index: Int, size: Int): Int? = when {
+    size <= 1 -> null
+    index < size - 1 -> index
+    else -> index - 1
+}
+
+/** A row with Remove, which asks in place first, saying what is lost ([detail]). [id] names it for [rows]. */
 @Composable
-private fun Removable(what: String, onRemove: () -> Unit, detail: Int = R.string.comp_remove_detail, content: @Composable () -> Unit) {
+private fun Removable(what: String, rows: RowFocus, id: Pair<String, Int>, onRemove: () -> Unit, detail: Int = R.string.comp_remove_detail, content: @Composable () -> Unit) {
     val confirm = rememberConfirm()
+    LaunchedEffect(rows.want) {
+        if (rows.want != id || confirm.open) return@LaunchedEffect
+        rows.want = null
+        withFrameNanos { }
+        confirm.origin.focusAfterSwap()
+    }
     if (confirm.open) {
         ConfirmBlock(
             confirm,
             ask = stringResource(R.string.comp_remove_ask, what),
             detail = stringResource(detail),
             action = stringResource(R.string.comp_remove),
-            onConfirm = onRemove,
+            // The row is gone: focus goes to the one after it, not back to this Remove.
+            onConfirm = { confirm.refocus = false; onRemove() },
             keep = stringResource(R.string.keep),
         )
         return
@@ -199,6 +241,7 @@ private fun PadField(value: String, hint: String, singleLine: Boolean, onChange:
         singleLine = singleLine,
         minLines = if (singleLine) 1 else 3,
         placeholder = { Text(hint) },
+        keyboardOptions = keysOnlyOnAsk(),
         modifier = Modifier.fillMaxWidth().focusRing(8).onPreviewKeyEvent { e ->
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (e.key) {

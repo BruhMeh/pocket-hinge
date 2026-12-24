@@ -5,6 +5,8 @@ import com.brumeh.pockethinge.ui.Arrival
 import com.brumeh.pockethinge.ui.accessStart
 import com.brumeh.pockethinge.ui.arrival
 import com.brumeh.pockethinge.ui.backToRow
+import com.brumeh.pockethinge.ui.afterRemoval
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -38,5 +40,16 @@ class ArrivalTest {
         // Its row is gone, or nothing was opened: the first row.
         assertEquals(listOf(true, false, false), keys.mapIndexed { i, k -> backToRow(keys, "removed", k, i) })
         assertEquals(listOf(true, false, false), keys.mapIndexed { i, k -> backToRow(keys, null, k, i) })
+    }
+
+    @Test
+    fun afterARowIsRemovedTheNextTakesTheFocusElseThePrevious() {
+        // First, middle: the next row, which now sits where the removed one was.
+        assertEquals(0, afterRemoval(index = 0, size = 3))
+        assertEquals(1, afterRemoval(index = 1, size = 3))
+        // Last: the previous row.
+        assertEquals(1, afterRemoval(index = 2, size = 3))
+        // Only: none left, the page's start.
+        assertNull(afterRemoval(index = 0, size = 1))
     }
 }

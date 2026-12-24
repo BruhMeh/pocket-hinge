@@ -1,7 +1,12 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.padding
 import android.content.Intent
 import android.provider.Settings
@@ -61,7 +66,10 @@ private fun KeyboardCard(vm: HomeViewModel) {
     val lang by vm.keyboardLang.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var asking by remember { mutableStateOf(false) }
-    val turnOn = remember { FocusRequester() }
+    // Turn on and Turn off take turns in one control: the notice closing, or Allow removing itself, hands focus back to it.
+    val slot = remember { FocusRequester() }
+    val refocus = remember { booleanArrayOf(false) }
+    val allowFocused = remember { booleanArrayOf(false) }
     SectionCard(stringResource(R.string.kbd_title)) {
         Desc(stringResource(R.string.kbd_desc))
         Desc(stringResource(R.string.kbd_keeps_nothing))
@@ -69,40 +77,47 @@ private fun KeyboardCard(vm: HomeViewModel) {
         if (s.keyboardOn && !s.overlayAllowed) {
             WarnLine(stringResource(R.string.need_overlay))
             // The keyboard's own button follows: 16 dp between the two rings.
-            OutlinedButton(vm::allowOverlayForKeyboard, Modifier.padding(bottom = StackPad).control()) { Text(stringResource(R.string.kbd_allow_overlay)) }
+            OutlinedButton(vm::allowOverlayForKeyboard, Modifier.padding(bottom = StackPad).control().onFocusChanged { allowFocused[0] = it.isFocused }) { Text(stringResource(R.string.kbd_allow_overlay)) }
         }
-        when {
-            s.keyboardOn -> OutlinedButton(
+        LaunchedEffect(s.overlayAllowed) { if (s.overlayAllowed && allowFocused[0]) { allowFocused[0] = false; slot.focusAfterSwap() } }
+        if (asking && !s.keyboardOn) {
+            Text(stringResource(R.string.kbd_disclosure_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.kbd_disclosure), style = MaterialTheme.typography.bodyMedium)
+            val notNow = remember { FocusRequester() }
+            ButtonGroup {
+                Button(
+                    onClick = {
+                        vm.turnOnKeyboard { ok ->
+                            refocus[0] = true
+                            asking = false
+                            if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        }
+                    },
+                    modifier = Modifier.control().weight(1f),
+                ) { Text(stringResource(R.string.kbd_agree)) }
+                OutlinedButton(onClick = { refocus[0] = true; asking = false }, modifier = Modifier.control().weight(1f).focusRequester(notNow)) { Text(stringResource(R.string.helper_not_now)) }
+            }
+            // Not now, not Agree: a quick second A never makes this the keyboard unread.
+            LaunchedEffect(Unit) { runCatching { notNow.requestFocus() }; armClickGuard() }
+        } else {
+            BlockButton(
+                stringResource(if (s.keyboardOn) R.string.kbd_turn_off else R.string.kbd_turn_on),
+                filled = !s.keyboardOn,
+                enabled = true,
                 onClick = {
-                    vm.turnOffKeyboard { ok ->
-                        // Not Hinge's change: Android's own picker chooses the keyboard.
-                        if (!ok) context.getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+                    if (s.keyboardOn) {
+                        vm.turnOffKeyboard { ok ->
+                            // Not Hinge's change: Android's own picker chooses the keyboard.
+                            if (!ok) context.getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+                        }
+                    } else {
+                        asking = true
                     }
                 },
-                modifier = Modifier.control(),
-            ) { Text(stringResource(R.string.kbd_turn_off)) }
-            asking -> {
-                Text(stringResource(R.string.kbd_disclosure_title), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.kbd_disclosure), style = MaterialTheme.typography.bodyMedium)
-                val notNow = remember { FocusRequester() }
-                ButtonGroup {
-                    Button(
-                        onClick = {
-                            vm.turnOnKeyboard { ok ->
-                                // The buttons go away and Android puts the focus on the page's first control: a quick second A must not press it.
-                                armClickGuard()
-                                asking = false
-                                if (!ok) runCatching { context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                            }
-                        },
-                        modifier = Modifier.control().weight(1f),
-                    ) { Text(stringResource(R.string.kbd_agree)) }
-                    OutlinedButton(onClick = { armClickGuard(); asking = false }, modifier = Modifier.control().weight(1f).focusRequester(notNow)) { Text(stringResource(R.string.helper_not_now)) }
-                }
-                // Not now, not Agree: a quick second A never makes this the keyboard unread.
-                LaunchedEffect(Unit) { runCatching { notNow.requestFocus() }; armClickGuard() }
-            }
-            else -> Button(onClick = { asking = true }, modifier = Modifier.control().focusRequester(turnOn)) { Text(stringResource(R.string.kbd_turn_on)) }
+                modifier = Modifier.control().focusRequester(slot),
+            )
+            // Back from the notice: focus to the button that opened it (Turn off once the keyboard is on), guard armed.
+            LaunchedEffect(Unit) { if (refocus[0]) { refocus[0] = false; withFrameNanos { }; slot.focusAfterSwap() } }
         }
         StackGap()
         Label(stringResource(R.string.kbd_lang))
@@ -121,6 +136,7 @@ private fun KeyboardCard(vm: HomeViewModel) {
             value = text,
             onValueChange = { text = it },
             singleLine = true,
+            keyboardOptions = keysOnlyOnAsk(),
             placeholder = { Text(stringResource(R.string.kbd_try_hint)) },
             // One line: Up and Down leave the field instead of staying in it (the pad has no other way out).
             modifier = Modifier.fillMaxWidth().focusRing(8).onPreviewKeyEvent { e ->

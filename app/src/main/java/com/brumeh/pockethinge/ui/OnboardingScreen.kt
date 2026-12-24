@@ -219,7 +219,7 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
                     Step.EXTRAS -> {
                         Text(stringResource(R.string.ob_extras_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
                         Muted(stringResource(R.string.ob_extras_lead))
-                        Panel { ExtrasRows(vm, first = extrasFirst) }
+                        Panel { ExtrasRows(vm, first = extrasFirst, after = next) }
                     }
                     Step.READY -> Ready(s, home, onFinish)
                 }
@@ -333,14 +333,15 @@ private fun Access(s: HomeState, vm: HomeViewModel, action: FocusRequester, onDo
                     Button(
                         onClick = {
                             when (current) {
-                                0 -> vm.installShizuku()
+                                0 -> if (!busy) vm.installShizuku()
                                 1 -> open(context, Settings.ACTION_DEVICE_INFO_SETTINGS)
                                 2 -> open(context, Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
                                 3 -> vm.openShizuku()
                                 else -> vm.requestShizukuPermission()
                             }
                         },
-                        enabled = !(current == 0 && busy),
+                        // Not disabled while Shizuku installs, which would drop the focus it has: presses do nothing meanwhile.
+                        enabled = true,
                         modifier = Modifier.control().startable(action).testTag("ob_access_action"),
                     ) {
                         Text(

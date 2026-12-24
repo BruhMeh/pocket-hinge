@@ -340,6 +340,14 @@ class MainActivity : ComponentActivity() {
                                 placed[0] = true
                             }
                         }
+                        // A card that went away with the focused button: the page's start as it is now, if focus was in that card.
+                        LaunchedEffect(com.brumeh.pockethinge.ui.pageRefocus.intValue) {
+                            if (com.brumeh.pockethinge.ui.pageRefocus.intValue == 0 || railOpen) return@LaunchedEffect
+                            // After the start the page names once the card is gone.
+                            delay(120)
+                            focusPage()
+                            placed[0] = true
+                        }
                         LaunchedEffect(pageStart.value) {
                             if (pageStart.value != null && placed[0] && !railOpen) {
                                 delay(120)

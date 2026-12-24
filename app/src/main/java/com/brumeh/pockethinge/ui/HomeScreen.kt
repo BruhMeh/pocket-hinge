@@ -230,7 +230,8 @@ private fun UpdateCard(update: UpdateState, onInstall: () -> Unit) {
         }
         val busy = update is UpdateState.Downloading || update is UpdateState.Installing
         ButtonGroup {
-            Button(modifier = Modifier.control().weight(1f), onClick = onInstall, enabled = !busy) { Text(stringResource(R.string.update_install)) }
+            // Not disabled while it downloads, which would drop the focus it has: presses do nothing meanwhile.
+            Button(modifier = Modifier.control().weight(1f), onClick = { if (!busy) onInstall() }) { Text(stringResource(R.string.update_install)) }
             OutlinedButton(modifier = Modifier.control().weight(1f), onClick = {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(release.page))) }
             }) { Text(stringResource(R.string.update_notes)) }
@@ -513,7 +514,10 @@ private fun LockedCard(vm: HomeViewModel) {
         pageStart.value = unlock
         onDispose { if (pageStart.value === unlock) pageStart.value = null }
     }
-    SectionCard(stringResource(R.string.lock_on)) {
+    // Unlock takes the card away with its button: focus goes to the page's start as it is then.
+    val inCard = androidx.compose.runtime.remember { booleanArrayOf(false) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (inCard[0]) refocusPage() } }
+    SectionCard(stringResource(R.string.lock_on), Modifier.onFocusChanged { inCard[0] = it.hasFocus }) {
         Button(onClick = vm::unlockTouch, modifier = Modifier.control().startable(unlock)) { Text(stringResource(R.string.lock_unlock)) }
     }
 }

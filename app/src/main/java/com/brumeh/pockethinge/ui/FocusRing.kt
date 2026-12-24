@@ -233,6 +233,10 @@ suspend fun FocusRequester.focusAfterSwap(vararg views: androidx.compose.foundat
     return true
 }
 
+/** [focusAfterSwap] with nothing more to bring into view. */
+@OptIn(ExperimentalFoundationApi::class)
+suspend fun FocusRequester.focusAfterSwap(): Boolean = focusAfterSwap(*emptyArray())
+
 /**
  * Focus placed for the user: requested, and the click guard armed once this control holds it, so a quick second A
  * does not press a control nobody has seen yet. False when the request failed.
@@ -349,6 +353,15 @@ fun accessStart(hasRoot: Boolean, hasShell: Boolean, shizukuNeedsPermission: Boo
     shizukuNeedsPermission -> AccessStart.GRANT
     else -> AccessStart.GUIDE
 }
+
+/** Asks for the page's start to take the focus again ([refocusPage]); read by the activity. */
+val pageRefocus = androidx.compose.runtime.mutableIntStateOf(0)
+
+/**
+ * A card that goes away with the button that had the focus (a crash card, the touch lock): focus goes to the page's
+ * start as it is once the card is gone, with the guard armed. The card calls it only when the focus was in it.
+ */
+fun refocusPage() { pageRefocus.intValue++ }
 
 /** True inside a page's scrolling pane: its controls register with [PageControls], the top bar's do not. */
 val LocalInPane = compositionLocalOf { false }

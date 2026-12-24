@@ -2,6 +2,7 @@
 
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,8 +50,11 @@ fun CrashCard(vm: HomeViewModel) {
         pageStart.value = apply
         onDispose { if (pageStart.value === apply) pageStart.value = null }
     }
+    // Either button takes the card away with it: focus goes to the page's start as it is then.
+    val inCard = androidx.compose.runtime.remember { booleanArrayOf(false) }
+    DisposableEffect(Unit) { onDispose { if (inCard[0]) refocusPage() } }
     val names = s.crashed.map { stringResource(it) }.joinToString(", ")
-    SectionCard(stringResource(R.string.crash_title)) {
+    SectionCard(stringResource(R.string.crash_title), Modifier.onFocusChanged { inCard[0] = it.hasFocus }) {
         Text(stringResource(R.string.crash_body, names), style = MaterialTheme.typography.bodyMedium)
         ButtonGroup {
             Button(onClick = vm::applyAgain, modifier = Modifier.control().weight(1f).startable(apply)) { Text(stringResource(R.string.crash_apply)) }
@@ -69,6 +73,10 @@ fun SafetyCard(vm: HomeViewModel) {
     val s by vm.safety.collectAsStateWithLifecycle()
     val confirm = rememberConfirm()
     DisposableEffect(Unit) { onDispose(vm::safetyLeft) }
+    // Once all is back, Put everything back is disabled and cannot keep the focus: it goes to the wake switch.
+    val wake = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    val putBack = androidx.compose.runtime.remember { booleanArrayOf(false) }
+    androidx.compose.runtime.LaunchedEffect(s.canPutBack) { if (putBack[0] && s.canPutBack == 0) { putBack[0] = false; wake.focusAfterSwap() } }
     SectionCard(stringResource(R.string.safe_title)) {
         Label(stringResource(R.string.safe_stops))
         Desc(
@@ -99,13 +107,13 @@ fun SafetyCard(vm: HomeViewModel) {
                 ask = pluralStringResource(R.plurals.safe_confirm, s.canPutBack, s.canPutBack),
                 detail = stringResource(R.string.safe_confirm_detail),
                 action = stringResource(R.string.safe_put_back_do),
-                onConfirm = vm::putEverythingBack,
+                onConfirm = { putBack[0] = true; vm.putEverythingBack() },
             )
         } else {
             // Only held entries: nothing can go back now, and the held row says why.
             ConfirmTrigger(confirm, stringResource(R.string.safe_put_back), enabled = s.canPutBack > 0)
         }
-        SwitchRow(s.wake, vm::setWake, Modifier.padding(top = StackPad)) {
+        SwitchRow(s.wake, vm::setWake, Modifier.padding(top = StackPad).focusRequester(wake)) {
             Text(stringResource(R.string.safe_wake), style = MaterialTheme.typography.bodyLarge)
             Desc(s.lastWake?.let { stringResource(R.string.safe_last_wake, it) } ?: stringResource(R.string.safe_wake_desc))
         }

@@ -2,6 +2,8 @@
 
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.padding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -315,31 +317,49 @@ private fun setText(set: List<Catalog.Set>, topPct: Int?): String {
  * missing one's button, for the step's first focus.
  */
 @Composable
-fun ExtrasRows(vm: HomeViewModel, first: FocusRequester? = null) {
+fun ExtrasRows(vm: HomeViewModel, first: FocusRequester? = null, after: FocusRequester? = null) {
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     // Put everything back can turn the helper off while this shows: Safety's state changes with it.
     val safety by vm.safety.collectAsStateWithLifecycle()
     val helperOn = remember(tick, safety) { vm.helperOn() }
+    val context = LocalContext.current
+    // A permission button goes once granted: focus to the next one still there, else to [after] (else the page's start).
+    val overlay = remember { FocusRequester() }
+    val pageStart = LocalPageStart.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val next: (FocusRequester?) -> Unit = { r ->
+        scope.launch {
+            androidx.compose.runtime.withFrameNanos { }
+            (r ?: after ?: pageStart.value)?.focusAfterSwap()
+        }
+    }
     Label(stringResource(R.string.helper_title))
-    HelperRow(vm, onChanged = { tick++ }, focus = first?.takeIf { !helperOn }, on = helperOn)
+    HelperRow(vm, onChanged = { tick++ }, focus = first?.takeIf { !helperOn }, on = helperOn, onOn = { next(overlay.takeIf { !Settings.canDrawOverlays(context) }) })
     StackGap()
     Label(stringResource(R.string.overlay_title))
-    OverlayRow(vm, focus = first?.takeIf { helperOn })
+    OverlayRow(vm, own = overlay, focus = first?.takeIf { helperOn }, onGone = { next(null) })
 }
 
 /** The helper's state, or Turn on… → the disclosure in place → Agree and turn on / Not now. */
 @Composable
-private fun HelperRow(vm: HomeViewModel, onChanged: () -> Unit, focus: FocusRequester? = null, on: Boolean = vm.helperOn()) {
+private fun HelperRow(vm: HomeViewModel, onChanged: () -> Unit, focus: FocusRequester? = null, on: Boolean = vm.helperOn(), onOn: () -> Unit = ::refocusPage) {
     var asking by remember { mutableStateOf(false) }
+    val own = remember { FocusRequester() }
+    // The notice closed and the helper is still off: focus back to Turn on, which opened it.
+    val back = remember { booleanArrayOf(false) }
     Desc(stringResource(R.string.helper_unlocks))
     when {
         on -> StatusLine(true, stringResource(R.string.helper_on_line))
-        asking -> HelperDisclosure(vm) { asking = false; onChanged() }
-        else -> OutlinedButton(
-            onClick = { asking = true },
-            modifier = Modifier.control().let { m -> focus?.let { m.focusRequester(it) } ?: m },
-        ) { Text(stringResource(R.string.helper_turn_on)) }
+        // Turned on: this button is gone, [onOn] says where focus goes.
+        asking -> HelperDisclosure(vm) { asking = false; onChanged(); if (vm.helperOn()) onOn() else back[0] = true }
+        else -> {
+            OutlinedButton(
+                onClick = { asking = true },
+                modifier = Modifier.control().focusRequester(own).let { m -> focus?.let { m.focusRequester(it) } ?: m },
+            ) { Text(stringResource(R.string.helper_turn_on)) }
+            androidx.compose.runtime.LaunchedEffect(Unit) { if (back[0]) { back[0] = false; androidx.compose.runtime.withFrameNanos { }; own.focusAfterSwap() } }
+        }
     }
 }
 
@@ -385,11 +405,14 @@ internal fun HelperDisclosure(vm: HomeViewModel, takeFocus: Boolean = true, onDo
 }
 
 @Composable
-private fun OverlayRow(vm: HomeViewModel, focus: FocusRequester? = null) {
+private fun OverlayRow(vm: HomeViewModel, own: FocusRequester, focus: FocusRequester? = null, onGone: () -> Unit) {
     val context = LocalContext.current
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     val allowed = remember(tick) { Settings.canDrawOverlays(context) }
+    // Allowed while its button had the focus: the button goes, [onGone] says where focus goes.
+    val had = remember { booleanArrayOf(false) }
+    androidx.compose.runtime.LaunchedEffect(allowed) { if (allowed && had[0]) { had[0] = false; onGone() } }
     Desc(stringResource(R.string.overlay_unlocks))
     if (allowed) {
         StatusLine(true, stringResource(R.string.overlay_on_line))
@@ -405,7 +428,7 @@ private fun OverlayRow(vm: HomeViewModel, focus: FocusRequester? = null) {
                     tick++
                 }
             },
-            modifier = Modifier.control().let { m -> focus?.let { m.focusRequester(it) } ?: m },
+            modifier = Modifier.control().focusRequester(own).onFocusChanged { had[0] = it.isFocused }.let { m -> focus?.let { m.focusRequester(it) } ?: m },
         ) { Text(stringResource(R.string.overlay_allow)) }
     }
 }
