@@ -1,5 +1,6 @@
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.input.key.KeyEventType
@@ -227,8 +228,9 @@ private fun SideOrStacked(content: @Composable () -> Unit) {
 /**
  * A text field the D-pad reaches as one control that does not start typing: a focused field starts an input session,
  * which brings any keyboard up (Hinge's own shows its keys for every session), and this field ignores
- * showKeyboardOnFocus. A or a tap goes into the field and asks for the keys; Up and Down leave it; B, while keys show,
- * leaves the field (the keys go), and the next B goes back.
+ * showKeyboardOnFocus. A or a tap goes into the field and asks for the keys; a finger that scrolls the page from the
+ * field does not. Up and Down leave it. B while keys show leaves the field (the keys go, the text stays), and the next
+ * B goes back; with the keys put away (⌄) B goes back at once.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -240,26 +242,32 @@ fun PadTextField(
     minLines: Int = 1,
     modifier: Modifier = Modifier,
 ) {
-    var editing by remember { mutableStateOf(false) }
-    val inField = remember { booleanArrayOf(false) }
+    // The field may take the focus: from A, or a finger's down (the field takes it itself on a tap); taken back by a
+    // drag, and when the field loses the focus, so the D-pad never enters it.
+    var allowed by remember { mutableStateOf(false) }
+    var inField by remember { mutableStateOf(false) }
+    var ask by remember { mutableIntStateOf(0) }
     val field = remember { FocusRequester() }
     val outer = remember { FocusRequester() }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val hingeKeys by com.brumeh.pockethinge.keyboard.HingeIme.showing.collectAsState()
     val keysUp = androidx.compose.foundation.layout.WindowInsets.isImeVisible || hingeKeys
-    BackHandler(enabled = editing && keysUp) { runCatching { outer.requestFocus() } }
-    LaunchedEffect(editing) { if (editing && !inField[0]) { withFrameNanos { }; runCatching { field.requestFocus() } } }
+    BackHandler(enabled = inField && keysUp) { runCatching { outer.requestFocus() } }
+    LaunchedEffect(ask) { if (ask > 0) { withFrameNanos { }; runCatching { field.requestFocus() } } }
     Box(
         modifier.fillMaxWidth().focusRing(8).focusRequester(outer)
-            // A tap reaches the field only once it may take the focus: allowed before the field sees the press.
             .pointerInput(Unit) {
                 awaitEachGesture {
+                    // Before the field sees the press: its tap may then take the focus.
                     awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                    editing = true
+                    allowed = true
+                    // After the page had its say: a scroll consumes the drag, and then it was no tap.
+                    val up = waitForUpOrCancellation(androidx.compose.ui.input.pointer.PointerEventPass.Final)
+                    if (fieldEntry(up != null, inField) == FieldEntry.REVOKE) allowed = false
                 }
             }
-            .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { editing = true },
+            .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) { allowed = true; ask++ },
     ) {
         OutlinedTextField(
             value = value,
@@ -268,24 +276,31 @@ fun PadTextField(
             minLines = minLines,
             placeholder = { Text(hint) },
             modifier = Modifier.fillMaxWidth().focusRequester(field)
-                .focusProperties { canFocus = editing }
+                .focusProperties { canFocus = allowed }
                 .onFocusChanged {
-                    if (it.isFocused) inField[0] = true
-                    else if (inField[0]) { inField[0] = false; editing = false }
+                    if (it.isFocused) inField = true
+                    else if (inField) { inField = false; allowed = false }
                 }
-                // Up and Down leave the field (the pad has no other way out); A asks for the keys again (after ⌄).
+                // Up and Down leave the field (the pad has no other way out); A asks for the keys again (after ⌄). Enter
+                // stays the field's: a new line in a note, or the keyboard's action.
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (e.key) {
                         Key.DirectionUp -> focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Up)
                         Key.DirectionDown -> focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)
-                        Key.DirectionCenter, Key.Enter -> { keyboard?.show(); true }
+                        Key.DirectionCenter -> { keyboard?.show(); true }
                         else -> false
                     }
                 },
         )
     }
 }
+
+/** What a finger's gesture that began on a text field leaves: the field may keep taking the focus, or not. */
+enum class FieldEntry { KEEP, REVOKE }
+
+/** A tap ([tap]: up without a drag or a cancel) keeps the field's leave to take the focus; a drag takes it back unless the field already has it ([inField]). */
+fun fieldEntry(tap: Boolean, inField: Boolean): FieldEntry = if (tap || inField) FieldEntry.KEEP else FieldEntry.REVOKE
 
 /** Frames after a confirm opens in which it takes the focus back from a refocus outside it (about a fifth of a second). */
 const val CONFIRM_HOLD_FRAMES = 12
