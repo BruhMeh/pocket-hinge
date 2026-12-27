@@ -239,7 +239,10 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
     @Test fun motionSensorCardOffersTheFixWithAConfirm() = device(answers = turnedSensor) {
         open(1)
         val fix = text("gyro_fix")
-        walks()
+        // Its own texts and control only: the page walk reports the rest of the page.
+        val w = walk(watch = listOf(text("gyro_desc"), text("gyro_fw")))
+        assertTrue("the card's lines are never whole: ${w.textsSeen}", w.textsSeen.size == 2)
+        assertEquals(emptyList<String>(), w.problems(listOf(fix)).filter { fix in it })
         goTo(fix)
         press(KeyEvent.KEYCODE_BUTTON_A)
         assertEquals("focus in the open confirm", text("cancel"), focused()?.label)
