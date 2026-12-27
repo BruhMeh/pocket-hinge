@@ -4,6 +4,7 @@ import com.brumeh.pockethinge.safety.Ledger
 import com.brumeh.pockethinge.safety.PutBack
 import com.brumeh.pockethinge.safety.Store
 import com.brumeh.pockethinge.safety.WatchdogScript
+import com.brumeh.pockethinge.safety.leftByGone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -159,5 +160,12 @@ class SafetyTest {
         assertEquals(0, com.brumeh.pockethinge.safety.SafetyState(changed = listOf(held)).canPutBack)
         assertEquals(2, com.brumeh.pockethinge.safety.SafetyState(changed = listOf(held, plain, plain)).canPutBack)
         assertEquals(0, com.brumeh.pockethinge.safety.SafetyState().canPutBack)
+    }
+
+    @Test fun aLaterStartEndsOnlyWhatAGoneProcessLeft() {
+        val all = mapOf("temp.touch" to "end touch", "temp.screen" to "end screen", "wake" to true)
+        assertEquals(mapOf("temp.touch" to "end touch", "temp.screen" to "end screen"), leftByGone(all, "temp.", emptySet()))
+        // The screen was turned off by this process since it started: its own countdown ends it.
+        assertEquals(mapOf("temp.touch" to "end touch"), leftByGone(all, "temp.", setOf("temp.screen")))
     }
 }

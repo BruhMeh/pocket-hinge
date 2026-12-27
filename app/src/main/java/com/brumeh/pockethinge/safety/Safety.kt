@@ -78,6 +78,10 @@ data class SafetyState(
     val canPutBack: Int get() = changed.count { !it.held }
 }
 
+/** The temporary states under [prefix] that a process now gone left, by key: not those this process set ([mine]). */
+fun leftByGone(all: Map<String, *>, prefix: String, mine: Set<String>): Map<String, String> =
+    all.filterKeys { it.startsWith(prefix) && it !in mine }.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
+
 /** How putting settings back went. */
 enum class PutBack {
     DONE, HELD, FAILED;
@@ -141,9 +145,13 @@ class Safety(private val context: Context, private val shell: ShellManager) {
      * next start ends whatever is left.
      */
     suspend fun setTemporary(id: String, end: String?) {
+        mine += TEMP + id
         prefs.edit(commit = true) { if (end == null) remove(TEMP + id) else putString(TEMP + id, end) }
         syncWatchdog()
     }
+
+    /** Temporary states set by this process: a start run again later (a late shell) leaves them to their own end. */
+    private val mine: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     private fun temporary(): List<String> = prefs.all.filterKeys { it.startsWith(TEMP) }.values.mapNotNull { it as? String }
 
@@ -152,8 +160,9 @@ class Safety(private val context: Context, private val shell: ShellManager) {
         // A temporary state from a process that is gone ends now (a reboot already ended it). Without a shell
         // nothing can end it: it waits for the start that finds one.
         if (shell.refresh().hasShell) {
-            temporary().forEach { runCatching { shell.exec(shell.readPrivilege, it) } }
-            prefs.edit(commit = true) { prefs.all.keys.filter { it.startsWith(TEMP) }.forEach { remove(it) } }
+            val left = leftByGone(prefs.all, TEMP, mine)
+            left.values.forEach { runCatching { shell.exec(shell.readPrivilege, it) } }
+            prefs.edit(commit = true) { left.keys.forEach { remove(it) } }
         }
         val pending = ledger.pending
         if (pending.isNotEmpty()) ledger.pending = pending.filterNot { id -> putBack(id) == PutBack.DONE }
