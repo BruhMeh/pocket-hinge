@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.9 (beta)
+
+### Fixes
+- **The panel comes up by itself after a restart.** Right after a restart the DS can refuse root for a moment. Hinge asked once, found nothing and left the panel off until its switch was turned off and on. It now looks again for root or Shizuku for about two minutes and then finishes its start, the panel included. The panel switch still decides.
+- **AYANEO's home no longer stops responding after you leave a game.** After a restart and before the first real touch, the simulated touch Hinge used to give the controller back to the top screen froze it. Hinge now does it without a touch, and the home app or frontend keeps its place.
+
 ## 0.9.8 (beta)
 
 ### Changes
