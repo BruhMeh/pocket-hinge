@@ -1,5 +1,6 @@
 package com.brumeh.pockethinge.panel
 
+import com.brumeh.pockethinge.automation.AutomationActivity
 import com.brumeh.pockethinge.nuts.NutsLive
 import com.brumeh.pockethinge.nuts.NutsProfile
 import com.brumeh.pockethinge.nuts.NutsState
@@ -314,18 +315,20 @@ object PanelLogic {
         "am start --display 2 -a android.intent.action.MAIN -c android.intent.category.SECONDARY_HOME -p com.ayaneo.home"
 
     /**
-     * The page's start moves the focused display, and the gamepad with it, to the bottom; a touch is what moves it
-     * between the screens, so a touch on the top gives it back, cancelled. An app still reads a cancelled touch as a
-     * short press (an on-screen overlay lights the button under it), so it goes only to the home screen. `am start`
-     * returns after the focus has moved, so the touch comes after it. CANCEL follows DOWN whatever DOWN returns.
+     * The page's start moves the focused display, and the gamepad with it, to the bottom; Hinge's invisible
+     * [AutomationActivity] started on the top, with no action, moves it back and finishes at once, leaving in front
+     * whatever was there. Not a touch: until the first real touch after a restart the input dispatcher gives an
+     * injected touch no usable source, its DOWN waits for a focused window and the home app stops responding. Not a
+     * home intent: a frontend set as home answers it by going back to its first page or opening its page again.
+     * [pkg]: Hinge's package (the debug build has its own); the class keeps its name in both.
      */
-    const val FOCUS_TOP_TOUCH = "{ input -d 0 motionevent DOWN 2 2; input -d 0 motionevent CANCEL 2 2; }"
+    fun focusTop(pkg: String) = "am start --display 0 -n $pkg/${AutomationActivity::class.java.name}"
 
     /**
-     * Whether [FOCUS_TOP_TOUCH] may go: from the input dispatcher's current state (the dump's first section; a second
+     * Whether [focusTop] may go: from the input dispatcher's current state (the dump's first section; a second
      * one is its state at the last ANR), the focused display is the bottom, no controller lock holds the pad (the lock
-     * keeps it where it is), and no finger is down on the top, as a touch from another source would cancel that drag or
-     * hold, and the finger gives the pad back by itself. Anything else, a dump it can't read included: no touch. The
+     * keeps it where it is), and no finger is down on the top, which gives the pad back by itself. Anything else, a dump
+     * it can't read included: nothing is sent. The
      * focused display is set inside the activity start, so it has moved by the time `am start` returns.
      */
     const val FOCUS_ON_BOTTOM =
@@ -341,11 +344,11 @@ object PanelLogic {
     /**
      * [FREE_BOTTOM_COMMAND] only while the top screen's front task is still the home screen, checked in the same shell
      * so nothing started since the last reading (Hinge's own page included) gets covered; then, only if the call went
-     * out, [FOCUS_ON_BOTTOM] holds and the home screen is still on top, checked again last, [FOCUS_TOP_TOUCH]: only
-     * after Hinge's own call, never on its own, and never onto an app.
+     * out, [FOCUS_ON_BOTTOM] holds and the home screen is still on top, checked again last, [focusTop]: only
+     * after Hinge's own call, never on its own.
      */
-    const val FREE_BOTTOM_IF_HOME =
-        "$HOME_ON_TOP; h && $FREE_BOTTOM_COMMAND && { $FOCUS_ON_BOTTOM; } && h && $FOCUS_TOP_TOUCH"
+    fun freeBottomIfHome(pkg: String) =
+        "$HOME_ON_TOP; h && $FREE_BOTTOM_COMMAND && { $FOCUS_ON_BOTTOM; } && h && ${focusTop(pkg)}"
 
     /** The panel's window is made again when the type it needs changed or the helper it was made with is gone. */
     fun newWindow(type: Int, wanted: Int, sameHelper: Boolean): Boolean = type != wanted || !sameHelper

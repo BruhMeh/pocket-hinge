@@ -158,7 +158,14 @@ class AutomationReceiver : BroadcastReceiver() {
     }
 }
 
-/** The same for frontends that can only start activities: applies and closes, never shown. */
+/**
+ * The same for frontends that can only start activities: applies and closes, never shown.
+ *
+ * Also started with no action, by the shell, to move the focused display (and the pad) back to the top screen
+ * ([com.brumeh.pockethinge.panel.PanelLogic.focusTop]): it does nothing and finishes, so whatever was in front stays.
+ * That use needs it exported (Shizuku's shell can't start a private activity), NoDisplay (no window, nothing shown,
+ * nothing paused) and with no task affinity (Hinge's own page is not brought forward with it).
+ */
 class AutomationActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -363,7 +363,7 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
      * delivered to it again pauses and resumes it.
      */
     private suspend fun freeBottom() {
-        runCatching { app.shell.exec(app.shell.readPrivilege, PanelLogic.FREE_BOTTOM_IF_HOME) }
+        runCatching { app.shell.exec(app.shell.readPrivilege, PanelLogic.freeBottomIfHome(packageName)) }
     }
 
     private suspend fun readSnap(): Screensnap? {

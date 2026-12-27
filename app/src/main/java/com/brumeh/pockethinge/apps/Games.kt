@@ -272,6 +272,8 @@ class HingeHelper : AccessibilityService() {
         val pkg = event.packageName?.toString() ?: return
         // Only an activity is the app in front: an overlay (another app's FPS counter) sends these too.
         if (!isActivity(pkg, event.className?.toString())) return
+        // Hinge's invisible focus step: never an app coming to the front (it would end the profile of a game in front).
+        if (event.className?.toString() == com.brumeh.pockethinge.automation.AutomationActivity::class.java.name) return
         val app = application as PocketHingeApp
         app.games.onFront(pkg, event.displayId)
         if (event.displayId == Placement.TOP) {
