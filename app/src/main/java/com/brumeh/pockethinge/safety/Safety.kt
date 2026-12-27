@@ -149,10 +149,12 @@ class Safety(private val context: Context, private val shell: ShellManager) {
 
     /** App start: finishes what the crash handler could not put back, and keeps the watchdog current. */
     suspend fun onStart() {
-        shell.refresh()
-        // A temporary state from a process that is gone ends now (a reboot already ended it).
-        temporary().forEach { runCatching { shell.exec(shell.readPrivilege, it) } }
-        prefs.edit(commit = true) { prefs.all.keys.filter { it.startsWith(TEMP) }.forEach { remove(it) } }
+        // A temporary state from a process that is gone ends now (a reboot already ended it). Without a shell
+        // nothing can end it: it waits for the start that finds one.
+        if (shell.refresh().hasShell) {
+            temporary().forEach { runCatching { shell.exec(shell.readPrivilege, it) } }
+            prefs.edit(commit = true) { prefs.all.keys.filter { it.startsWith(TEMP) }.forEach { remove(it) } }
+        }
         val pending = ledger.pending
         if (pending.isNotEmpty()) ledger.pending = pending.filterNot { id -> putBack(id) == PutBack.DONE }
         syncWatchdog()

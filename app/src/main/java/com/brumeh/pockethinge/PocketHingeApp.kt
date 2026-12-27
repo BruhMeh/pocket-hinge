@@ -24,6 +24,7 @@ import com.brumeh.pockethinge.nuts.NutsClient
 import com.brumeh.pockethinge.nuts.NutsProvider
 import com.brumeh.pockethinge.shell.ShellManager
 import com.brumeh.pockethinge.shell.ShizukuInstaller
+import com.brumeh.pockethinge.shell.awaitLateShell
 import com.brumeh.pockethinge.touch.SettingsFix
 import com.brumeh.pockethinge.touch.TouchLock
 import com.brumeh.pockethinge.touch.TouchTests
@@ -134,13 +135,20 @@ class PocketHingeApp : Application() {
         }
     }
 
+    /** Each step does what it can with the shell found now, and skips the rest; again once a late shell shows. */
+    private suspend fun start() {
+        safety.onStart()
+        screenOff.refresh(start = true)
+        // Needs the shell checked first: without it the panel can't tell what the screens hold.
+        panel.sync()
+    }
+
     private fun guard() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope.launch {
-            safety.onStart()
-            screenOff.refresh(start = true)
-            // Needs the shell checked first: without it the panel can't tell what the screens hold.
-            panel.sync()
+            start()
+            // No shell yet (just after a restart, or Shizuku starting late): what start skipped runs once one shows.
+            if (!shell.status.value.hasShell && awaitLateShell { shell.lateShell() }) start()
         }
         // Registered by the process for now: only while Hinge runs. The system delivers SCREEN_ON
         // to a not-exported receiver too.

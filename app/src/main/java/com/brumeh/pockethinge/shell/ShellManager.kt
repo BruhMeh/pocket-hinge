@@ -14,6 +14,7 @@ import java.io.OutputStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 
 data class BackendsStatus(
     val xsu: Boolean = false,
@@ -70,6 +71,9 @@ class ShellManager(context: Context) {
         _status.value = s
         return s
     }
+
+    /** A shell that came up after [refresh] found none: xsu probed again, or Shizuku. Never su: each ask is a prompt or a toast. */
+    suspend fun lateShell(): Boolean = xsu.isReady() || shizuku.isReady()
 
     suspend fun shellFor(privilege: Privilege): PrivilegedShell? {
         if (xsu.isReady()) return xsu
@@ -154,5 +158,21 @@ class ShellManager(context: Context) {
 
     companion object {
         private const val TAG = "PocketHingeShell"
+
+        /** About 2.5 minutes: every 2 s for the first 30 s, then every 10 s. */
+        val LATE_WAITS: List<Long> = List(15) { 2_000L } + List(9) { 10_000L }
     }
+}
+
+/**
+ * Right after a restart AYANEO's xsu is refused until its firmware relaxes SELinux, a moment after Hinge
+ * starts, and Shizuku may start later still: [probe] after each of [waits] until it answers. False once
+ * they run out, so a device without any shell is not probed for ever.
+ */
+suspend fun awaitLateShell(waits: List<Long> = ShellManager.LATE_WAITS, probe: suspend () -> Boolean): Boolean {
+    for (w in waits) {
+        delay(w)
+        if (probe()) return true
+    }
+    return false
 }
