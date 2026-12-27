@@ -203,8 +203,8 @@
     <string name="fix_refresh_title">Top screen refresh</string>
     <string name="fix_refresh_fast">120 Hz or more</string>
     <string name="fix_refresh_slow">below 120 Hz</string>
-    <string name="fix_refresh_fast_desc">The top runs at 120 Hz or more. The bottom screen follows the top\'s rhythm, so a slower top could delay what it shows.</string>
-    <string name="fix_refresh_slow_desc">The top runs below 120 Hz. The bottom screen follows the top\'s rhythm, so touches there can show a little later. 120 Hz uses a little more battery.</string>
+    <string name="fix_refresh_fast_desc">The top runs at 120 Hz or more, so it answers taps and the pad quickly. Touches on the bottom screen don\'t depend on it.</string>
+    <string name="fix_refresh_slow_desc">The top runs below 120 Hz, so it shows what you do a little later. This doesn\'t affect touches on the bottom screen. 120 Hz uses a little more battery.</string>
     <string name="fix_refresh_set">Set the top to 120 Hz</string>
     <string name="fix_refresh_held">Pocket Nuts holds the top refresh rate right now. Hinge leaves it alone until Pocket Nuts lets go.</string>
     <string name="fix_edge_title">Edge Back on the bottom</string>
@@ -236,7 +236,7 @@
     <string name="check_desc">About 30 s: tap the 20 targets on the bottom screen as they appear. Hinge measures how fast taps arrive and which ones the panel misses.</string>
     <string name="check_good">Touch works well: taps arrive in %1$d ms, %2$d of %3$d registered.</string>
     <string name="check_missed">%1$d of %2$d targets got no tap. If you tapped them, the panel missed them: press a little firmer, or try your finger.</string>
-    <string name="check_slow_top">The top runs below 120 Hz, so the bottom can show touches a little later.</string>
+    <string name="check_slow_top">The top runs below 120 Hz: that doesn\'t slow these touches, but the top itself answers a little later.</string>
     <string name="check_slow_top_set">You can change that with Set the top to 120 Hz, below.</string>
     <string name="check_slow_delivery">Taps take %1$d ms to arrive, more than usual (about 2 ms). Close apps running in the background and check again.</string>
     <string name="acc_title">Accuracy per tool</string>

@@ -183,8 +183,8 @@
     <string name="fix_refresh_title">Frecuencia de la pantalla de arriba</string>
     <string name="fix_refresh_fast">120 Hz o más</string>
     <string name="fix_refresh_slow">menos de 120 Hz</string>
-    <string name="fix_refresh_fast_desc">La pantalla de arriba va a 120 Hz o más. La de abajo sigue el ritmo de la de arriba, así que una pantalla de arriba más lenta podría retrasar lo que muestra.</string>
-    <string name="fix_refresh_slow_desc">La pantalla de arriba va a menos de 120 Hz. La de abajo sigue el ritmo de la de arriba, así que los toques en ella pueden verse un poco más tarde. 120 Hz gasta un poco más de batería.</string>
+    <string name="fix_refresh_fast_desc">La pantalla de arriba va a 120 Hz o más, así que responde rápido a los toques y al mando. Los toques en la pantalla de abajo no dependen de esto.</string>
+    <string name="fix_refresh_slow_desc">La pantalla de arriba va a menos de 120 Hz, así que muestra lo que haces un poco más tarde. Esto no afecta a los toques en la pantalla de abajo. 120 Hz gasta un poco más de batería.</string>
     <string name="fix_refresh_set">Poner la pantalla de arriba a 120 Hz</string>
     <string name="fix_refresh_held">Pocket Nuts mantiene ahora la frecuencia de actualización de la pantalla de arriba. Hinge no la toca hasta que Pocket Nuts la suelte.</string>
     <string name="fix_edge_title">Atrás desde el borde abajo</string>
@@ -214,7 +214,7 @@
     <string name="check_desc">Unos 30 s: toca los 20 objetivos de la pantalla de abajo según aparecen. Hinge mide lo rápido que llegan los toques y cuáles pierde el panel.</string>
     <string name="check_good">El táctil va bien: los toques llegan en %1$d ms, %2$d de %3$d registrados.</string>
     <string name="check_missed">%1$d de %2$d objetivos se quedaron sin toque. Si los tocaste, el panel no los vio: presiona un poco más o usa el dedo.</string>
-    <string name="check_slow_top">La pantalla de arriba va a menos de 120 Hz, así que la de abajo puede mostrar los toques un poco más tarde.</string>
+    <string name="check_slow_top">La pantalla de arriba va a menos de 120 Hz: eso no retrasa estos toques, pero la propia pantalla de arriba responde un poco más tarde.</string>
     <string name="check_slow_top_set">Puedes cambiarlo con Poner la pantalla de arriba a 120 Hz, abajo.</string>
     <string name="check_slow_delivery">Los toques tardan %1$d ms en llegar, más de lo normal (unos 2 ms). Cierra apps en segundo plano y vuelve a comprobar.</string>
     <string name="acc_title">Precisión por herramienta</string>

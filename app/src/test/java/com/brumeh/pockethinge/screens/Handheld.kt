@@ -279,7 +279,10 @@ abstract class Device(protected val rule: ComposeTestRule) : AutoCloseable {
  * The real app (MainActivity, its view models, its key handling) on the top screen, driven by pad keys only. The
  * app's two clocks, Compose's and Android's, move together one frame at a time, so a press has an exact time.
  */
-class Handheld(rule: ComposeTestRule, lang: String = "en", scale: Float = 1f, root: Boolean = true, prefs: Map<String, Map<String, Any>> = emptyMap()) : Device(rule) {
+class Handheld(
+    rule: ComposeTestRule, lang: String = "en", scale: Float = 1f, root: Boolean = true, prefs: Map<String, Map<String, Any>> = emptyMap(),
+    answers: Map<String, String> = emptyMap(),
+) : Device(rule) {
     private val controller: org.robolectric.android.controller.ActivityController<MainActivity>
     val activity: MainActivity get() = controller.get()
     override val railDp = RAIL
@@ -288,6 +291,7 @@ class Handheld(rule: ComposeTestRule, lang: String = "en", scale: Float = 1f, ro
         FakeShell.on = root
         FakeShell.answers.clear()
         FakeShell.answers[SCREEN_MODE] = "1"
+        FakeShell.answers.putAll(answers)
         org.robolectric.shadows.ShadowBuild.setManufacturer("AYANEO")
         org.robolectric.shadows.ShadowBuild.setModel("Pocket DS")
         RuntimeEnvironment.setQualifiers("$lang-w${Screen.TOP.w}dp-h${Screen.TOP.h}dp-land-${Screen.TOP.dpi}dpi")

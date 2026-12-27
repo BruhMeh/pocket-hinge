@@ -22,7 +22,7 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
     @get:Rule val rule = createEmptyComposeRule()
     @get:Rule val name = org.junit.rules.TestName()
 
-    private fun device(root: Boolean = true, prefs: Map<String, Map<String, Any>> = emptyMap(), test: Handheld.() -> Unit) = Handheld(rule, lang, scale, root, prefs).use {
+    private fun device(root: Boolean = true, prefs: Map<String, Map<String, Any>> = emptyMap(), answers: Map<String, String> = emptyMap(), test: Handheld.() -> Unit) = Handheld(rule, lang, scale, root, prefs, answers).use {
         try {
             it.test()
         } catch (e: Throwable) {
@@ -172,6 +172,19 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
         val w = walk(watch = listOf(text("swap_nothing")))
         assertEquals(emptyList<String>(), w.disabledCut())
         assertTrue("the reason is never whole on screen", text("swap_nothing") in w.textsSeen)
+    }
+
+    // --- texts that depend on a reading ---
+
+    /** The top below 120 Hz: Touch says so, whole, with Set the top to 120 Hz reachable. */
+    @Test fun touchSaysTheTopIsSlow() = device(answers = mapOf("settings get system min_refresh_rate" to "60.0,60.0")) {
+        open(5)
+        val slow = text("fix_refresh_slow_desc")
+        val w = walk(watch = listOf(slow))
+        assertTrue("the slow text is never whole on screen", slow in w.textsSeen)
+        // Its own controls only: the page walk reports the rest of the page.
+        val set = w.seen().firstOrNull { it.label == text("fix_refresh_set") }
+        assertTrue("Set the top to 120 Hz is not reached whole: $set", set != null && set.label in w.stops && set.whole)
     }
 
     // --- quick presses and touch ---

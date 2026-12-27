@@ -60,7 +60,7 @@ object PinRules {
 
 /** `min,peak` of the top screen's refresh rate settings; Hz as numbers, null when unset. */
 data class TopRefresh(val min: Float?, val peak: Float?) {
-    /** The bottom screen is composed on the top's vsync: below 120 Hz a bottom touch shows a frame later. */
+    /** Below 120 Hz the top shows what is done on it later; touches on the bottom screen don't change with it (measured with a finger). */
     val fast: Boolean get() = (min ?: 0f) >= FAST && (peak ?: 0f) >= FAST
 
     companion object {
