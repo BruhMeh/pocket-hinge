@@ -183,8 +183,8 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
         val w = walk(watch = listOf(slow))
         assertTrue("the slow text is never whole on screen", slow in w.textsSeen)
         // Its own controls only: the page walk reports the rest of the page.
-        val set = w.seen().firstOrNull { it.label == text("fix_refresh_set") }
-        assertTrue("Set the top to 120 Hz is not reached whole: $set", set != null && set.label in w.stops && set.whole)
+        val set = text("fix_refresh_set")
+        assertEquals(emptyList<String>(), w.problems(listOf(set)).filter { set in it })
     }
 
     // --- quick presses and touch ---
