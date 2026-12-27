@@ -159,7 +159,7 @@ class ShellManager(context: Context) {
     companion object {
         private const val TAG = "PocketHingeShell"
 
-        /** About 2.5 minutes: every 2 s for the first 30 s, then every 10 s. */
+        /** About 2 minutes: every 2 s for the first 30 s, then every 10 s for 90 s. */
         val LATE_WAITS: List<Long> = List(15) { 2_000L } + List(9) { 10_000L }
     }
 }
