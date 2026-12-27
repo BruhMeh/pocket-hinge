@@ -134,7 +134,8 @@ instead, with its six tiles in one row above the tabs; Touchpad is off there, as
 Screens offers Top off instead of Bottom off (with root). The same rules apply to whichever screen the panel is on.
 
 It steps aside for an app that can use the other screen: dual-screen emulators (melonDS, Azahar and the other Citra
-forks, Lime3DS, Cemu, SeedlessDS), an app set to open on the bottom (while a game runs on top), and any app you allow
+forks, Lime3DS, Cemu, SeedlessDS), apps with their own page there (Peanuts Native, PokeDaisy, 3comp), an app set to
+open on the bottom (while a game runs on top), and any app you allow
 with "Can use the other screen" on its page in Apps. Such an app keeps the other screen while it is on either screen.
 A launcher or frontend (RetroHRAI, Jump, ZNeko, ES-DE, Cocoon and others) keeps it only while you browse in it: once
 it starts a game, the panel takes the other screen, and when you are back in the frontend, its own view returns. The
