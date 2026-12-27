@@ -228,7 +228,42 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
         assertTrue("the next Down does not move", focused()?.label != start)
     }
 
+    // --- the motion sensor card ---
+
+    /** The sensor file as root reads it, turned as before firmware 20261226. */
+    private val turnedSensor = mapOf(
+        com.brumeh.pockethinge.input.GyroCommands.read(com.brumeh.pockethinge.input.GyroFix.FILE) to
+            java.util.Base64.getEncoder().encodeToString(TURNED.toByteArray()) + "\nsystem:system 600 u:object_r:vendor_persist_sensors_file:s0",
+    )
+
+    @Test fun motionSensorCardOffersTheFixWithAConfirm() = device(answers = turnedSensor) {
+        open(1)
+        val fix = text("gyro_fix")
+        walks()
+        goTo(fix)
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals("focus in the open confirm", text("cancel"), focused()?.label)
+        assertTrue("the warning is cut", whole(text("gyro_fix_ask")))
+        press(KeyEvent.KEYCODE_BUTTON_B)
+        assertEquals(fix, focused()?.label)
+        assertTrue("B wrote to the sensor", FakeShell.commands.none { "base64 -d" in it })
+    }
+
+    @Test fun motionSensorNoticeOnHomeTakesTheFirstFocus() = device(prefs = mapOf("gyro" to mapOf("notice" to "NEW"))) {
+        assertEquals(text("gyro_ok"), focused()?.label)
+        assertTrue("the notice is cut", whole(text("gyro_fw_right_new")))
+        // Past the click guard that the arrival armed.
+        frames(1000)
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        assertTrue("OK left the notice", !shows(text("gyro_fw_right_new")))
+        focusOnPage("after OK")
+        open(1)
+        assertTrue("one OK clears it on Input too", !shows(text("gyro_fw_right_new")))
+    }
+
     companion object {
+        const val TURNED = """{"icm4x6xx_0_platform.orient":{"owner":"sns_icm4x6xx","x":{"type":"str","ver":"0","data":"-x"},"y":{"type":"str","ver":"0","data":"-y"},"z":{"type":"str","ver":"0","data":"+z"}}}"""
+
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0} x{1}")
         fun windows(): List<Array<Any>> = matrix()

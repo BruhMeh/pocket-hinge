@@ -86,6 +86,8 @@ class PocketHingeApp : Application() {
     lateinit var automation: Automation
     lateinit var touchpad: Touchpad
         private set
+    lateinit var gyro: com.brumeh.pockethinge.input.GyroSensor
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -116,6 +118,8 @@ class PocketHingeApp : Application() {
         panel = Panel(this, shell)
         automation = Automation(this)
         touchpad = Touchpad(this)
+        // Not registered with Safety: its fix is a repair the user asked for, taken back only by its own Undo.
+        gyro = com.brumeh.pockethinge.input.GyroSensor(this, shell)
         guard()
     }
 

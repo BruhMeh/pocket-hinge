@@ -130,8 +130,16 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             readFixes()
             deps.screenOff.refresh()
             readKeyboard()
+            deps.gyro.refresh()
         }
     }
+
+    /** The motion sensor fix: its card, the firmware notice and Safety's line. */
+    val gyro = deps.gyro.state
+    fun gyroFix() { viewModelScope.launch { deps.gyro.fix() } }
+    fun gyroUndo() { viewModelScope.launch { deps.gyro.undo() } }
+    fun gyroAcknowledge() = deps.gyro.acknowledge()
+    fun gyroOnceSeen() = deps.gyro.onceSeen()
 
     /** Access only, cheap enough to poll while the user flips switches in Settings or Shizuku. */
     fun refreshAccess() {

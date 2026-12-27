@@ -89,6 +89,7 @@ fun HomeScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     val update by vm.update.collectAsStateWithLifecycle()
     Page(R.string.nav_home, vm) {
         CrashCard(vm)
+        GyroNotice(vm)
         LockedCard(vm)
         // Without access most cards below are disabled: this card comes first and its button is where focus starts.
         if (state.backends.checked && !state.backends.hasShell) {

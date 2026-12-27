@@ -52,6 +52,7 @@ fun InputScreen(vm: HomeViewModel) {
         ControllerCard(vm, note = true)
         KeyboardCard(vm)
         TouchpadCard(vm)
+        GyroCard(vm)
     }
 }
 

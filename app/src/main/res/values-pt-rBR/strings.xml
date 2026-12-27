@@ -832,4 +832,40 @@
     <string name="ghost_next_protector">Último passo: grave sem a película. Tirá-la pode rasgá-la ou fazer ela deixar de colar.</string>
     <string name="ghost_next_support">Eles vieram em todas as rodadas. Fale com o suporte da AYANEO sobre a tela e envie o relato. Até lá, bloqueie o toque de baixo enquanto joga.</string>
     <string name="ghost_next_again">Grave de novo quando os toques costumam aparecer. Se falar com o suporte da AYANEO, envie o relato.</string>
+
+    <!-- Motion sensor fix -->
+    <string name="gyro_title">Sensor de movimento</string>
+    <string name="gyro_desc">Neste DS o sensor de movimento está configurado ao contrário: em jogos que miram com movimento, cima e baixo ficam trocados, e esquerda e direita também. Inclinar como um volante funciona.</string>
+    <string name="gyro_fw">O firmware 20261226 da AYANEO já deixa o sensor do jeito certo. Neste firmware, o Hinge pode corrigir aqui.</string>
+    <string name="gyro_fix">Corrigir o sensor de movimento</string>
+    <string name="gyro_fix_ask">Corrigir o sensor de movimento agora?</string>
+    <string name="gyro_fix_detail">O som e o movimento param por cerca de um segundo enquanto o sensor reinicia. Salve o jogo antes: se o DS travar, ele reinicia sozinho. Um jogo ou emulador que já corrige isso por conta própria vai ficar invertido; desligue a correção dele.</string>
+    <string name="gyro_fix_do">Corrigir</string>
+    <string name="gyro_fixing">Corrigindo…</string>
+    <string name="gyro_undoing">Desfazendo…</string>
+    <string name="gyro_done">Corrigido: o sensor de movimento agora está configurado do jeito certo.</string>
+    <string name="gyro_keeps">A correção fica depois de reiniciar, depois de Voltar tudo e depois de desinstalar o Hinge. Desfazer volta a configuração que este DS tinha. Não precisa desfazer antes de atualizar o firmware.</string>
+    <string name="gyro_restarted_fix">O DS reiniciou durante a correção. A correção foi aplicada.</string>
+    <string name="gyro_restarted_undo">O DS reiniciou enquanto desfazia. A configuração antiga voltou.</string>
+    <string name="gyro_undo_ask">Desfazer a correção?</string>
+    <string name="gyro_undo_detail">Cima e baixo, e esquerda e direita, voltam a ficar trocados. O som e o movimento param por cerca de um segundo, e se o DS travar ele reinicia sozinho.</string>
+    <string name="gyro_undo_do">Desfazer</string>
+    <string name="gyro_fail_nochange">Não deu para corrigir: a configuração não aceitou a mudança, então o Hinge pôs a antiga de volta. Nada mudou no DS.</string>
+    <string name="gyro_fail_restart">A correção foi salva, mas o sensor de movimento não reiniciou. Reinicie o DS para terminar: segure o botão de energia e toque em Reiniciar.</string>
+    <string name="gyro_undo_fail_nochange">Não deu para desfazer: a configuração não aceitou a mudança. A correção continua aplicada.</string>
+    <string name="gyro_undo_fail_restart">A configuração antiga foi salva, mas o sensor de movimento não reiniciou. Reinicie o DS para terminar: segure o botão de energia e toque em Reiniciar.</string>
+    <string name="gyro_fw_right_new">O firmware novo da AYANEO já deixa o sensor de movimento do jeito certo. A correção do Hinge não é mais necessária e não há nada para desfazer. Se um jogo ou emulador ficar invertido, desligue a correção de movimento dele.</string>
+    <string name="gyro_fw_right">Depois da atualização do firmware, o sensor de movimento está configurado do jeito certo. Não há nada para desfazer.</string>
+    <string name="gyro_fw_other">Uma atualização da AYANEO mudou a configuração do sensor de movimento depois da correção do Hinge. O Hinge deixa como está.</string>
+    <string name="gyro_fw_reverted">Uma atualização da AYANEO pôs a configuração antiga de volta.</string>
+    <string name="gyro_ok">OK</string>
+    <string name="gyro_unfinished">A configuração do sensor de movimento ficou pela metade: não é nem o valor antigo nem a correção. Volte ao original para deixar como era.</string>
+    <string name="gyro_put_back">Voltar ao original</string>
+    <string name="gyro_put_back_ask">Voltar a configuração original?</string>
+    <string name="gyro_put_back_detail">O Hinge grava de volta a cópia que guardou antes da correção. O som e o movimento param por cerca de um segundo, e se o DS travar ele reinicia sozinho.</string>
+    <string name="gyro_put_back_do">Voltar</string>
+    <string name="gyro_put_back_fail">Não deu para voltar ao original. Reinicie o DS normalmente e tente de novo aqui.</string>
+    <string name="gyro_fix_unfinished">A última correção não terminou. Nada mudou.</string>
+    <string name="gyro_undo_unfinished">O último desfazer não terminou. A correção continua aplicada.</string>
+    <string name="safe_gyro_kept">Fica: a correção do sensor de movimento. Voltar tudo, uma falha e a desinstalação não a tiram; desfaça em Controles › Sensor de movimento.</string>
 </resources>

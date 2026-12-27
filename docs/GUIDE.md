@@ -27,7 +27,8 @@ permission back.
 
 - **Home:** what each screen shows; Screenshot, Swap screens, Bottom off… and Close bottom app; the controller lock;
   Pocket Nuts' state; the bottom panel switch.
-- **Input:** which screen the controller drives (Top, Bottom or Follow touch); the bottom keyboard; the touchpad.
+- **Input:** which screen the controller drives (Top, Bottom or Follow touch); the bottom keyboard; the touchpad; the
+  motion sensor fix.
 - **Screens:** brightness for each screen or the same on both; a light tint over the bottom screen; one screen off;
   what a screenshot captures and how it is saved.
 - **Apps:** the apps you played, the one on top first. Each app's page: Open app, the screen it opens on, and what
@@ -195,6 +196,19 @@ Start it in Input › Touchpad or from the panel. The bottom screen moves a poin
 Pick the mode in Input › Touchpad, or switch while the touchpad runs with Mouse | Touch at the bottom left of the
 pad. Mouse is the default when Hinge has Shizuku or root. Done, on the bottom screen, ends it, and so does turning
 the screen off. Speed: Slow, Normal or Fast.
+
+## Motion sensor
+
+On firmware older than AYANEO's 20261226, the Pocket DS's motion sensor is set turned around: in games that aim with
+motion, up and down are swapped, and so are left and right. With root, Input › Motion sensor offers to fix it. Firmware
+20261226 sets it right by itself, and then the card doesn't show.
+
+- Hinge reads the setting first and offers the fix only when it is exactly the turned one. It keeps a copy of the
+  original, writes over the same file, reads it back and restarts the sensor: sound and motion stop for about a second.
+- The fix stays after a restart, after Put everything back and after uninstalling Hinge. Undo, on the same card, puts
+  back the setting this DS had. Undo it there before uninstalling if you want the old setting back.
+- After a firmware update Hinge no longer offers Undo and never writes the old setting over what the firmware set.
+- A game or emulator that corrects the sensor by itself comes out reversed after the fix: turn its own correction off.
 
 ## Automation
 

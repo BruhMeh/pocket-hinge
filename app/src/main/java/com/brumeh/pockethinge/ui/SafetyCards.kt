@@ -99,6 +99,9 @@ fun SafetyCard(vm: HomeViewModel) {
                 )
             }
         }
+        // Not one of the list's entries: Put everything back leaves it, and its own card undoes it.
+        val gyro by vm.gyro.collectAsStateWithLifecycle()
+        if (gyro.kept) Desc(stringResource(R.string.safe_gyro_kept))
         if (s.failed) WarnLine(stringResource(R.string.safe_failed))
         else if (s.heldLeft) Desc(stringResource(R.string.safe_held_left))
         if (confirm.open) {

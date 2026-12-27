@@ -855,4 +855,40 @@
     <string name="ghost_next_protector">Last step: record without the screen protector. Removing it can tear it or stop it sticking.</string>
     <string name="ghost_next_support">They came in every round. Contact AYANEO support about the screen and send them the report. Until then, lock bottom touch while you play.</string>
     <string name="ghost_next_again">Record again when the touches usually happen. If you contact AYANEO support, send them the report.</string>
+
+    <!-- Motion sensor fix -->
+    <string name="gyro_title">Motion sensor</string>
+    <string name="gyro_desc">On this DS the motion sensor is set turned around: in games that aim with motion, up and down are swapped, and so are left and right. Tilting like a steering wheel works.</string>
+    <string name="gyro_fw">AYANEO\'s firmware 20261226 already sets it the right way. On this firmware, Hinge can fix it here.</string>
+    <string name="gyro_fix">Fix the motion sensor</string>
+    <string name="gyro_fix_ask">Fix the motion sensor now?</string>
+    <string name="gyro_fix_detail">Sound and motion stop for about a second while the sensor restarts. Save your game first: if the DS hangs, it restarts by itself. A game or emulator that already corrects this by itself will come out reversed; turn its own correction off.</string>
+    <string name="gyro_fix_do">Fix</string>
+    <string name="gyro_fixing">Fixing…</string>
+    <string name="gyro_undoing">Undoing…</string>
+    <string name="gyro_done">Fixed: the motion sensor is now set the right way.</string>
+    <string name="gyro_keeps">The fix stays after a restart, after Put everything back and after uninstalling Hinge. Undo puts back the setting this DS had. You don\'t need to undo it before a firmware update.</string>
+    <string name="gyro_restarted_fix">The DS restarted during the fix. The fix is in.</string>
+    <string name="gyro_restarted_undo">The DS restarted during the undo. The old setting is back.</string>
+    <string name="gyro_undo_ask">Undo the fix?</string>
+    <string name="gyro_undo_detail">Up and down, and left and right, go back to swapped. Sound and motion stop for about a second, and if the DS hangs it restarts by itself.</string>
+    <string name="gyro_undo_do">Undo</string>
+    <string name="gyro_fail_nochange">Couldn\'t fix it: the setting didn\'t take the change, so Hinge put the old one back. Nothing on the DS changed.</string>
+    <string name="gyro_fail_restart">The fix is saved, but the motion sensor didn\'t restart. Restart the DS to finish: hold the power button, then tap Restart.</string>
+    <string name="gyro_undo_fail_nochange">Couldn\'t undo it: the setting didn\'t take the change. The fix is still in.</string>
+    <string name="gyro_undo_fail_restart">The old setting is saved, but the motion sensor didn\'t restart. Restart the DS to finish: hold the power button, then tap Restart.</string>
+    <string name="gyro_fw_right_new">AYANEO\'s new firmware already sets the motion sensor the right way. Hinge\'s fix is no longer needed and there\'s nothing to undo. If a game or emulator comes out reversed, turn off its own motion correction.</string>
+    <string name="gyro_fw_right">After the firmware update, the motion sensor is set the right way. There\'s nothing to undo.</string>
+    <string name="gyro_fw_other">An AYANEO update changed the motion sensor setting after Hinge\'s fix. Hinge leaves it as it is.</string>
+    <string name="gyro_fw_reverted">An AYANEO update put the old setting back.</string>
+    <string name="gyro_ok">OK</string>
+    <string name="gyro_unfinished">The motion sensor setting was left unfinished: it is neither the old value nor the fix. Put the original back to make it as it was.</string>
+    <string name="gyro_put_back">Put the original back</string>
+    <string name="gyro_put_back_ask">Put the original setting back?</string>
+    <string name="gyro_put_back_detail">Hinge writes back the copy it kept before the fix. Sound and motion stop for about a second, and if the DS hangs it restarts by itself.</string>
+    <string name="gyro_put_back_do">Put back</string>
+    <string name="gyro_put_back_fail">Couldn\'t put the original back. Restart the DS normally, then try again here.</string>
+    <string name="gyro_fix_unfinished">The last fix didn\'t finish. Nothing changed.</string>
+    <string name="gyro_undo_unfinished">The last undo didn\'t finish. The fix is still in.</string>
+    <string name="safe_gyro_kept">Kept: the motion sensor fix. Put everything back, a crash and uninstalling leave it in; undo it in Input › Motion sensor.</string>
 </resources>
