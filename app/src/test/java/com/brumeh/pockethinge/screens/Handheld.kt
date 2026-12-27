@@ -148,9 +148,10 @@ abstract class Device(protected val rule: ComposeTestRule) : AutoCloseable {
     protected open fun windows(): List<android.view.View> = android.view.inspector.WindowInspector.getGlobalWindowViews()
 
     /** Every window's tree as it is now. The rule's own finders wait for idle first, which moves the clock between two presses. */
-    protected fun roots(): List<SemanticsNode> {
+    protected fun roots(merged: Boolean = true): List<SemanticsNode> {
         fun under(v: android.view.View): List<SemanticsNode> = when (v) {
-            is androidx.compose.ui.platform.ViewRootForTest -> listOf(v.semanticsOwner.rootSemanticsNode)
+            // Merged: a control with the words inside it, as a person reads it. Unmerged: each text with its own layout.
+            is androidx.compose.ui.platform.ViewRootForTest -> listOf(if (merged) v.semanticsOwner.rootSemanticsNode else v.semanticsOwner.unmergedRootSemanticsNode)
             is android.view.ViewGroup -> (0 until v.childCount).flatMap { under(v.getChildAt(it)) }
             else -> emptyList()
         }
@@ -212,7 +213,7 @@ abstract class Device(protected val rule: ComposeTestRule) : AutoCloseable {
     fun texts(): List<String> {
         fun all(n: SemanticsNode): List<String> =
             (if (n.boundsInRoot.height > 0) n.config.getOrNull(SemanticsProperties.Text)?.map { it.text }.orEmpty() else emptyList()) + n.children.flatMap(::all)
-        return roots().flatMap(::all).filter { it.isNotBlank() }.distinct()
+        return roots(merged = false).flatMap(::all).filter { it.isNotBlank() }.distinct()
     }
 
     fun shows(text: String): Boolean {
@@ -220,10 +221,11 @@ abstract class Device(protected val rule: ComposeTestRule) : AutoCloseable {
         return roots().any(::has)
     }
 
+    /** The text node that says exactly [text], with its own layout. */
     fun node(text: String): SemanticsNode {
         fun find(n: SemanticsNode): SemanticsNode? =
             if (n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true) n else n.children.firstNotNullOfOrNull(::find)
-        return roots().firstNotNullOfOrNull(::find) ?: error("not on screen: $text")
+        return roots(merged = false).firstNotNullOfOrNull(::find) ?: error("not on screen: $text")
     }
 
     /** The place of the text with exactly [text]: what shows of it, and all of it. */
@@ -258,7 +260,7 @@ abstract class Device(protected val rule: ComposeTestRule) : AutoCloseable {
             }
             n.children.forEach(::visit)
         }
-        roots().forEach(::visit)
+        roots(merged = false).forEach(::visit)
         return out
     }
 
