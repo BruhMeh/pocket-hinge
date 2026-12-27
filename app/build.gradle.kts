@@ -67,6 +67,13 @@ android {
         compose = true
         buildConfig = true
     }
+    // The screen tests read the app's own texts, fonts and assets.
+    testOptions.unitTests.isIncludeAndroidResources = true
+}
+
+// -Pscreens=all runs the screen tests in every language and font size; without it, one window each.
+tasks.withType<Test>().configureEach {
+    systemProperty("screens", providers.gradleProperty("screens").getOrElse(""))
 }
 
 dependencies {
@@ -86,6 +93,10 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    // The screen tests: the real app on the PC, in Android 13 without a device.
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
 }
 
 base.archivesName = "PocketHinge-${android.defaultConfig.versionName}"
