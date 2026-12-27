@@ -4,12 +4,14 @@
 # lines, also saved as $OUT/summary.txt.
 # Exit codes: 0 all passed, 1 a check failed (or the state was not put back), 2 could not start, 3 unstable only,
 # 4 cut short.
-# The caller sets OUT and may define: evidence <n> (pictures and log of failure n), suite_restore (put the device
-# back, prints nothing it needs), state_back (prints "yes" or "no: <what differs>"), and SUITE_INFO_* values.
+# The caller sets OUT and may define: evidence <n> (pictures and log of failure n), after_attempt <area> <attempt>
+# (run after each attempt of an area), suite_restore (put the device back), state_back (prints "yes" or
+# "no: <what differs>"), and SUITE_INFO_* values.
 
 pass=0; fail=0; unstable=0; NFAIL=0
 FAILED_LIST=""; UNSTABLE_LIST=""; NOT_RUN_LIST=""   # one "area: what" per line
 AREA=""; CUR_FAILS=""; ATTEMPT=1; CUT=0; STOPPED=""; PLAN_LEFT=""; SUITE_T0=$(date +%s)
+HARD_LIST=""; HARD_REPORTED=0   # failures no retry can undo, and how many of them an area has already reported
 
 ok() { echo "  PASS: $1"; pass=$((pass+1)); }
 no() {
@@ -20,6 +22,11 @@ check() { if [ "$1" = "$2" ]; then ok "$3"; else no "$3 (got '$1', want '$2')"; 
 # A part of an area that cannot run here (no game, no app): listed under "not run", never as passed.
 skip() { echo "  (skipped: $1)"; NOT_RUN_LIST="$NOT_RUN_LIST$AREA: $1"$'\n'; }
 
+# A failure no retry can undo (a crash or ANR of the app under test, found in any attempt): kept, and counted as
+# failed at the end unless an area already reported it (that area sets HARD_REPORTED to hard_count).
+hard_fail() { HARD_LIST="$HARD_LIST$1"$'\n'; echo "  HARD FAIL: $1"; }
+hard_count() { printf '%s\n' "$HARD_LIST" | sed '/^$/d' | wc -l | tr -d ' '; }
+
 # The same check in both attempts, whatever values its message carries.
 fkey() { sed -E "s/ \(got '.*', want '.*'\)$//; s/ \(top is [^)]*\)$//"; }
 slug() { echo "$1" | tr -c 'A-Za-z0-9\n' '-' | tr -s '-' | sed 's/-$//'; }
@@ -29,11 +36,13 @@ run_area() {
   local name=$1 fn=$2 p0=$pass f0=$fail n0=$NOT_RUN_LIST first second m log
   AREA=$name; echo "== $name"
   CUR_FAILS=""; ATTEMPT=1; $fn
+  declare -F after_attempt >/dev/null && after_attempt "$name" 1
   [ $fail -eq $f0 ] && return 0
   first=$CUR_FAILS; log="$OUT/area-$(slug "$name")-again.log"
   echo "  (failed: running the area again by itself, log $log)"
   pass=$p0; fail=$f0; NOT_RUN_LIST=$n0; CUR_FAILS=""; ATTEMPT=2
   $fn > "$log" 2>&1
+  declare -F after_attempt >/dev/null && after_attempt "$name" 2
   second=$CUR_FAILS
   while IFS= read -r m; do
     [ -n "$m" ] || continue
@@ -77,13 +86,20 @@ suite_finish() {
   fi
   back="not checked"; [ -z "$STOPPED" ] && declare -F state_back >/dev/null && back=$(state_back)
   case "$back" in yes|"not checked") ;; *) FAILED_LIST="${FAILED_LIST}End: state not put back"$'\n'; fail=$((fail+1)) ;; esac
+  local h n=0
+  while IFS= read -r h; do
+    [ -n "$h" ] || continue; n=$((n+1)); [ $n -le $HARD_REPORTED ] && continue
+    FAILED_LIST="$FAILED_LIST$h"$'\n'; fail=$((fail+1))
+  done <<< "$HARD_LIST"
   dur=$(( $(date +%s) - SUITE_T0 ))
   if [ -n "$STOPPED" ]; then rc=2; RESULT="COULD NOT START: $STOPPED"
   elif [ $CUT = 1 ]; then rc=4; RESULT="CUT SHORT"
   elif [ $fail -gt 0 ]; then rc=1; RESULT="FAILED"
   elif [ $unstable -gt 0 ]; then rc=3; RESULT="UNSTABLE"
   else rc=0; RESULT="PASSED"; fi
-  items=$( { printf '%s' "$FAILED_LIST" | sed '/^$/d; s/^/Failed: /'
+  # A crash or ANR comes first: it is what must be read even when the list is cut.
+  items=$( { printf '%s\n' "$FAILED_LIST" | grep -E ': (crash|ANR): ' | sed 's/^/Failed: /'
+             printf '%s\n' "$FAILED_LIST" | grep -vE ': (crash|ANR): ' | sed '/^$/d; s/^/Failed: /'
              printf '%s' "$UNSTABLE_LIST" | sed '/^$/d; s/^/Unstable: /'
              printf '%s' "$NOT_RUN_LIST" | sed '/^$/d; s/^/Not run: /'; } | cut -c1-160)
   {

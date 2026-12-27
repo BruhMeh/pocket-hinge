@@ -171,7 +171,22 @@ state_back() {
 
 echo "== Pocket Hinge regression on $(S getprop ro.product.model), $PKG from $(basename "$APK") =="
 before > "$TMP/before.txt"
-A logcat -c
+A logcat -c; rm -f "$TMP/crash-seen.txt"
+# A crash or ANR of Hinge counts as failed whatever a retry says: the log is read after every attempt of an area and
+# before every clear (a clear would hide a crash from area 11), each hit kept once with the area it was found in.
+crash_scan() {
+  local k
+  A logcat -d -v time > "$TMP/crash-log.txt" 2>/dev/null
+  { grep -A2 "FATAL EXCEPTION" "$TMP/crash-log.txt" | grep -E "Process: $PKG(,| |$)" | sed 's/^/crash: /'
+    grep -E "ANR in $PKG( |\(|$)" "$TMP/crash-log.txt" | sed 's/^/ANR: /'; } > "$TMP/crash-hits.txt"
+  while IFS= read -r k; do
+    grep -qxF "$k" "$TMP/crash-seen.txt" 2>/dev/null && continue
+    echo "$k" >> "$TMP/crash-seen.txt"
+    hard_fail "$1: $(echo "$k" | sed -E 's/^(crash|ANR): [0-9-]+ ([0-9:]+)\.[0-9]+ [^)]*\): /\1: \2 /' | cut -c1-120)"
+  done < "$TMP/crash-hits.txt"
+}
+after_attempt() { crash_scan "$1 (attempt $2)"; }
+logclear() { crash_scan "$AREA (attempt $ATTEMPT)"; S logcat -c; }
 
 # A debug build's data through run-as, kept on this computer: the app can't write to /data/local/tmp, but it can read a
 # file pushed there. The first backup of the run is kept.
@@ -326,7 +341,7 @@ if installed "$RA"; then
   [ $up = 1 ] && { ok "RetroArch on the bottom: panel on the top screen"; shot panel-top; } || no "RetroArch on the bottom: panel on the top screen"
   panel_on 2 && no "no panel on the bottom over the game" || ok "no panel on the bottom over the game"
   # Screen off from the panel on top turns the top off; Keep and Undo show on the bottom, over the game.
-  S logcat -c
+  logclear
   S input -d 0 tap $TOP_WAKE; sleep 1.5; S input -d 0 tap $TOP_TILE_SCREENS; sleep 1.5
   S input -d 0 tap $TOP_SHEET_OFF; sleep 1.5; S input -d 0 tap $TOP_CONFIRM_OFF; sleep 2
   check "$(scr)" "1/Off/On" "panel on top: Top off powers the top panel off"
@@ -357,7 +372,7 @@ hinge; section Home
 # With root a screen goes off by its panel's power (SurfaceFlinger), without a mode change: a mode change reopens every
 # input device and a running emulator loses the pad.
 check "$(scr)" "$B_WAS" "both panels on at the start"
-S logcat -c
+logclear
 off_now; check "$(scr)" "1/On/Off" "Bottom off: bottom panel off, dual_display_mode unchanged"
 seen "Undo" && ok "countdown with Undo on the top screen" || no "countdown with Undo on the top screen"
 tap Undo; check "$(scr)" "$B_WAS" "Undo: both screens on"
@@ -557,11 +572,13 @@ area_6() {   # Uninstall watchdog
 
 # ---------------------------------------------------------------------------------------------------------------
 area_11() {   # Logcat
-A logcat -d > "$TMP/logcat.txt"
-# A crash block: "FATAL EXCEPTION" then "Process: <package>" (a plain "AndroidRuntime: Shutting down VM" is a command ending).
-CRASH=$(grep -A2 "FATAL EXCEPTION" "$TMP/logcat.txt" | grep -m1 "Process: $PKG")
-[ -z "$CRASH" ] && ok "no crash for Hinge" || no "crash: $CRASH"
-grep -q "ANR in $PKG" "$TMP/logcat.txt" && no "ANR in Hinge" || ok "no ANR"
+# Every crash or ANR of Hinge found during the run (each area's attempts, before each clear, and now), with its area.
+crash_scan "11 Logcat"
+local h
+while IFS= read -r h; do [ -n "$h" ] && no "$h"; done <<< "$HARD_LIST"
+HARD_REPORTED=$(hard_count)
+echo "$HARD_LIST" | grep -q ": crash: " || ok "no crash for Hinge"
+echo "$HARD_LIST" | grep -q ": ANR: " || ok "no ANR"
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -582,7 +599,7 @@ area_release() {   # Release build
   RINST=$($T adb -s "$SERIAL" install -r "$(NATIVE "$RELEASE_APK")" 2>&1)
   echo "$RINST" | grep -q Success && ok "release APK installs" || no "release APK installs: $RINST"
   S pm enable "$REL" >/dev/null   # disabled for the run when it was installed beside a debug build
-  S logcat -c
+  logclear
   S am start -W --display 0 -n "$REL/.MainActivity" >/dev/null; sleep 6
   S dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "$REL/.MainActivity" &&
     ok "release build opens" || { no "release build opens"; }

@@ -36,6 +36,8 @@ a_bad() { check "$(tries bad)" "never" "always wrong"; ok "fine part"; }
 a_wait() { ok "before the cut"; touch "$OUT/waiting"; sleep 30; ok "after the cut"; }
 a_many() { local i; for i in $(seq 1 30); do no "broken thing $i"; done; }
 a_skip() { skip "needs a game"; ok "the rest"; }
+# A crash found after the first try of "2 Crash" (as regression.sh's log scan reports it); the retry passes.
+after_attempt() { [ "$CASE" = crash ] && [ "$1" = "2 Crash" ] && [ "$2" = 1 ] && hard_fail "2 Crash (attempt 1): crash: Process: example.app, PID: 99"; true; }
 case $CASE in
   clean) run_plan "1 One|a_ok" "2 Two|a_ok" "3 Three (needs a flag)|-" ;;
   flaky) run_plan "1 One|a_ok" "2 Flaky|a_flaky" "3 Three|a_ok" ;;
@@ -43,12 +45,13 @@ case $CASE in
   cut)   run_plan "1 One|a_ok" "2 Long|a_wait" "3 Three|a_ok" "4 Four|a_ok" ;;
   many)  run_plan "1 Many|a_many" "2 Flaky|a_flaky" "3 Bad|a_bad" ;;
   back)  touch "$OUT/state-bad"; run_plan "1 One|a_ok" ;;
+  crash) run_plan "1 One|a_ok" "2 Crash|a_flaky" "3 Three|a_ok" ;;
   stop)  suite_stop "something needed is missing" ;;
 esac
 exit 0
 EOF
 export LIB="$HERE/suite-lib.sh"
-for c in clean flaky twice many back stop; do bash "$W/fake-suite.sh" "$W/$c" $c > "$W/$c.out" 2>&1; echo $? > "$W/$c.rc"; done
+for c in clean flaky twice many back stop crash; do bash "$W/fake-suite.sh" "$W/$c" $c > "$W/$c.out" 2>&1; echo $? > "$W/$c.rc"; done
 bash "$W/fake-suite.sh" "$W/cut" cut > "$W/cut.out" 2>&1 & P=$!
 for i in $(seq 1 50); do [ -f "$W/cut/waiting" ] && break; sleep 0.2; done; kill -TERM $P; wait $P; echo $? > "$W/cut.rc"
 
@@ -60,6 +63,7 @@ expect "run cut halfway" 4 "$(cat "$W/cut.rc")" "$W/cut/summary.txt" "suite: CUT
 [ -f "$W/cut/restored" ] && echo "OK   the cut run put the device back" || { echo "FAIL the cut run did not put the device back"; bad=1; }
 expect "more failures than lines" 1 "$(cat "$W/many.rc")" "$W/many/summary.txt" "suite: FAILED" "31 failed, 1 unstable" "^\.\.\. and 22 more in"
 expect "state not put back" 1 "$(cat "$W/back.rc")" "$W/back/summary.txt" "suite: FAILED" "^State put back: no: global:demo" "Failed: End: state not put back"
+expect "crash in a first try whose retry passes" 1 "$(cat "$W/crash.rc")" "$W/crash/summary.txt" "suite: FAILED" "1 failed, 1 unstable" "^Failed: 2 Crash \(attempt 1\): crash: "
 expect "could not start" 2 "$(cat "$W/stop.rc")" "$W/stop/summary.txt" "COULD NOT START: something needed is missing"
 [ -f "$W/stop/restored" ] && { echo "FAIL a stop before the start touched the device"; bad=1; } || echo "OK   a stop before the start changes nothing"
 
@@ -85,11 +89,17 @@ cmd=$1; shift
 case "$cmd" in
   get-state) echo device ;;
   install) echo Success ;;
-  push|logcat) ;;
+  push) ;;
+  logcat) case "$*" in *-c*) : > "$D/logbuf" ;; *-d*) cat "$D/logbuf" 2>/dev/null ;; esac ;;
   exec-out) case "$*" in *hinge_ui.xml*) ui ;; esac ;;
   shell)
     a="$*"
+    # FAKE_CRASH=1: Hinge crashes when area 15 starts RetroArch on the bottom, before that area clears the log.
+    [ "${FAKE_CRASH:-}" = 1 ] && [ ! -f "$D/crashed" ] && case "$a" in *"--display 2 -n"*) touch "$D/crashed"
+      printf '%s\n' "12-27 10:00:00.000 E/AndroidRuntime( 4321): FATAL EXCEPTION: main" "12-27 10:00:00.000 E/AndroidRuntime( 4321): Process: com.brumeh.pockethinge.debug, PID: 4321" >> "$D/logbuf" ;; esac
     case "$a" in
+      *"logcat -c"*) : > "$D/logbuf" ;;
+      *"logcat -d"*) cat "$D/logbuf" 2>/dev/null ;;
       *"getprop ro.product.model"*) echo "Test DS" ;;
       *"getprop ro.build.display.id"*) echo "fw-test" ;;
       *"--display-id"*) printf 'Display 111 (HWC display 0)\nDisplay 222 (HWC display 3)\n' ;;
@@ -124,6 +134,8 @@ rc=$(run_reg full "$HERE"); expect "whole suite on a fake device" 1 "$rc" "$W/fu
 d=$(grep -n "pm disable-user" "$W/dev/log" | head -1 | cut -d: -f1); e=$(grep -n "pm enable com.brumeh.pockethinge$" "$W/dev/log" | tail -1 | cut -d: -f1)
 [ -n "$d" ] && [ -n "$e" ] && [ "$e" -gt "$d" ] && echo "OK   the release build was disabled for the run and enabled again" || { echo "FAIL release build not enabled again"; bad=1; }
 grep -q "area-.*-again.log" "$W/full.out" && echo "OK   failed areas ran again by themselves" || { echo "FAIL no area ran again"; bad=1; }
+rc=$(run_reg crashlog "$HERE" FAKE_CRASH=1); expect "a crash before a log clear is still reported" 1 "$rc" "$W/crashlog/summary.txt" "suite: FAILED" "^Failed: (11 Logcat: )?15 A game on the bottom: the panel on top \(attempt 1\): crash: 10:00:00 Process: com.brumeh.pockethinge.debug, PID: 4321"
+[ -f "$W/dev/crashed" ] && echo "OK   the fake crash was injected" || { echo "FAIL the fake crash was not injected"; bad=1; }
 
 for c in clean flaky twice cut many; do echo "--- summary: $c"; cat "$W/$c/summary.txt"; done
 echo "--- summary: whole suite on a fake device"; cat "$W/full/summary.txt"
