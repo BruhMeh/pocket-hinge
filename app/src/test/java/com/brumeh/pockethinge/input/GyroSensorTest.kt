@@ -38,7 +38,11 @@ class SensorFile {
             command.trim() == "id -u" -> ShellResult(0, "0")
             // What the command prints, with its word before the bytes when it has one.
             command == read -> if (unreadable) ShellResult(1, "") else
-                ShellResult(0, (if ("printf 'b64:'" in command) "b64:" else "") + java.util.Base64.getEncoder().encodeToString(content.toByteArray()) + "\n" + meta)
+                ShellResult(
+                    0,
+                    (if ("printf 'b64:'" in command) "b64:" else "") + (if (brokenBase64) "" else java.util.Base64.getEncoder().encodeToString(content.toByteArray())) +
+                        "\n" + meta + (if ("%s" in command) " ${content.toByteArray().size}" else ""),
+                )
             command.startsWith("echo '") && GyroFix.FILE in command -> {
                 // What Hinge had on disk when it wrote: the mark must already be there.
                 markAtWrite += recordMark()
@@ -60,6 +64,8 @@ class SensorFile {
         var unreadable = false
         val writes = mutableListOf<String>()
         var onWrite: (() -> Unit)? = null
+        /** base64 can't read the file, stat still can. */
+        var brokenBase64 = false
         var restartsAsked = 0
         val markAtWrite = mutableListOf<Mark?>()
 
@@ -87,6 +93,7 @@ class GyroSensorTest {
         SensorFile.writes.clear()
         SensorFile.markAtWrite.clear()
         SensorFile.onWrite = null
+        SensorFile.brokenBase64 = false
         SensorFile.restartsAsked = 0
         runBlocking { app.shell.refresh() }
     }
@@ -214,6 +221,23 @@ class GyroSensorTest {
         assertEquals(GyroSensor.Line.FAIL_RESTART, gyro.state.value.line)
         gyro.onceSeen()
         assertEquals(GyroSensor.Line.FAIL_RESTART, gyro.state.value.line)
+    }
+
+    /** base64 fails but stat works: the pipe's status is tr's, so only the size tells it from an empty file. */
+    @Test fun theSizeTellsAFailedReadFromAnEmptyFile() = runBlocking {
+        val meta = "system:system 600 u:object_r:vendor_persist_sensors_file:s0"
+        assertNull("bytes missing", GyroCommands.parseRead("b64:\n$meta 178"))
+        assertNull("cut half way", GyroCommands.parseRead("b64:" + java.util.Base64.getEncoder().encodeToString(turned.take(60).toByteArray()) + "\n$meta 178"))
+        assertEquals("", GyroCommands.parseRead("b64:\n$meta 0")?.content)
+        assertEquals(turned, GyroCommands.parseRead("b64:" + java.util.Base64.getEncoder().encodeToString(turned.toByteArray()) + "\n$meta 178")?.content)
+        // That failed read on another build: the record stays.
+        gyro.refresh()
+        gyro.fix()
+        SensorFile.brokenBase64 = true
+        ShadowBuild.setFingerprint("AYANEO/PocketDS/kalama:13/01.00_20261226/1:user/release-keys")
+        gyro.refresh()
+        assertEquals(turned, gyro.record()?.original)
+        assertEquals(Card.HIDDEN, gyro.state.value.decision.card)
     }
 
     @Test fun aFailedReadKeepsTheRecord() = runBlocking {

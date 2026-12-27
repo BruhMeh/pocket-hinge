@@ -144,7 +144,6 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
         _state.update { it.copy(notice = FirmwareText.NONE) }
     }
 
-    /** The once line was shown. */
     /** The visit to Input ended: its once line goes, and so does a line that is not a restart line. */
     fun onceSeen() {
         prefs.edit().remove(ONCE).commit()
@@ -244,10 +243,11 @@ object GyroCommands {
     const val RESTART = "echo 1 > /sys/kernel/boot_adsp/ssr"
 
     /**
-     * `b64:` and the file's bytes as base64 on one line, then `owner:group mode context`. The word tells an empty file
-     * (a write cut after `cat >` emptied it) from a read that failed.
+     * `b64:` and the file's bytes as base64 on one line, then `owner:group mode context size`. The word and the size tell
+     * an empty file (a write cut after `cat >` emptied it) from a read that failed or was cut: the pipe's status is tr's,
+     * so a base64 that can't read the file still ends with stat's line.
      */
-    fun read(file: String) = "printf 'b64:' && base64 $file | tr -d '\\n' && echo && stat -c '%U:%G %a %C' $file"
+    fun read(file: String) = "printf 'b64:' && base64 $file | tr -d '\\n' && echo && stat -c '%U:%G %a %C %s' $file"
 
     fun parseRead(out: String): GyroSensor.Read? {
         val lines = out.lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -255,7 +255,7 @@ object GyroCommands {
         if (at < 0 || at + 1 >= lines.size) return null
         val bytes = runCatching { java.util.Base64.getDecoder().decode(lines[at].removePrefix("b64:")) }.getOrNull() ?: return null
         val meta = lines[at + 1].split(' ')
-        if (meta.size != 3) return null
+        if (meta.size != 4 || meta[3].toIntOrNull() != bytes.size) return null
         return GyroSensor.Read(String(bytes, Charsets.ISO_8859_1), meta[0], meta[1], meta[2])
     }
 

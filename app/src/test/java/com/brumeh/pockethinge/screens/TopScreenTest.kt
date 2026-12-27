@@ -233,7 +233,7 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
     /** The sensor file as root reads it, turned as before firmware 20261226. */
     private val turnedSensor = mapOf(
         com.brumeh.pockethinge.input.GyroCommands.read(com.brumeh.pockethinge.input.GyroFix.FILE) to
-            "b64:" + java.util.Base64.getEncoder().encodeToString(TURNED.toByteArray()) + "\nsystem:system 600 u:object_r:vendor_persist_sensors_file:s0",
+            "b64:" + java.util.Base64.getEncoder().encodeToString(TURNED.toByteArray()) + "\nsystem:system 600 u:object_r:vendor_persist_sensors_file:s0 ${TURNED.length}",
     )
 
     @Test fun motionSensorCardOffersTheFixWithAConfirm() = device(answers = turnedSensor) {
