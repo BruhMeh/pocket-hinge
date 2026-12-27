@@ -20,7 +20,11 @@ object GyroFix {
      * Hinge's record of a fix: the file as it was before (its bytes and its owner, mode and SELinux context, to compare
      * and restore), the build fingerprint at the time, and the mark of an operation that may not have finished.
      */
-    data class Record(val original: String, val owner: String, val mode: String, val context: String, val build: String, val mark: Mark = Mark.NONE)
+    data class Record(
+        val original: String, val owner: String, val mode: String, val context: String, val build: String, val mark: Mark = Mark.NONE,
+        /** The boot count when the mark was set; null in a record from before it was kept. */
+        val boot: Int? = null,
+    )
 
     enum class Card { HIDDEN, OFFERED, DONE, UNFINISHED, FIRMWARE_CHANGED }
 

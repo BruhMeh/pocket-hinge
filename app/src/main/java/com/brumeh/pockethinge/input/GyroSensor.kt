@@ -78,7 +78,18 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
         // Only the Pocket DS has this file, and only root can read it.
         val root = shell.status.value.hasRoot && com.brumeh.pockethinge.ui.isPocketDs(Build.MANUFACTURER, Build.MODEL)
         val read = if (root) read() else null
-        val d = GyroFix.decide(root, read?.content, record(), build, Build.DISPLAY.orEmpty())
+        val rec = record()
+        val decided = GyroFix.decide(root, read?.content, rec, build, Build.DISPLAY.orEmpty())
+        // A mark from this same boot: Hinge stopped before the sensor restart and the DS never restarted, so the sensor
+        // still runs the old setting. The restart line instead of "the DS restarted".
+        val sameBoot = rec?.boot != null && rec.boot == bootCount()
+        val restartLine = when (decided.once) {
+            Once.RESTARTED_FIX -> Line.FAIL_RESTART
+            Once.RESTARTED_UNDO -> Line.UNDO_FAIL_RESTART
+            else -> null
+        }?.takeIf { sameBoot }
+        val d = if (restartLine != null) decided.copy(once = Once.NONE) else decided
+        if (restartLine != null) line(restartLine)
         // What the card must still say is stored first: a kill as the record goes must not lose it.
         if (d.once != Once.NONE) prefs.edit().putString(ONCE, d.once.name).commit()
         if (d.text != FirmwareText.NONE) prefs.edit().putString(NOTICE, d.text.name).commit()
@@ -107,7 +118,7 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
         val old = record()
         if (!GyroFix.mayFix(r.content, old)) return@operate
         val target = GyroFix.fixed(r.content) ?: return@operate
-        val rec = Record(r.content, r.owner, r.mode, r.context, build, Mark.FIXING)
+        val rec = Record(r.content, r.owner, r.mode, r.context, build, Mark.FIXING, bootCount())
         if (!save(rec)) return@operate
         if (!writeChecked(target, rec)) {
             // The copy back; only a read-back that matches it lets the record go.
@@ -125,7 +136,7 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
         val rec = record() ?: return@operate
         // Nothing is written to a file that can't be read first.
         if (!GyroFix.mayPutBack(rec, build) || read() == null) return@operate
-        if (!save(rec.copy(mark = Mark.UNDOING))) return@operate
+        if (!save(rec.copy(mark = Mark.UNDOING, boot = bootCount()))) return@operate
         if (!writeChecked(rec.original, rec)) {
             val now = read()?.content
             save(rec.copy(mark = Mark.NONE))
@@ -207,6 +218,7 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
             String(Base64.decode(o.getString("original"), Base64.NO_WRAP), Charsets.ISO_8859_1),
             o.getString("owner"), o.getString("mode"), o.getString("context"), o.getString("build"),
             Mark.entries.firstOrNull { it.name == o.optString("mark") } ?: Mark.NONE,
+            if (o.has("boot")) o.getInt("boot") else null,
         )
     }.getOrNull()
 
@@ -215,6 +227,7 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
         val o = JSONObject()
             .put("original", Base64.encodeToString(r.original.toByteArray(Charsets.ISO_8859_1), Base64.NO_WRAP))
             .put("owner", r.owner).put("mode", r.mode).put("context", r.context).put("build", r.build).put("mark", r.mark.name)
+            .apply { r.boot?.let { put("boot", it) } }
         val tmp = File(recordFile.path + ".new")
         FileOutputStream(tmp).use { it.write(o.toString().toByteArray()); it.fd.sync() }
         java.nio.file.Files.move(tmp.toPath(), recordFile.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)

@@ -240,6 +240,56 @@ class GyroSensorTest {
         assertEquals(Card.HIDDEN, gyro.state.value.decision.card)
     }
 
+    private fun boot(n: Int) = android.provider.Settings.Global.putInt(app.contentResolver, android.provider.Settings.Global.BOOT_COUNT, n)
+
+    /**
+     * Hinge died after the write and before the sensor restart, and the DS did not restart: the same boot asks for a
+     * restart (the sensor still runs the old setting); another boot, or a record from before the field, says it restarted.
+     */
+    @Test fun aMarkFromThisBootAsksForARestart() = runBlocking {
+        boot(5)
+        SensorFile.content = right
+        gyro.save(rec(Mark.FIXING).copy(boot = 5))
+        gyro.refresh()
+        assertEquals(Card.DONE, gyro.state.value.decision.card)
+        assertEquals(GyroFix.Once.NONE, gyro.state.value.once)
+        assertEquals(GyroSensor.Line.FAIL_RESTART, gyro.state.value.line)
+        // The line goes once the DS has restarted.
+        boot(6)
+        gyro.refresh()
+        assertEquals(GyroSensor.Line.NONE, gyro.state.value.line)
+
+        for ((b, label) in listOf(4 to "another boot", null to "no field")) {
+            gyro.save(rec(Mark.FIXING).copy(boot = b))
+            gyro.refresh()
+            assertEquals(label, GyroFix.Once.RESTARTED_FIX, gyro.state.value.once)
+            assertEquals(label, GyroSensor.Line.NONE, gyro.state.value.line)
+            gyro.onceSeen()
+        }
+    }
+
+    @Test fun anUndoMarkFromThisBootAsksForARestart() = runBlocking {
+        boot(5)
+        SensorFile.content = turned
+        gyro.save(rec(Mark.UNDOING).copy(boot = 5))
+        gyro.refresh()
+        assertEquals(Card.OFFERED, gyro.state.value.decision.card)
+        assertEquals(GyroFix.Once.NONE, gyro.state.value.once)
+        assertEquals(GyroSensor.Line.UNDO_FAIL_RESTART, gyro.state.value.line)
+        gyro.save(rec(Mark.UNDOING).copy(boot = 4))
+        gyro.refresh()
+        assertEquals(GyroFix.Once.RESTARTED_UNDO, gyro.state.value.once)
+    }
+
+    /** The mark is written with this boot's count. */
+    @Test fun theMarkKeepsTheBoot() = runBlocking {
+        boot(7)
+        gyro.refresh()
+        SensorFile.onWrite = { assertEquals(7, gyro.record()?.boot) }
+        gyro.fix()
+        assertEquals(right, SensorFile.content)
+    }
+
     @Test fun aFailedReadKeepsTheRecord() = runBlocking {
         gyro.refresh()
         gyro.fix()
