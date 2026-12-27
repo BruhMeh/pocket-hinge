@@ -138,7 +138,9 @@ forks, Lime3DS, Cemu, SeedlessDS), apps with their own page there (Peanuts Nativ
 open on the bottom (while a game runs on top), and any app you allow
 with "Can use the other screen" on its page in Apps. Such an app keeps the other screen while it is on either screen.
 A launcher or frontend (RetroHRAI, Jump, ZNeko, ES-DE, Cocoon and others) keeps it only while you browse in it: once
-it starts a game, the panel takes the other screen, and when you are back in the frontend, its own view returns. The
+it starts a game, the panel takes the other screen, and when you are back in the frontend, its own view returns. A
+frontend that opens on the bottom over the game and takes the controller there (Jump's game switcher) gets the bottom
+until the controller is back on the top screen, except while the controller is locked to the bottom. The
 panel also steps aside while Hinge is on top and while the keyboard or the touchpad is on. When it goes, an app it
 covered is there again.
 It is never in a screenshot of the bottom screen. With the Hinge helper on, AYANEO's launcher pages can't cover it;

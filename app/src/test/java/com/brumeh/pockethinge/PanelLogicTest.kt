@@ -93,6 +93,8 @@ class PanelLogicTest {
         assertTrue(PanelLogic.snap(browsing, win, self, keeps, frontend).bottomTaken)
         assertTrue(PanelLogic.snap(hidden, "", self, keeps, frontend).bottomTaken)
         assertEquals(Screensnap("org.mupen64plusae.v3.fzurita.pro", bottomTaken = false, bottomApp = true), PanelLogic.snap(dump, win, self, keeps, frontend))
+        // Its page behind the panel while the pad is on the game: still covered.
+        assertFalse(PanelLogic.snap(dump, "$win\n  mTopFocusedDisplayId=0", self, keeps, frontend).bottomTaken)
         // The game gone to home with an app's view on the bottom: the panel leaves without calling AYANEO's page over it.
         val home = dump.replace("type=standard A=10168:org.mupen64plusae.v3.fzurita.pro", "type=home A=1000:com.ayaneo.home.launcher")
         val gone = PanelLogic.snap(home, win, self)
@@ -129,6 +131,40 @@ class PanelLogicTest {
         )
         assertEquals("com.retroarch.aarch64", top(full, home))
         assertEquals("org.ppsspp.ppsspp", top(pip))
+    }
+
+    /**
+     * A frontend that takes the pad on the bottom over a game (Jump's switcher, as in its dump: Jump's LibraryActivity on
+     * display 2 with the top focused display 2): the panel leaves, and comes back once the focus is on the top again.
+     */
+    @Test
+    fun aFrontendWithThePadOnTheBottomTakesItFromThePanel() {
+        val tasks = """
+            Display #0 (activities from top to bottom):
+              * Task{1 #2043 type=standard A=10159:com.retroarch.aarch64 U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+            Display #2 (activities from top to bottom):
+              * Task{2 #2041 type=standard A=10227:com.ryanretro.jump U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}
+                * Hist  #0: ActivityRecord{3 u0 com.ryanretro.jump/.LibraryActivity t2041}
+              * Task{4 #6 type=home U=0 visible=false visibleRequested=false mode=fullscreen translucent=true sz=1}
+        """.trimIndent()
+        val jumpWindow = windows("com.ryanretro.jump/com.ryanretro.jump.LibraryActivity" to 2)
+        val jump = { p: String -> p == "com.ryanretro.jump" }
+        fun snap(focus: Int, padOnBottom: Boolean = false) =
+            PanelLogic.snap(tasks, "$jumpWindow\n  mTopFocusedDisplayId=$focus", self, frontend = jump, padOnBottom = padOnBottom)
+        val taken = snap(focus = 2)
+        assertEquals("com.retroarch.aarch64", taken.game)
+        assertTrue("the panel stays over the switcher that has the pad", taken.bottomTaken)
+        // Taken, not free: AYANEO's page is never called for it.
+        assertFalse(PanelLogic.freesBottom(taken, keysShowing = false))
+        assertFalse(PanelLogic.owesBottom(taken, keysShowing = false, awake = true))
+        // The focus back on the top: the panel comes back.
+        assertFalse(snap(focus = 0).bottomTaken)
+        // The pad locked to the bottom keeps the focus there with no switcher: the panel stays.
+        assertFalse(snap(focus = 2, padOnBottom = true).bottomTaken)
+        // Not a frontend: an app on the bottom with the focus stays covered, as before.
+        assertFalse(PanelLogic.snap(tasks, "$jumpWindow\n  mTopFocusedDisplayId=2", self).bottomTaken)
+        // The command reads the focused display.
+        assertTrue(PanelLogic.SNAP_COMMAND.contains("mTopFocusedDisplayId="))
     }
 
     @Test

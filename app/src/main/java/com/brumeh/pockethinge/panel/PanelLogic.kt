@@ -57,6 +57,8 @@ object PanelLogic {
         tasks: String, windows: String, self: String,
         keeps: (String) -> Boolean = { false }, frontend: (String) -> Boolean = { false },
         keepsAsGame: (String) -> Boolean = keeps,
+        /** The pad is locked to the bottom screen, which then keeps the focus with nothing opened there. */
+        padOnBottom: Boolean = false,
     ): Screensnap {
         var display = -1
         var top: String? = null
@@ -123,7 +125,9 @@ object PanelLogic {
                 if (holds(pkg)) bottomTaken = true
             }
         }
+        var focused = -1
         windows.lineSequence().forEach { line ->
+            Regex("""mTopFocusedDisplayId=(\d+)""").find(line)?.let { focused = it.groupValues[1].toInt(); return@forEach }
             Regex("""Window #\d+ Window\{\w+ u\d+ ([^}]+)\}""").find(line)?.let {
                 name = it.groupValues[1].trim()
                 onPanelScreen = false
@@ -132,13 +136,16 @@ object PanelLogic {
             if (Regex("""mDisplayId=$panelScreen\b""").containsMatchIn(line)) onPanelScreen = true
             if (line.contains("isVisible=true")) close()
         }
+        // A frontend in front on the bottom that took the pad there over the game (a game switcher): it keeps the bottom
+        // until the focus is on the top again. Not while the pad is locked to the bottom, which holds the focus there anyway.
+        if (panelScreen == BOTTOM && game != null && focused == BOTTOM && !padOnBottom && others.firstOrNull()?.let(frontend) == true) bottomTaken = true
         return Screensnap(top, bottomTaken, bottomApp, bottomGame, hingeOnTop)
     }
 
     /** The command that prints both dumps, small: filtered on the device. */
     const val SNAP_COMMAND =
         "dumpsys activity activities | grep -E '^Display #|\\* Task\\{|\\* Hist'; echo '--windows--'; " +
-            "dumpsys window windows | grep -E 'Window #|mDisplayId=|isVisible='"
+            "dumpsys window windows | grep -E 'Window #|mDisplayId=|isVisible=|mTopFocusedDisplayId='"
 
     const val SPLIT = "--windows--"
 

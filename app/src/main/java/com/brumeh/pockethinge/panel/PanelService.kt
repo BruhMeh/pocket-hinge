@@ -371,7 +371,11 @@ class PanelService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         if (!shell.status.value.hasShell) return null
         val r = runCatching { shell.exec(shell.readPrivilege, PanelLogic.SNAP_COMMAND) }.getOrNull() ?: return null
         val (tasks, windows) = r.output.split(PanelLogic.SPLIT).let { it.getOrElse(0) { "" } to it.getOrElse(1) { "" } }
-        return PanelLogic.snap(tasks, windows, packageName, app.games::keepsBottom, app.games::isFrontend, app.games::keepsOther)
+        return PanelLogic.snap(
+            tasks, windows, packageName, app.games::keepsBottom, app.games::isFrontend, app.games::keepsOther,
+            // Read from the setting as it changes (Hinge's Controller tile and AYANEO's own lock both write it).
+            padOnBottom = app.controller.state.value == PadScreen.BOTTOM,
+        )
     }
 
     /** The user's pick for the Guide tab: (app on top, game key), kept while that app is on top. */
