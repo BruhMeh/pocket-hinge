@@ -106,11 +106,16 @@ Nothing leaves the device. Hinge has no account, no analytics and no ads.
 
 For contributors: `tools/qa/regression.sh <adb-serial> [apk]` drives Hinge on a Pocket DS over adb and checks
 install and launch, the bottom panel's rules, the controller lock, Bottom off, Safety, the bottom keyboard, the
-touchpad, the guide reader, the Portuguese and Spanish layouts, and the log for crashes. It prints PASS or FAIL per
-check, saves screenshots of failures and exits non-zero on any failure. It changes settings only through Hinge and
-reports any value it did not leave as it found it. `--fresh` also checks the first run, `--watchdog` the uninstall
-watchdog. The dual-screen emulator check needs your own games: set `NDS_ROM` and `N3DS_ROM` to their paths on the SD
-card (and `SD_CARD` if the device has more than one card). Run it on the release candidate before every release.
+touchpad, the guide reader, the Portuguese and Spanish layouts, and the log for crashes. It is one command: it
+prepares the device, runs, puts everything back and ends by itself, also when an area fails or the run is stopped. A
+failed area runs once more by itself; a check that passes only then counts as unstable. The run ends with a summary of
+at most 20 lines (also `qa-out/summary.txt`), and the exit code tells the results apart: 0 all passed, 1 a check failed,
+2 could not start, 3 unstable only, 4 stopped. It stops at once if the screen ignores injected taps (after a restart,
+touch the screen once first). It changes settings only through Hinge and reports any value it did not leave as it found
+it. `--fresh` also checks the first run, `--watchdog` the uninstall watchdog. The dual-screen emulator check needs your
+own games: set `NDS_ROM` and `N3DS_ROM` to their paths on the SD card (and `SD_CARD` if the device has more than one
+card). `tools/qa/selftest.sh` checks the summary and the exit codes on a computer, with no device. Run the regression on
+the release candidate before every release.
 
 ## Licence
 

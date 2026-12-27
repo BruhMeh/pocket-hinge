@@ -8,6 +8,14 @@
 #               through run-as and put back at the end, a release build's is lost
 #   --watchdog  also uninstall Hinge and check that the root watchdog puts its settings back (slow; the data
 #               goes with the uninstall, a debug build's is put back as with --fresh)
+# One command: it prepares the device, runs every area, puts everything back and ends by itself, also when an
+# area fails or the run is cut (Ctrl-C). A failed area runs once more by itself (log area-*-again.log): a check
+# that passes only the second time counts as unstable. The last lines are a summary of at most 20 lines, also
+# saved as $OUT/summary.txt. Exit: 0 all passed, 1 a check failed, 2 could not start, 3 unstable only, 4 cut short.
+# Before it starts it stops with one line if hinge_ui.py is missing or if the screen ignores injected taps (after a
+# restart Android drops them until the screen gets one real touch).
+# With a debug APK and the release build installed and enabled, the release build is disabled for the run and
+# enabled again at the end, its accessibility entry put back as it was.
 # Needs: adb, python3 (or python), root through AYANEO's xsu, RetroArch, a frontend (RetroHRAI, or FRONTEND=<package>)
 # that has not been set to keep or give up the bottom in Hinge's Apps, and a dual-screen emulator
 # (WatermelonDS or melonDS). Hinge's panel and helper must be set up (or use --fresh).
@@ -15,6 +23,9 @@
 # the end. It never touches the volume. Screenshots and the log of each failure go to $OUT (default ./qa-out).
 # RELEASE_APK=<path>: also install that release build once at the end, open it and check it starts and still has
 # the root commands run by class name (R8 shrinks the release, the rest of the run uses the debug build).
+# SMOKE_SCRIPT=<path>: a script run first as "<script> <serial> <apk>" (install and open checks shared by several
+# apps); its exit code 0 counts as passed.
+# COMMIT=<id>: the commit the APK was built from, for the summary (default: this checkout's HEAD).
 # Not covered: physical buttons reaching a game, and how touch feels.
 set -u
 export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL="*" PYTHONIOENCODING=utf-8 2>/dev/null || true
@@ -29,22 +40,32 @@ for a in "$@"; do case "$a" in --fresh) FRESH=1 ;; --watchdog) WATCHDOG=1 ;; *) 
 [ -n "$APK" ] || APK="$(ls -t "$ROOT"/app/build/outputs/apk/debug/*.apk 2>/dev/null | head -1)"
 [ -f "$APK" ] || { echo "No APK. Build with: ./gradlew assembleDebug"; exit 2; }
 case "$(basename "$APK")" in *debug*) PKG=com.brumeh.pockethinge.debug ;; *) PKG=com.brumeh.pockethinge ;; esac
-OUT="${OUT:-./qa-out}"; mkdir -p "$OUT"; TMP="$OUT/tmp"; mkdir -p "$TMP"
+OUT="${OUT:-./qa-out}"; mkdir -p "$OUT"; TMP="$OUT/tmp"; mkdir -p "$TMP"; rm -f "$OUT/summary.txt"
+exec > >(tee "$OUT/suite.log") 2>&1
 RA=com.retroarch.aarch64
 MAIN="$PKG/com.brumeh.pockethinge.MainActivity"
+REL_PKG="${PKG%.debug}"
+
+. "$HERE/suite-lib.sh"
+suite_traps
+[ -f "$HERE/hinge_ui.py" ] || suite_stop "hinge_ui.py is missing next to regression.sh (copy it from tools/qa/)"
 
 A() { adb -s "$SERIAL" "$@"; }
 S() { adb -s "$SERIAL" shell "$@" | tr -d '\r'; }
-pass=0; fail=0; FAILS=""
-ok() { echo "  PASS: $1"; pass=$((pass+1)); }
-no() { echo "  FAIL: $1"; fail=$((fail+1)); FAILS="$FAILS\n  $AREA: $1"; shot "fail-$fail"; S logcat -d -v time -t 4000 > "$OUT/fail-$fail.log" 2>/dev/null; }
-check() { if [ "$1" = "$2" ]; then ok "$3"; else no "$3 (got '$1', want '$2')"; fi; }
-area() { AREA="$1"; echo "== $1"; }
+evidence() { shot "fail-$1"; S logcat -d -v time -t 4000 > "$OUT/fail-$1.log" 2>/dev/null; }
 
-A get-state >/dev/null 2>&1 || { echo "Device $SERIAL not connected"; exit 2; }
+A get-state >/dev/null 2>&1 || suite_stop "device $SERIAL is not connected"
 # Physical display ids for screencap: top first, bottom second.
 read -r TOPID BOTID <<< "$(S dumpsys SurfaceFlinger --display-id | grep -oE 'Display [0-9]+' | awk '{print $2}' | tr '\n' ' ')"
 shot() { A exec-out screencap -p -d "$TOPID" > "$OUT/$1-top.png"; A exec-out screencap -p -d "$BOTID" > "$OUT/$1-bottom.png"; }
+batt() { S dumpsys battery | awk '/ level:/{l=$2} / temperature:/{t=$2} END{printf "%s %% %.1f C", l, t/10}'; }
+apk_sha() { sha256sum "$1" 2>/dev/null | cut -c1-64 || "$PY" -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" "$(NATIVE "$1")"; }
+SUITE_INFO_PKG=$PKG
+SUITE_INFO_SHA=$(apk_sha "$APK")
+SUITE_INFO_COMMIT=${COMMIT:-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo ?)}
+SUITE_INFO_DEVICE="$(S getprop ro.product.model) $SERIAL"
+SUITE_INFO_FIRMWARE=$(S getprop ro.build.display.id)
+SUITE_INFO_BATT0=$(batt)
 
 # --- the top screen through uiautomator (the bottom panel can't be dumped: its controls are tapped by place) ---
 ui() { S uiautomator dump /sdcard/hinge_ui.xml >/dev/null 2>&1; A exec-out cat /sdcard/hinge_ui.xml > "$TMP/ui.xml"; }
@@ -83,16 +104,72 @@ launch() { local c; c=$(S cmd package resolve-activity --brief "$1" | tail -1); 
 installed() { S pm path "$1" | grep -q package:; }
 g() { S settings get "$1" "$2"; }
 lock() { echo "$(g global locked_focus_display_id)/$(S getprop persist.tc.locked_focus_display_id)"; }
+helper_on() { g secure enabled_accessibility_services | grep -q "$PKG/"; }
+# The screens as mode/top panel/bottom panel power (SurfaceFlinger), e.g. 1/On/Off with the bottom panel off.
+pmode() { S dumpsys SurfaceFlinger | grep -A3 "^Display $1 (internal" | grep -o 'powerMode=[A-Za-z]*' | cut -d= -f2 | tr -d '\r'; }
+scr() { echo "$(g global dual_display_mode)/$(pmode "$TOPID")/$(pmode "$BOTID")"; }
+B_WAS="1/On/On"
+off_now() { tap "Bottom off…" && tap "Turn off bottom screen" 2; }
 
-echo "== Pocket Hinge regression on $(S getprop ro.product.model), $PKG from $(basename "$APK") =="
-# A release build beside the debug one draws its own panel over the debug build's windows and takes their taps.
-REL_PKG="${PKG%.debug}"
-[ "$PKG" != "$REL_PKG" ] && S pm list packages -e "$REL_PKG" | grep -qx "package:$REL_PKG" &&
-  { echo "$REL_PKG is enabled: run 'adb shell pm disable-user --user 0 $REL_PKG' first, then put its accessibility service back"; exit 2; }
+# --- before anything changes ---------------------------------------------------------------------------------
+# After a restart Android drops injected taps until the screen gets one real touch, and every area that taps fails.
+# Probe: a tap on the search field of Android's Settings must change the screen.
+texts() { ui; grep -o 'text="[^"]*"' "$TMP/ui.xml" | sort -u; }
+taps_work() {
+  local p t0 i r=0
+  S input keyevent KEYCODE_WAKEUP; S am start -W --display 0 -a android.settings.SETTINGS >/dev/null; sleep 2; ui
+  p=$(grep -oE '<node [^>]*resource-id="[^"]*search[^"]*"[^>]*>' "$TMP/ui.xml" | head -1 | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' |
+      grep -oE '[0-9]+' | tr '\n' ' ' | awk '{if (NF==4) print int(($1+$3)/2), int(($2+$4)/2)}')
+  if [ -z "$p" ]; then echo "  (taps not probed: no search field found in Settings)"
+  else
+    t0=$(texts); r=1
+    for i in 1 2; do S input -d 0 tap $p; sleep 2; [ "$(texts)" != "$t0" ] && { r=0; break; }; done
+  fi
+  S input keyevent BACK; S am force-stop com.android.settings; S input -d 0 keyevent HOME; sleep 1
+  return $r
+}
+taps_work || suite_stop "the screen ignores injected taps: it has had no real touch since it started; touch it once, then run again"
+
 # Values this run may touch, read first and compared at the end.
 KEYS="global:locked_focus_display_id global:dual_display_mode system:screen_brightness system:screen_brightness_mode secure:enabled_accessibility_services secure:default_input_method secure:enabled_input_methods secure:back_gesture_inset_scale_left secure:back_gesture_inset_scale_right"
 # Android may rewrite an accessibility entry as pkg/.Class: always spelled pkg/pkg.Class here.
 before() { local k; for k in $KEYS; do echo "$k=$(g "${k%%:*}" "${k#*:}")"; done | sed -E '/enabled_accessibility/s#([=:])([^/:]+)/\.#\1\2/\2.#g'; echo "locales=$(S cmd locale get-app-locales "$PKG" 2>/dev/null | sed -E 's/^Unknown package .*|^Locales for .* are \[\]$/none/')"; }   # not installed yet = none set
+before > "$TMP/start.txt"   # the device as found, compared again after everything is put back
+A11Y_WAS=$(g secure enabled_accessibility_services); A11Y_ON_WAS=$(g secure accessibility_enabled)
+PKG_WAS=0; installed "$PKG" && PKG_WAS=1
+# A release build beside the debug one draws its own panel over the debug build's windows and takes their taps.
+REL_OFF=0
+if [ "$PKG" != "$REL_PKG" ] && S pm list packages -e "$REL_PKG" | grep -qx "package:$REL_PKG"; then
+  echo "== $REL_PKG is enabled: disabled for the run, enabled again at the end"
+  S pm disable-user --user 0 "$REL_PKG" >/dev/null && REL_OFF=1
+fi
+
+suite_restore() {
+  [ $CUT = 1 ] && [ -f "$TMP/before.txt" ] && installed "$PKG" && { [ "${FRESH:-0}" = 1 ] && restore_data; setup_again; }
+  [ -s "${DATA:-}" ] && restore_data
+  installed "$PKG" && S cmd locale set-app-locales "$PKG" --locales "" >/dev/null 2>&1
+  S am force-stop "$RA"; S input -d 0 keyevent HOME
+  installed "$PKG" && SUITE_INFO_VERSION=$(S dumpsys package "$PKG" | grep -m1 versionName | cut -d= -f2)
+  [ $PKG_WAS = 0 ] && [ "$PKG" != "$REL_PKG" ] && installed "$PKG" && { S pm uninstall "$PKG" >/dev/null; echo "  ($PKG uninstalled: it was not installed before the run)"; }
+  if [ $REL_OFF = 1 ]; then
+    S pm enable "$REL_PKG" >/dev/null
+    # After a disable and enable Android may keep the accessibility service dead: take its entry out, then back.
+    case "$A11Y_WAS" in *"$REL_PKG/"*)
+      S settings put secure enabled_accessibility_services "$(echo "$A11Y_WAS" | tr ':' '\n' | grep -v "^$REL_PKG/" | paste -sd: -)"; sleep 3 ;; esac
+    S settings put secure enabled_accessibility_services "$A11Y_WAS"; S settings put secure accessibility_enabled "$A11Y_ON_WAS"; sleep 5
+    echo "  ($REL_PKG enabled again, its accessibility entry put back)"
+  fi
+  SUITE_INFO_BATT1=$(batt)
+}
+state_back() {
+  local d c
+  before > "$TMP/end.txt"; d=$(diff "$TMP/start.txt" "$TMP/end.txt" | grep '^>' | cut -c3- | cut -d= -f1 | tr '\n' ' ')
+  c=$(S dumpsys accessibility | grep -m1 -o 'Crashed services:{[^}]*}')
+  [ -n "$c" ] && [ "$c" != "Crashed services:{}" ] && d="$d$c "
+  [ -z "$d" ] && echo yes || echo "no: $d"
+}
+
+echo "== Pocket Hinge regression on $(S getprop ro.product.model), $PKG from $(basename "$APK") =="
 before > "$TMP/before.txt"
 A logcat -c
 
@@ -112,11 +189,16 @@ restore_data() {
   rm -f "$DATA"
   echo "  (Hinge's data put back)"
 }
+T=""; command -v timeout >/dev/null 2>&1 && T="timeout ${INSTALL_TIMEOUT:-180}"
 
 # ---------------------------------------------------------------------------------------------------------------
-area "1 Install and first run"
+area_smoke() {
+  "$SMOKE_SCRIPT" "$SERIAL" "$APK" > "$OUT/smoke.log" 2>&1 && ok "shared install and open script" || no "shared install and open script (see smoke.log)"
+}
+
+# ---------------------------------------------------------------------------------------------------------------
+area_1() {   # Install and first run
 if [ $FRESH = 1 ] && installed "$PKG"; then backup; S pm clear "$PKG" >/dev/null; fi
-T=""; command -v timeout >/dev/null 2>&1 && T="timeout ${INSTALL_TIMEOUT:-180}"
 INST=$($T adb -s "$SERIAL" install -r "$(NATIVE "$APK")" 2>&1)
 echo "$INST" | grep -q Success && ok "APK installs" || no "APK installs ($INST)"
 S input keyevent KEYCODE_WAKEUP; hinge; sleep 2
@@ -128,15 +210,11 @@ if [ -n "$(at ob_continue)" ] || seen "Continue"; then
 fi
 seen "Both screens" && ok "Hinge reaches Home on the top screen" || no "Hinge reaches Home"
 S dumpsys activity activities | grep -A2 "^Display #0" | grep -q "$PKG" && ok "launched on display 0" || no "launched on display 0"
-helper_on() { g secure enabled_accessibility_services | grep -q "$PKG/"; }
-# The screens as mode/top panel/bottom panel power (SurfaceFlinger), e.g. 1/On/Off with the bottom panel off.
-pmode() { S dumpsys SurfaceFlinger | grep -A3 "^Display $1 (internal" | grep -o 'powerMode=[A-Za-z]*' | cut -d= -f2 | tr -d '\r'; }
-scr() { echo "$(g global dual_display_mode)/$(pmode "$TOPID")/$(pmode "$BOTID")"; }
-B_WAS="1/On/On"
 helper_on && ok "Hinge helper on" || no "Hinge helper on (the panel rules need it)"
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "2 Panel rules"
+area_2() {   # Panel rules
 section Panel
 seen "Bottom panel while playing" || no "Panel page"
 PANEL_WAS=$(S run-as "$PKG" cat shared_prefs/panel.xml 2>/dev/null | grep -o 'name="on" value="[a-z]*"' | grep -o 'true\|false')
@@ -150,15 +228,6 @@ if [ -n "$DUAL" ]; then
   wait_panel down && ok "dual-screen emulator ($DUAL) on top: no panel" || no "dual-screen emulator on top: no panel"
   S am force-stop "$DUAL"
 else no "a dual-screen emulator is installed (WatermelonDS or melonDS)"; fi
-# "Can use the other screen" on RetroArch's page in Apps, then off again.
-# Set by the saved value, not by blind taps: a missed tap would otherwise leave it on for the rest of the run.
-ra_val() { local v; v=$(S run-as "$PKG" cat shared_prefs/games.xml 2>/dev/null | tr -d '\r'); case "$v" in *"<map"*) ;; *) echo unknown; return ;; esac
-  v=$(echo "$v" | grep -o "keeps_bottom.$RA\" value=\"[a-z]*" | grep -o "true\|false"); echo "${v:-false}"; }  # absent = off
-ra_other() { local i v; for i in 1 2 3; do v=$(ra_val)
-  [ "$v" = "$1" ] && return 0
-  hinge; section Apps; tap "RetroArch (AArch64)" && tap "Can use the other screen"; S input keyevent BACK; sleep 1
-  [ "$v" = unknown ] && return 0; done   # a release build can't be read: one tap, as before
-  [ "$(ra_val)" = "$1" ]; }
 ra_other true || no "Can use the other screen on for RetroArch"
 launch "$RA"
 wait_panel down && ok "an app allowed the bottom: no panel" || no "an app allowed the bottom: no panel"
@@ -171,13 +240,20 @@ wait_panel up && ok "after Hide, another app on top: the panel is back" || no "a
 hinge; section Panel; tap "Bottom panel while playing"; launch "$RA"
 wait_panel down 5 && ok "panel off: no panel window" || no "panel off: no panel window"
 hinge; section Panel; tap "Bottom panel while playing"   # on again for the rest of the run; put back at the end
+}
+# "Can use the other screen" on RetroArch's page in Apps, then off again.
+# Set by the saved value, not by blind taps: a missed tap would otherwise leave it on for the rest of the run.
+ra_val() { local v; v=$(S run-as "$PKG" cat shared_prefs/games.xml 2>/dev/null | tr -d '\r'); case "$v" in *"<map"*) ;; *) echo unknown; return ;; esac
+  v=$(echo "$v" | grep -o "keeps_bottom.$RA\" value=\"[a-z]*" | grep -o "true\|false"); echo "${v:-false}"; }  # absent = off
+ra_other() { local i v; for i in 1 2 3; do v=$(ra_val)
+  [ "$v" = "$1" ] && return 0
+  hinge; section Apps; tap "RetroArch (AArch64)" && tap "Can use the other screen"; S input keyevent BACK; sleep 1
+  [ "$v" = unknown ] && return 0; done   # a release build can't be read: one tap, as before
+  [ "$(ra_val)" = "$1" ]; }
 
 # ---------------------------------------------------------------------------------------------------------------
-area "12 Dual-screen emulators with a game"
 # Your own games on the SD card, in folders the emulators can read: SD_CARD (the volume id, as in /storage/XXXX-XXXX),
 # NDS_ROM and N3DS_ROM (paths on that volume, e.g. ROMs/nds/game.nds). Without them this area is skipped.
-SD="${SD_CARD:-$(S ls /storage | tr -d '\r' | grep -E '^[0-9A-F]{4}-[0-9A-F]{4}$' | head -1)}"
-NDS_ROM="${NDS_ROM:-}"; N3DS_ROM="${N3DS_ROM:-}"
 doc() { "$PY" -c "import sys,urllib.parse as u;d=sys.argv[2].rsplit('/',1)[0];q=lambda x:u.quote(x,safe='');print('content://com.android.externalstorage.documents/tree/'+q(sys.argv[1]+':'+d)+'/document/'+q(sys.argv[1]+':'+sys.argv[2]))" "$SD" "$1" | tr -d '\r'; }
 top_pkg() { S dumpsys activity activities | grep -A1 "^Display #0" | grep -oE 'A=[0-9]+:[a-z0-9_.]+' | head -1 | cut -d: -f2; }
 both_own() { # $1 package: on top, a window of its own on the bottom, no Hinge panel there
@@ -191,13 +267,17 @@ emu_case() { # name package start-command
   both_own "$2" && { ok "$1: its own views on both screens, no panel"; shot "emu-$2"; } || no "$1: its own views on both screens, no panel"
   S am force-stop "$2"
 }
-if [ -z "$SD" ] || [ -z "$NDS_ROM" ] || [ -z "$N3DS_ROM" ]; then echo "  (skipped: set SD_CARD, NDS_ROM and N3DS_ROM to run it)"; else
+area_12() {   # Dual-screen emulators with a game
+SD="${SD_CARD:-$(S ls /storage | tr -d '\r' | grep -E '^[0-9A-F]{4}-[0-9A-F]{4}$' | head -1)}"
+NDS_ROM="${NDS_ROM:-}"; N3DS_ROM="${N3DS_ROM:-}"
+if [ -z "$SD" ] || [ -z "$NDS_ROM" ] || [ -z "$N3DS_ROM" ]; then skip "set SD_CARD, NDS_ROM and N3DS_ROM to run it"; else
 emu_case WatermelonDS me.magnum.melondualds "am start --display 0 -a me.magnum.melondualds.LAUNCH_ROM -n me.magnum.melondualds/me.magnum.melonds.ui.emulator.EmulatorActivity --es uri '$(doc "$NDS_ROM")'"
 emu_case Azahar org.azahar_emu.azahar "am start --display 0 -a android.intent.action.VIEW -t application/octet-stream -d '$(doc "$N3DS_ROM")' -n org.azahar_emu.azahar/org.citra.citra_emu.activities.EmulationActivity"
 fi
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "13 A game from a dual-screen frontend"
+area_13() {   # A game from a dual-screen frontend
 FE=com.retrohrai.launcher
 if installed $FE; then
   S am force-stop $FE; launch $FE; sleep 2
@@ -214,10 +294,11 @@ if installed $FE; then
   case "$(top_pkg)" in $FE*|"") no "RetroHRAI started a game on top (top is $(top_pkg))" ;;
     *) wait_panel up && { ok "game from RetroHRAI on top ($(top_pkg)): panel on the bottom"; shot frontend-game; } || no "game from RetroHRAI on top: panel on the bottom" ;; esac
   G=$(top_pkg); [ -n "$G" ] && [ "$G" != $FE ] && S am force-stop "$G"; S am force-stop $FE
-else echo "  (skipped: RetroHRAI is not installed)"; fi
+else skip "RetroHRAI is not installed"; fi
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "14 A frontend: browse, launch, back"
+area_14() {   # A frontend: browse, launch, back
 # A launcher or frontend (it declares HOME or SECONDARY_HOME) keeps the bottom while it is on top; the game it starts
 # gets the panel; back on top, the panel leaves. The game here is RetroArch started over it, as a frontend would.
 FE="${FRONTEND:-com.retrohrai.launcher}"
@@ -232,10 +313,11 @@ if installed "$FE" && installed "$RA"; then
   case "$(top_pkg)" in "$FE"*) wait_panel down && ok "$FE back on top: the panel leaves" || no "$FE back on top: the panel leaves" ;;
     *) no "$FE back on top after the game (top is $(top_pkg))" ;; esac
   S am force-stop "$FE"
-else echo "  (skipped: $FE or RetroArch is not installed)"; fi
+else skip "$FE or RetroArch is not installed"; fi
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "15 A game on the bottom: the panel on top"
+area_15() {   # A game on the bottom: the panel on top
 # With only the home screen on top, an app opened on the bottom is the game and the panel takes the top screen.
 if installed "$RA"; then
   S am force-stop "$RA"; S input -d 0 keyevent HOME; sleep 2
@@ -255,10 +337,11 @@ if installed "$RA"; then
   S input -d 0 tap $TOP_WAKE; sleep 1.5; S input -d 0 tap $TOP_TAB_HIDE; sleep 2
   panel_on 0 && no "Hide on top: the panel goes" || ok "Hide on top: the panel goes"
   S am force-stop "$RA"
-else echo "  (skipped: RetroArch is not installed)"; fi
+else skip "RetroArch is not installed"; fi
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "3 Controller lock"
+area_3() {   # Controller lock
 LOCK_WAS=$(g global locked_focus_display_id)
 hinge; section Input
 tap Top; check "$(lock)" "0/0" "Top: locked_focus_display_id and its prop"
@@ -266,14 +349,14 @@ tap Bottom; check "$(lock)" "2/2" "Bottom"
 tap "Follow touch"; check "$(lock)" "none/none" "Follow touch"
 case "$LOCK_WAS" in 0) tap Top ;; 2) tap Bottom ;; *) tap "Follow touch" ;; esac
 check "$(g global locked_focus_display_id)" "$LOCK_WAS" "put back to $LOCK_WAS through Hinge"
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "4 Bottom off"
+area_4() {   # Bottom off
 hinge; section Home
 # With root a screen goes off by its panel's power (SurfaceFlinger), without a mode change: a mode change reopens every
 # input device and a running emulator loses the pad.
 check "$(scr)" "$B_WAS" "both panels on at the start"
-off_now() { tap "Bottom off…" && tap "Turn off bottom screen" 2; }
 S logcat -c
 off_now; check "$(scr)" "1/On/Off" "Bottom off: bottom panel off, dual_display_mode unchanged"
 seen "Undo" && ok "countdown with Undo on the top screen" || no "countdown with Undo on the top screen"
@@ -313,9 +396,10 @@ if [ "$PKG" = com.brumeh.pockethinge.debug ]; then
   tap Undo 3; check "$(g global dual_display_mode)" 1 "wrong panel ids: Undo, both screens on"
   S "run-as $PKG rm -f files/test_panel_ids"
 fi
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "5 Safety"
+area_5() {   # Safety
 # A temporary state outlives no Hinge process: bottom off, kept, then the process is killed (no crash handler runs).
 hinge; section Home; off_now; tap Keep 1
 check "$(scr)" "1/On/Off" "bottom off and kept"
@@ -337,6 +421,7 @@ seen "Hinge hasn't changed any setting." && ok "Safety lists nothing changed" ||
 S ps -A -o PID,PPID,USER,%CPU,ARGS > "$TMP/ps.txt"
 HOT=$("$PY" "$UIPY" hot "$(NATIVE "$TMP/ps.txt")" 10 | tr -d '\r')
 [ -z "$HOT" ] && ok "no Hinge root process above 10 % CPU" || no "Hinge root processes above 10 % CPU: $(echo "$HOT" | tr '\n' ';')"
+}
 
 # ---------------------------------------------------------------------------------------------------------------
 # Put back through Hinge what the run started with (the helper, the controller lock, the keyboard, edge Back).
@@ -356,10 +441,9 @@ setup_again() {
     grep -q "^secure:default_input_method=$PKG/" "$TMP/before.txt" || tap "Turn off Hinge keyboard" 3
   fi
 }
-setup_again
 
 # ---------------------------------------------------------------------------------------------------------------
-area "7 Keyboard"
+area_7() {   # Keyboard
 IME_WAS=$(g secure default_input_method)
 hinge; section Input
 seen "Turn off Hinge keyboard" || { tap "Turn on Hinge keyboard…" && tap "Agree and turn on" 3; }
@@ -372,11 +456,18 @@ btap 613 543 0.5; btap 763 457 1
 ui; FIELD=$(grep -o 'text="[^"]*"[^>]*class="android.widget.EditText"' "$TMP/ui.xml" | head -1 | sed 's/text="\([^"]*\)".*/\1/')
 check "$FIELD" "hi" "typed on the bottom keys, arrives on top"
 S input keyevent BACK; sleep 1
-if [ "${IME_WAS#"$PKG/"}" = "$IME_WAS" ]; then hinge; section Input; tap "Turn off Hinge keyboard" 3; fi
+if [ "${IME_WAS#"$PKG/"}" = "$IME_WAS" ]; then
+  hinge; section Input; tap "Turn off Hinge keyboard" 3
+  # With no text field focused, turning Hinge's keyboard off must not open the other keyboard over the page. Closed
+  # after the check either way, so the taps of the next areas reach the page.
+  S dumpsys input_method | grep -q "mInputShown=true" && { no "Turn off Hinge keyboard: no other keyboard opens"; S input keyevent BACK; sleep 1; } ||
+    ok "Turn off Hinge keyboard: no other keyboard opens"
+fi
 check "$(g secure default_input_method)" "$IME_WAS" "keyboard put back"
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "8 Touchpad"
+area_8() {   # Touchpad
 # Area 5's Put everything back turns the helper off when this run turned it on.
 HELPER_AGAIN=0; helper_on || { HELPER_AGAIN=1; hinge; section Settings; tap "Turn on Hinge helper…" && tap "Agree and turn on" 3; }
 helper_on || no "Hinge helper on before the touchpad (its tile needs it)"
@@ -387,14 +478,15 @@ S dumpsys input | grep -q "Pocket Hinge mouse" && no "Touch mode: no virtual mou
 btap 155 700 3; btap $PAD_DONE 3
 S dumpsys input | grep -q "Pocket Hinge mouse" && no "Done: no virtual mouse" || ok "Done: no virtual mouse left"
 [ $HELPER_AGAIN = 1 ] && { S am force-stop "$RA"; hinge; section Settings; tap "Put everything back" && tap "Put back" 3; }
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "9 Guides"
+area_9() {   # Guides
 # A sample text guide for the game RetroArch ran last (the panel's Guide tab shows it with RetroArch on top), added to
 # that game's saved guides in a debug build's store and taken out again; the reader opens it on the panel.
 ROM=$(S "cat /storage/emulated/0/RetroArch/playlists/builtin/content_history.lpl 2>/dev/null" | grep -m1 '"path"' | sed 's/.*"path": "\(.*\)",*/\1/; s|\\/|/|g')
-if [ -z "$ROM" ]; then echo "  (skipped: RetroArch has no game in its history)"
-elif ! S run-as "$PKG" ls >/dev/null 2>&1; then echo "  (skipped: a release build's store can't be written; use a debug APK)"
+if [ -z "$ROM" ]; then skip "RetroArch has no game in its history"
+elif ! S run-as "$PKG" ls >/dev/null 2>&1; then skip "a release build's store can't be written; use a debug APK"
 else
   DIR=$("$PY" -c "import sys,urllib.parse;print(urllib.parse.quote_plus('rom:'+sys.argv[1].rsplit('/',1)[-1],safe='').replace('~','%7E'))" "$ROM" | tr -d '\r')
   S run-as "$PKG" cat "files/guides/$DIR/index.json" > "$TMP/index-was.json" 2>/dev/null
@@ -428,9 +520,10 @@ PY
   else S "run-as $PKG rm -r files/guides/$DIR"; fi
   S rm -f /data/local/tmp/qa-guide.txt /data/local/tmp/qa-index.json
 fi
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "10 Locales"
+area_10() {   # Locales
 W=1920; H=1080
 for loc in pt-BR es; do
   S cmd locale set-app-locales "$PKG" --locales "$loc" >/dev/null 2>&1; sleep 2; hinge
@@ -443,10 +536,10 @@ for loc in pt-BR es; do
   [ -z "$BAD" ] && ok "$loc: no text leaves the screen" || no "$loc: text leaves the screen: $BAD"
 done
 S cmd locale set-app-locales "$PKG" --locales "" >/dev/null 2>&1
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-if [ $WATCHDOG = 1 ]; then
-  area "6 Uninstall watchdog"
+area_6() {   # Uninstall watchdog
   backup
   # A controller lock other than the one Hinge found first (its before value, which the watchdog writes back).
   hinge; section Input; tap Bottom
@@ -460,30 +553,31 @@ if [ $WATCHDOG = 1 ]; then
   A install "$(NATIVE "$APK")" >/dev/null; restore_data; hinge; setup_again
   hinge; section Home
   seen "Both screens" && ok "reinstalled and set up again" || no "reinstalled and set up again"
-fi
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "11 Logcat"
+area_11() {   # Logcat
 A logcat -d > "$TMP/logcat.txt"
 # A crash block: "FATAL EXCEPTION" then "Process: <package>" (a plain "AndroidRuntime: Shutting down VM" is a command ending).
 CRASH=$(grep -A2 "FATAL EXCEPTION" "$TMP/logcat.txt" | grep -m1 "Process: $PKG")
 [ -z "$CRASH" ] && ok "no crash for Hinge" || no "crash: $CRASH"
 grep -q "ANR in $PKG" "$TMP/logcat.txt" && no "ANR in Hinge" || ok "no ANR"
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-area "End state"
+area_end() {   # End state
 [ $FRESH = 1 ] && restore_data
 # The panel switch as the run found it (a fresh install starts with it off).
-if [ $FRESH = 0 ] && [ "$PANEL_WAS" != true ]; then hinge; section Panel; tap "Bottom panel while playing"; fi
+if [ $FRESH = 0 ] && [ "${PANEL_WAS:-}" != true ]; then hinge; section Panel; tap "Bottom panel while playing"; fi
 setup_again
 S am force-stop "$RA"; S input -d 0 keyevent HOME
 before > "$TMP/after.txt"
 DIFF=$(diff "$TMP/before.txt" "$TMP/after.txt" | grep '^[<>]')
 [ -z "$DIFF" ] && ok "every value read at the start is the same" || no "values changed by the run: $(echo "$DIFF" | tr '\n' ' ')"
+}
 
 # ---------------------------------------------------------------------------------------------------------------
-if [ -n "${RELEASE_APK:-}" ]; then
-area "Release build"
+area_release() {   # Release build
   REL=com.brumeh.pockethinge
   RINST=$($T adb -s "$SERIAL" install -r "$(NATIVE "$RELEASE_APK")" 2>&1)
   echo "$RINST" | grep -q Success && ok "release APK installs" || no "release APK installs: $RINST"
@@ -499,8 +593,17 @@ area "Release build"
     S "xsu -c 'CLASSPATH=$RPATH app_process /system/bin $cli 2>&1'" | grep -q "^usage:" && ok "release build keeps $cli" || no "release build keeps $cli"
   done
   S input -d 0 keyevent HOME
-fi
+}
 
-echo "== $pass passed, $fail failed =="
-[ $fail -gt 0 ] && printf "Failed:$FAILS\n"
-exit $((fail > 0))
+# ---------------------------------------------------------------------------------------------------------------
+PLAN=()
+[ -n "${SMOKE_SCRIPT:-}" ] && PLAN+=("0 Install and open (shared script)|area_smoke")
+PLAN+=("1 Install and first run|area_1" "2 Panel rules|area_2" "12 Dual-screen emulators with a game|area_12"
+  "13 A game from a dual-screen frontend|area_13" "14 A frontend: browse, launch, back|area_14"
+  "15 A game on the bottom: the panel on top|area_15" "3 Controller lock|area_3" "4 Bottom off|area_4" "5 Safety|area_5"
+  "-|setup_again" "7 Keyboard|area_7" "8 Touchpad|area_8" "9 Guides|area_9" "10 Locales|area_10")
+if [ $WATCHDOG = 1 ]; then PLAN+=("6 Uninstall watchdog|area_6"); else PLAN+=("6 Uninstall watchdog (needs --watchdog)|-"); fi
+PLAN+=("11 Logcat|area_11" "End state|area_end")
+if [ -n "${RELEASE_APK:-}" ]; then PLAN+=("Release build|area_release"); else PLAN+=("Release build (needs RELEASE_APK)|-"); fi
+run_plan "${PLAN[@]}"
+exit 0   # the summary and the exit code come from suite_finish
