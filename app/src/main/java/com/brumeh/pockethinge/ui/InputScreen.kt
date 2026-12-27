@@ -65,6 +65,7 @@ private fun KeyboardCard(vm: HomeViewModel) {
     val s by vm.state.collectAsStateWithLifecycle()
     val lang by vm.keyboardLang.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
     var asking by remember { mutableStateOf(false) }
     // Turn on and Turn off take turns in one control: the notice closing, or Allow removing itself, hands focus back to it.
     val slot = remember { FocusRequester() }
@@ -106,6 +107,8 @@ private fun KeyboardCard(vm: HomeViewModel) {
                 enabled = true,
                 onClick = {
                     if (s.keyboardOn) {
+                        // Before the switch: keys still marked shown (a field that has the focus) would open the next keyboard.
+                        hideKeys(view)
                         vm.turnOffKeyboard { ok ->
                             // Not Hinge's change: Android's own picker chooses the keyboard.
                             if (!ok) context.getSystemService(InputMethodManager::class.java).showInputMethodPicker()

@@ -256,6 +256,7 @@ fun PadTextField(
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     val hingeKeys by com.brumeh.pockethinge.keyboard.HingeIme.showing.collectAsState()
     val keysUp = androidx.compose.foundation.layout.WindowInsets.isImeVisible || hingeKeys
+    val view = androidx.compose.ui.platform.LocalView.current
     val inputMode = LocalInputModeManager.current
     BackHandler(enabled = inField && keysUp) {
         when (fieldBack(inputMode.inputMode == InputMode.Touch)) {
@@ -298,7 +299,8 @@ fun PadTextField(
                 .focusProperties { canFocus = allowed }
                 .onFocusChanged {
                     if (it.isFocused) { inField = true; controls?.keep = field }
-                    else if (inField) { inField = false; allowed = false }
+                    // Android keeps the keys marked shown after an editor loses the focus: a keyboard switched in later would open by itself.
+                    else if (inField) { inField = false; allowed = false; hideKeys(view) }
                 }
                 // Up and Down leave the field (the pad has no other way out); A asks for the keys again (after ⌄). Enter
                 // stays the field's: a new line in a note, or the keyboard's action.
@@ -321,6 +323,11 @@ fun PadTextField(
 object NoMarginSpec : androidx.compose.foundation.gestures.BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
         marginScroll(offset, size, containerSize, 0f)
+}
+
+/** Asks Android to hide the keyboard of [view]'s window, so it is no longer marked shown. */
+fun hideKeys(view: android.view.View) {
+    view.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.hideSoftInputFromWindow(view.windowToken, 0)
 }
 
 /** What B (Back) does in a text field while its keys show: the field's ring takes the focus, or (touch mode) the focus goes. */
