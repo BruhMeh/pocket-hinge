@@ -32,8 +32,12 @@ data class Profile(val controller: PadScreen? = null, val topPct: Int? = null, v
 
 /** Pure rules, checked in tests. */
 object ProfileRules {
-    /** Emulators that draw their second screen on the bottom: never turned off for them. */
-    private val DUAL = listOf("me.magnum.melon", "org.azahar_emu.", "org.citra.", "io.github.lime3ds", "info.cemu.", "com.seedlessds")
+    /** Apps that draw their own page on the other screen: never turned off for them, and the panel leaves it alone. */
+    private val DUAL = listOf(
+        "me.magnum.melon", "org.azahar_emu.", "org.citra.", "io.github.lime3ds", "info.cemu.", "com.seedlessds",
+        // Draw their own page on the other screen: a game's map or second screen, a companion, a library.
+        "dev.nxnative.android.peanuts", "com.pokedaisy.app", "io.github.exaltds",
+    )
 
     fun dualScreen(pkg: String) = DUAL.any { pkg.startsWith(it) }
 

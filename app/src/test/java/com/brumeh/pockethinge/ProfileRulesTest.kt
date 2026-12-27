@@ -14,6 +14,10 @@ class ProfileRulesTest {
         assertTrue(ProfileRules.dualScreen("me.magnum.melondualds"))
         assertTrue(ProfileRules.dualScreen("org.azahar_emu.azahar"))
         assertTrue(ProfileRules.dualScreen("info.cemu.cemu"))
+        // Apps that draw their own page on the other screen (a map, a companion, the second screen of a DS game).
+        assertTrue(ProfileRules.dualScreen("dev.nxnative.android.peanuts"))
+        assertTrue(ProfileRules.dualScreen("com.pokedaisy.app"))
+        assertTrue(ProfileRules.dualScreen("io.github.exaltds"))
         assertFalse(ProfileRules.dualScreen("com.retroarch.aarch64"))
         assertFalse(ProfileRules.dualScreen("com.github.stenzek.duckstation"))
     }
