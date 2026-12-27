@@ -27,12 +27,16 @@ object GameDetect {
             "f=\"\$r/RetroArch/playlists/builtin/content_history.lpl\"; [ -z \"\$a\" ] && [ -f \"\$f\" ] && a=1 && echo \"@@RA \$(stat -c %Y \"\$f\")\" && head -c 1500 \"\$f\" && echo; " +
             "done; true"
 
-    /** Root only: the files [pid] holds open. */
     /**
-     * The open files of [pkg]'s processes, the game's own ":game" process first (Peanuts Native runs each game there,
-     * holding the game's file, while the app's main process holds its update file).
+     * Root only: the files [pkg]'s processes hold open. An app that runs its games in a ":game" process (Peanuts Native)
+     * is read there only: its main process holds the update file, and with no game running it names nothing.
      */
-    fun fdCommand(pkg: String) = "for p in $(pidof $pkg:game) $(pidof $pkg); do ls -l /proc/${'$'}p/fd; done"
+    fun fdCommand(pkg: String): String {
+        val process = if (pkg in GAME_PROCESS) "$pkg:game" else pkg
+        return "for p in $(pidof $process); do ls -l /proc/${'$'}p/fd; done"
+    }
+
+    private val GAME_PROCESS = setOf("dev.nxnative.android.peanuts")
 
     /** Every launch found in the output of [READ_COMMAND]. */
     fun parseAll(out: String, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): List<Launch> {
