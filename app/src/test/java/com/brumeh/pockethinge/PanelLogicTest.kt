@@ -109,6 +109,28 @@ class PanelLogicTest {
         assertEquals(setOf("panel_over.a", "panel_over.b"), remove.toSet())
     }
 
+    /** A game in picture-in-picture over another app: the full-screen app is the game; over the home screen alone it stays the game. */
+    @Test
+    fun aFullScreenAppOnTopWinsOverAPictureInPictureOne() {
+        fun top(vararg tasks: String) = PanelLogic.snap(
+            "Display #0 (activities from top to bottom):\n" + tasks.joinToString("\n") +
+                "\nDisplay #2 (activities from top to bottom):\n  * Task{f29cc01 #328 type=home U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}",
+            "", self,
+        ).game
+        val pip = "  * Task{aa1 #430 type=standard A=10160:org.ppsspp.ppsspp U=0 visible=true visibleRequested=true mode=pinned translucent=false sz=1}"
+        val full = "  * Task{dd145c9 #422 type=standard A=10159:com.retroarch.aarch64 U=0 visible=true visibleRequested=true mode=fullscreen translucent=false sz=1}"
+        val home = "  * Task{72bc5c2 #1 type=home U=0 visible=true visibleRequested=true mode=fullscreen translucent=true sz=1}"
+        assertEquals("com.retroarch.aarch64", top(pip, full, home))
+        assertEquals("org.ppsspp.ppsspp", top(pip, home))
+        // Its activity names it, as for a full-screen task.
+        assertEquals(
+            "org.ppsspp.ppsspp",
+            top(pip.replace("A=10160:org.ppsspp.ppsspp", "A=10160:org.ppsspp.root"), "      * Hist  #0: ActivityRecord{1 u0 org.ppsspp.ppsspp/.PpssppActivity t430}", home),
+        )
+        assertEquals("com.retroarch.aarch64", top(full, home))
+        assertEquals("org.ppsspp.ppsspp", top(pip))
+    }
+
     @Test
     fun aGameOnTheBottomWithTheHomeScreenOnTopGetsThePanelOnTop() {
         val dump = """

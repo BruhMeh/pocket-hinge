@@ -67,7 +67,9 @@ object PanelLogic {
         // second screen: com.retrohrai.launcher.secondary): the first activity listed under a task names the app.
         var naming: ((String) -> Unit)? = null
         // Root tasks only (two spaces in): the dump lists every task again, nested, under the last display.
-        val task = Regex("""^  \* Task\{\w+ #\d+ type=(\w+)(?: A=\d+:([\w.]+))? .*?visible=(true|false)""")
+        val task = Regex("""^  \* Task\{\w+ #\d+ type=(\w+)(?: A=\d+:([\w.]+))? .*?visible=(true|false)(?: .*?mode=(\w+))?""")
+        // A game in picture-in-picture over the top: the full-screen app under it is the game, or it is with only home there.
+        var pip: String? = null
         val activity = Regex("""\* Hist\s+#\d+: ActivityRecord\{\w+ u\d+ ([\w.]+)/""")
         tasks.lineSequence().forEach { line ->
             Regex("""^Display #(\d+)""").find(line.trim())?.let { display = it.groupValues[1].toInt(); naming = null; return@forEach }
@@ -79,12 +81,16 @@ object PanelLogic {
                 }
             }
             val m = task.find(line) ?: return@forEach
-            val (type, pkg, visible) = m.destructured
+            val (type, pkg, visible, mode) = m.destructured
             naming = null
+            if (display == TOP && !topSeen && mode == "pinned" && type != "home") {
+                if (pip == null && pkg.isNotEmpty()) { pip = pkg; naming = { pip = it } }
+                return@forEach
+            }
             if (display == TOP && !topSeen) {
                 topSeen = true
-                top = if (type == "home") null else pkg
-                if (top != null) naming = { top = it }
+                top = if (type == "home") pip else pkg
+                if (type != "home") naming = { top = it }
             }
             if (display == BOTTOM && type != "home" && visible == "true") {
                 bottom += pkg
@@ -92,6 +98,8 @@ object PanelLogic {
                 naming = { bottom[i] = it }
             }
         }
+        // Nothing but the picture-in-picture task listed on top.
+        if (!topSeen) top = pip
         // Hinge's own pages on top are no game, and leave no screen to the panel.
         val hingeOnTop = top == self
         if (hingeOnTop) top = null
