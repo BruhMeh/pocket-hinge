@@ -28,7 +28,11 @@ object GameDetect {
             "done; true"
 
     /** Root only: the files [pid] holds open. */
-    fun fdCommand(pid: Int) = "ls -l /proc/$pid/fd"
+    /**
+     * The open files of [pkg]'s processes, the game's own ":game" process first (Peanuts Native runs each game there,
+     * holding the game's file, while the app's main process holds its update file).
+     */
+    fun fdCommand(pkg: String) = "for p in $(pidof $pkg:game) $(pidof $pkg); do ls -l /proc/${'$'}p/fd; done"
 
     /** Every launch found in the output of [READ_COMMAND]. */
     fun parseAll(out: String, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): List<Launch> {
@@ -108,7 +112,9 @@ object GameDetect {
     fun openRom(fdList: String): String? = fdList.lineSequence()
         .mapNotNull { it.substringAfter(" -> ", "").trim().takeIf { p -> p.startsWith("/") } }
         .firstOrNull { p ->
-            p.substringAfterLast('.').lowercase() in ROM_TYPES &&
+            val type = p.substringAfterLast('.').lowercase()
+            // A game converted by Peanuts Native, which keeps it in its own folder: no other file has that type.
+            type == "nup" || type in ROM_TYPES &&
                 !p.startsWith("/data/") && !p.startsWith("/system/") && "/Android/data/" !in p && !isFirmware(p)
         }
         // The emulator sees the card through /mnt/user/<n>/; the user knows it as /storage/.

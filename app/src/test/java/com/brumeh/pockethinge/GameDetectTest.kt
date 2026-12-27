@@ -113,6 +113,18 @@ class GameDetectTest {
         assertNull(GameDetect.openRom("a -> /storage/1A2B-3C4D/saves/log/azahar_log.txt"))
     }
 
+    /** Peanuts Native runs a game in its own ":game" process, which holds the game's converted .nup file; the app's main process holds the update file. */
+    @Test fun aGamesOwnProcessNamesIt() {
+        val cmd = GameDetect.fdCommand("dev.nxnative.android.peanuts")
+        assertTrue("the game's process is read first: $cmd", cmd.indexOf("pidof dev.nxnative.android.peanuts:game") in 0 until cmd.indexOf("pidof dev.nxnative.android.peanuts)"))
+        val fds = """
+            lr-x------ 1 u0_a170 u0_a170 64 2026-12-24 20:01 52 -> /storage/emulated/0/Android/data/dev.nxnative.android.peanuts/files/switch/Some Game/Some Game.nup
+            lr-x------ 1 u0_a170 u0_a170 64 2026-12-24 20:01 18 -> /mnt/user/0/1A2B-3C4D/ROMs/switch/Some Game Upd v2.1.0.nsp
+        """.trimIndent()
+        val rom = GameDetect.openRom(fds)
+        assertEquals("Some Game", rom?.let(GameDetect::nameOf))
+    }
+
     @Test fun biosOpenBesideTheGameIsSkipped() {
         val fds = """
             lr-x------ 1 u0_a159 u0_a159 64 2026-12-18 11:00 40 -> /mnt/user/0/1A2B-3C4D/BIOS/gba_bios.bin

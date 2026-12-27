@@ -126,8 +126,7 @@ class Companion(private val context: Context, private val shell: ShellManager) {
         // Someone else's file format: a surprise in it must not take the app down.
         var launch = GameDetect.pick(pkg, frontAt, runCatching { GameDetect.parseAll(out) }.getOrDefault(emptyList()), kept[pkg])
         if (hasShell && p == Privilege.ROOT) {
-            val pid = runCatching { shell.exec(p, "pidof $pkg").output.trim().split(' ').first().toInt() }.getOrNull()
-            val rom = pid?.let { runCatching { GameDetect.openRom(shell.exec(p, GameDetect.fdCommand(it)).output) }.getOrNull() }
+            val rom = runCatching { GameDetect.openRom(shell.exec(p, GameDetect.fdCommand(pkg)).output) }.getOrNull()
             if (rom != null && rom != launch?.rom) launch = Launch(GameDetect.nameOf(rom), pkg, rom, System.currentTimeMillis())
         }
         if (front != pkg || launch == null) return
