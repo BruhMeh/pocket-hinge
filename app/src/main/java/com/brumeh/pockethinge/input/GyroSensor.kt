@@ -13,7 +13,11 @@ import com.brumeh.pockethinge.input.GyroFix.Once
 import com.brumeh.pockethinge.input.GyroFix.Record
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,18 +79,30 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
         val root = shell.status.value.hasRoot && com.brumeh.pockethinge.ui.isPocketDs(Build.MANUFACTURER, Build.MODEL)
         val read = if (root) read() else null
         val d = GyroFix.decide(root, read?.content, record(), build, Build.DISPLAY.orEmpty())
+        // What the card must still say is stored first: a kill as the record goes must not lose it.
+        if (d.once != Once.NONE) prefs.edit().putString(ONCE, d.once.name).commit()
+        if (d.text != FirmwareText.NONE) prefs.edit().putString(NOTICE, d.text.name).commit()
         when (d.keep) {
             Keep.DROP -> dropRecord()
             Keep.CLEAR_MARK -> record()?.let { save(it.copy(mark = Mark.NONE)) }
             Keep.KEEP -> Unit
         }
-        if (d.once != Once.NONE) prefs.edit().putString(ONCE, d.once.name).commit()
-        if (d.text != FirmwareText.NONE) prefs.edit().putString(NOTICE, d.text.name).commit()
         _state.update { it.copy(decision = d, once = once(), notice = notice(), line = if (it.line in LASTING) lastingLine() else it.line) }
     }
 
+    /**
+     * The operations run in the sensor's own scope, so they end by themselves: a page that closes in those two seconds
+     * must not leave a mark cleared with the sensor not restarted. The caller only waits.
+     */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     /** Fixes the turned file: record and mark first, then write, read back, restart the sensor, read back. */
-    suspend fun fix() = operate(Busy.FIXING) {
+    suspend fun fix() = scope.launch { doFix() }.join()
+
+    /** Undo, and Put the original back. */
+    suspend fun undo() = scope.launch { doUndo() }.join()
+
+    private suspend fun doFix() = operate(Busy.FIXING) {
         val r = read() ?: return@operate
         val old = record()
         if (!GyroFix.mayFix(r.content, old)) return@operate
@@ -104,8 +120,8 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
         if (!restarted || after?.content != target) line(Line.FAIL_RESTART)
     }
 
-    /** Undo, and Put the original back: the copy written back on the record's own build, then the same restart. */
-    suspend fun undo() = operate(Busy.UNDOING) {
+    /** The copy written back on the record's own build, then the same restart. */
+    private suspend fun doUndo() = operate(Busy.UNDOING) {
         val rec = record() ?: return@operate
         // Nothing is written to a file that can't be read first.
         if (!GyroFix.mayPutBack(rec, build) || read() == null) return@operate
@@ -129,9 +145,10 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
     }
 
     /** The once line was shown. */
+    /** The visit to Input ended: its once line goes, and so does a line that is not a restart line. */
     fun onceSeen() {
         prefs.edit().remove(ONCE).commit()
-        _state.update { it.copy(once = Once.NONE) }
+        _state.update { it.copy(once = Once.NONE, line = if (it.line in LASTING) it.line else Line.NONE) }
     }
 
     private suspend fun operate(busy: Busy, work: suspend () -> Unit) = lock.withLock {
@@ -139,8 +156,8 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
         _state.update { it.copy(busy = busy, line = Line.NONE, once = Once.NONE) }
         prefs.edit().remove(ONCE).remove(LINE).commit()
         try { work() } finally {
-            decide()
-            _state.update { it.copy(busy = Busy.NONE) }
+            // Whatever happens in the last reading, the card is free again.
+            try { runCatching { decide() } } finally { _state.update { it.copy(busy = Busy.NONE) } }
         }
     }
 
@@ -195,7 +212,7 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
     }.getOrNull()
 
     /** On disk before this returns: written beside, synced, then moved over the old one. False if it could not be written. */
-    private fun save(r: Record): Boolean = runCatching {
+    internal fun save(r: Record): Boolean = runCatching {
         val o = JSONObject()
             .put("original", Base64.encodeToString(r.original.toByteArray(Charsets.ISO_8859_1), Base64.NO_WRAP))
             .put("owner", r.owner).put("mode", r.mode).put("context", r.context).put("build", r.build).put("mark", r.mark.name)
@@ -205,7 +222,13 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
         true
     }.getOrDefault(false)
 
-    private fun dropRecord() { recordFile.delete() }
+    private fun dropRecord() {
+        dropping?.invoke()
+        recordFile.delete()
+    }
+
+    /** Tests stand in for a kill here: what must be stored before the record goes. */
+    internal var dropping: (() -> Unit)? = null
 
     private companion object {
         const val ONCE = "once"
@@ -220,25 +243,30 @@ class GyroSensor(private val context: Context, private val shell: ShellManager) 
 object GyroCommands {
     const val RESTART = "echo 1 > /sys/kernel/boot_adsp/ssr"
 
-    /** The file's bytes as base64 on one line, then `owner:group mode context`. */
-    fun read(file: String) = "base64 $file | tr -d '\\n' && echo && stat -c '%U:%G %a %C' $file"
+    /**
+     * `b64:` and the file's bytes as base64 on one line, then `owner:group mode context`. The word tells an empty file
+     * (a write cut after `cat >` emptied it) from a read that failed.
+     */
+    fun read(file: String) = "printf 'b64:' && base64 $file | tr -d '\\n' && echo && stat -c '%U:%G %a %C' $file"
 
     fun parseRead(out: String): GyroSensor.Read? {
-        val lines = out.trim().lines()
-        if (lines.size < 2) return null
-        val bytes = runCatching { java.util.Base64.getDecoder().decode(lines[0].trim()) }.getOrNull() ?: return null
-        val meta = lines[1].trim().split(' ')
+        val lines = out.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val at = lines.indexOfFirst { it.startsWith("b64:") }
+        if (at < 0 || at + 1 >= lines.size) return null
+        val bytes = runCatching { java.util.Base64.getDecoder().decode(lines[at].removePrefix("b64:")) }.getOrNull() ?: return null
+        val meta = lines[at + 1].split(' ')
         if (meta.size != 3) return null
         return GyroSensor.Read(String(bytes, Charsets.ISO_8859_1), meta[0], meta[1], meta[2])
     }
 
     /**
      * Decodes [content] to [tmp] first and writes it over [file] only when the size is right: a failed decode never
-     * empties the file. `cat >` keeps the file itself, so its owner, mode and context stay. The read-back decides.
+     * empties the file. `cat >` keeps the file itself, so its owner, mode and context stay. The first sync puts Hinge's
+     * record (written and moved into place just before) on disk before the file changes. The read-back decides.
      */
     fun write(file: String, content: String, tmp: String): String {
         val b64 = java.util.Base64.getEncoder().encodeToString(content.toByteArray(Charsets.ISO_8859_1))
         val size = content.toByteArray(Charsets.ISO_8859_1).size
-        return "echo '$b64' | base64 -d > $tmp && [ \"$(wc -c < $tmp)\" = $size ] && cat $tmp > $file && sync; rm -f $tmp"
+        return "echo '$b64' | base64 -d > $tmp && [ \"$(wc -c < $tmp)\" = $size ] && sync && cat $tmp > $file && sync; rm -f $tmp"
     }
 }
