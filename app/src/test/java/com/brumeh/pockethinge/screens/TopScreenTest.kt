@@ -326,6 +326,12 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
             assertTrue("not in touch mode", inTouchMode)
             assertTrue("the title is out of view", whole(text("ghost_rep_title")))
             assertTrue("Read is out of view", page().any { it.label == text("ghost_rep_read") && it.whole })
+            // The whole report takes the page's place: back from it, the page starts at its top again.
+            touch(place(text("ghost_rep_read")).first.center)
+            until("the whole report") { shows(text("ghost_rep_whole_title")) }
+            press(KeyEvent.KEYCODE_BUTTON_B)
+            assertTrue("back, the title is out of view", whole(text("ghost_rep_title")))
+            assertTrue("back, Read is out of view", page().any { it.label == text("ghost_rep_read") && it.whole })
         }
     }
 
