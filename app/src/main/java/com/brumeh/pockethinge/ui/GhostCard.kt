@@ -153,9 +153,24 @@ internal fun GhostCard(vm: HomeViewModel, lock: FocusRequester) {
 
 // ---------------------------------------------------------------- while a round runs
 
+/**
+ * Started by a tap, the focus request that scrolls Stop into view is dropped (touch mode), and the page's scroll is held
+ * for the round: so the round brings itself into view, and again when its next part takes the place of the last.
+ */
 @Composable
 private fun RoundLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester) {
     BackHandler { vm.stopGhost(left = false) }
+    val view = LocalView.current
+    val whole = remember { BringIntoViewRequester() }
+    LaunchedEffect(g.check, g.countdown == null) {
+        withFrameNanos { }
+        if (view.isInTouchMode) bringIntoViewSettled(whole)
+    }
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(whole), verticalArrangement = Arrangement.spacedBy(8.dp)) { RoundPart(vm, g, slot) }
+}
+
+@Composable
+private fun RoundPart(vm: HomeViewModel, g: GhostLive, slot: FocusRequester) {
     val n = g.kind.ordinal + 1
     val title = stringArrayResource(R.array.ghost_kind_title)[g.kind.ordinal]
     val countdown = g.countdown
@@ -188,20 +203,11 @@ private fun RoundLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester) {
     }
 }
 
-/**
- * Round 2: the title and Stop in one row, then the tap box. Started by a tap, the focus request that scrolls Stop into
- * view is dropped (touch mode), so the round brings itself into view, and again when the recording's box appears.
- */
+/** Round 2: the title and Stop in one row, then the tap box. */
 @Composable
 private fun TopOnlyLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester, title: String, n: Int) {
     val countdown = g.countdown
-    val view = LocalView.current
-    val whole = remember { BringIntoViewRequester() }
-    LaunchedEffect(countdown == null) {
-        withFrameNanos { }
-        if (view.isInTouchMode) bringIntoViewSettled(whole)
-    }
-    Column(Modifier.fillMaxWidth().bringIntoViewRequester(whole), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Strong(
                 if (countdown != null) stringResource(R.string.ghost_cd_title, n, title, countdown)

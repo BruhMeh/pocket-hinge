@@ -238,6 +238,23 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
         assertEquals("Left doesn't go back to Stop", text("test_stop"), focused()?.label)
     }
 
+    /** Started by a finger, with the card low on the page and the page's scroll held: each part of the round shows its buttons whole. */
+    @Test fun aRoundStartedByTouchShowsItsButtons() = device {
+        open(5)
+        val title = text("ghost_title")
+        for (i in 1..40) if (!runCatching { whole(title) }.getOrDefault(false)) scrollPage(60f)
+        assertTrue("the card's title never came into view", whole(title))
+        touch(place(title).first.center)
+        assertTrue("not in touch mode", inTouchMode)
+        fun cut(vararg names: String) = names.map(::text).filter { b -> page().none { it.label == b && it.whole } }
+        live(checking)
+        assertEquals("cut on the check page", emptyList<String>(), cut("test_stop", "ghost_check_skip"))
+        live(checking.copy(check = false))
+        assertEquals("cut in the countdown", emptyList<String>(), cut("test_stop"))
+        live(checking.copy(check = false, countdown = null))
+        assertEquals("cut in the recording", emptyList<String>(), cut("test_stop"))
+    }
+
     @Test fun afterStartWithoutTheCheckStopKeepsTheFocus() = device {
         checkPage()
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
