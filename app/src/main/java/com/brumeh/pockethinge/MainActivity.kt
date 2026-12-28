@@ -324,8 +324,11 @@ class MainActivity : ComponentActivity() {
                                         (shown != null && controls.focusOnScreen(shown, pageStart.value))
                                 }
                                 if (!done) focusScope.launch {
-                                    controls.scroll?.scrollTo(0)
+                                    // A page of text only has no control to go back to: it stays where it was read.
+                                    val textPage = controls.isEmpty
+                                    if (!textPage) controls.scroll?.scrollTo(0)
                                     focusPage()
+                                    if (textPage) controls.top.cancel()
                                     placed[0] = false
                                 }
                             }

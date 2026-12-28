@@ -321,6 +321,9 @@ class PageControls {
     /** The [textOnly] stop that has the focus. */
     internal var text: Any? = null
 
+    /** No control on the page: only text, which the pane scrolls. */
+    val isEmpty get() = entries.isEmpty()
+
     internal fun add(key: Any, requester: FocusRequester) { entries[key] = Entry(requester) }
     internal fun remove(key: Any) { entries.remove(key) }
     internal fun placed(key: Any, at: LayoutCoordinates) { entries[key]?.at = at }
