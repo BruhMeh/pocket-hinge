@@ -62,7 +62,7 @@ expect "area fails twice" 1 "$(cat "$W/twice.rc")" "$W/twice/summary.txt" "suite
 expect "run cut halfway" 4 "$(cat "$W/cut.rc")" "$W/cut/summary.txt" "suite: CUT SHORT" "Not run: 2 Long \(cut short\)" "Not run: 4 Four \(cut short\)" "79 % 31.0 C"
 [ -f "$W/cut/restored" ] && echo "OK   the cut run put the device back" || { echo "FAIL the cut run did not put the device back"; bad=1; }
 expect "more failures than lines" 1 "$(cat "$W/many.rc")" "$W/many/summary.txt" "suite: FAILED" "31 failed, 1 unstable" "^\.\.\. and 22 more in"
-expect "state not put back" 1 "$(cat "$W/back.rc")" "$W/back/summary.txt" "suite: FAILED" "^State put back: no: global:demo" "Failed: End: state not put back"
+expect "state not put back" 1 "$(cat "$W/back.rc")" "$W/back/summary.txt" "suite: FAILED" "^State put back: no: global:demo" "Failed: End: state not put back: global:demo"
 expect "crash in a first try whose retry passes" 1 "$(cat "$W/crash.rc")" "$W/crash/summary.txt" "suite: FAILED" "1 failed, 1 unstable" "^Failed: 2 Crash \(attempt 1\): crash: "
 expect "could not start" 2 "$(cat "$W/stop.rc")" "$W/stop/summary.txt" "COULD NOT START: something needed is missing"
 [ -f "$W/stop/restored" ] && { echo "FAIL a stop before the start touched the device"; bad=1; } || echo "OK   a stop before the start changes nothing"
@@ -94,6 +94,10 @@ case "$cmd" in
   exec-out) case "$*" in *hinge_ui.xml*) ui ;; esac ;;
   shell)
     a="$*"
+    # FAKE_NUTS=1: Nuts' debug build starts a service when the debug Hinge starts and keeps it to the end; the release
+    # Nuts' process goes away meanwhile (a cached process Android dropped): only the service may be reported.
+    # FAKE_NUTS=proc: only the debug build's process wakes, with no service: not a difference.
+    [ -n "${FAKE_NUTS:-}" ] && case "$a" in *"am start"*pockethinge.debug*) touch "$D/nuts-up" ;; esac
     # FAKE_CRASH=1: Hinge crashes when area 15 starts RetroArch on the bottom, before that area clears the log.
     [ "${FAKE_CRASH:-}" = 1 ] && [ ! -f "$D/crashed" ] && case "$a" in *"--display 2 -n"*) touch "$D/crashed"
       printf '%s\n' "12-27 10:00:00.000 E/AndroidRuntime( 4321): FATAL EXCEPTION: main" "12-27 10:00:00.000 E/AndroidRuntime( 4321): Process: com.brumeh.pockethinge.debug, PID: 4321" >> "$D/logbuf" ;; esac
@@ -115,6 +119,9 @@ case "$cmd" in
       *"keyevent BACK"*|*"keyevent HOME"*|*"force-stop com.android.settings"*) set_ui home ;;
       *"dumpsys accessibility"*) echo "     Crashed services:{}" ;;
       *"dumpsys package"*) echo "    versionName=9.9.9" ;;
+      *"pidof com.brumeh.pocketnuts.debug"*) [ -f "$D/nuts-up" ] && echo 777 ;;
+      *"pidof com.brumeh.pocketnuts"*) [ -f "$D/nuts-up" ] || echo 555 ;;
+      *"dumpsys activity services com.brumeh.pocketnuts.debug"*) [ -f "$D/nuts-up" ] && [ "${FAKE_NUTS:-}" = 1 ] && echo "  * ServiceRecord{a1 u0 com.brumeh.pocketnuts.debug/.TdpService}" ;;
     esac ;;
 esac
 exit 0
@@ -136,6 +143,9 @@ d=$(grep -n "pm disable-user" "$W/dev/log" | head -1 | cut -d: -f1); e=$(grep -n
 grep -q "area-.*-again.log" "$W/full.out" && echo "OK   failed areas ran again by themselves" || { echo "FAIL no area ran again"; bad=1; }
 rc=$(run_reg crashlog "$HERE" FAKE_CRASH=1); expect "a crash before a log clear is still reported" 1 "$rc" "$W/crashlog/summary.txt" "suite: FAILED" "^Failed: (11 Logcat: )?15 A game on the bottom: the panel on top \(attempt 1\): crash: 10:00:00 Process: com.brumeh.pockethinge.debug, PID: 4321"
 [ -f "$W/dev/crashed" ] && echo "OK   the fake crash was injected" || { echo "FAIL the fake crash was not injected"; bad=1; }
+rc=$(run_reg nuts "$HERE" FAKE_NUTS=1); expect "a Nuts service our run left running is named; a process that went away is not" 1 "$rc" "$W/nuts/summary.txt" "suite: FAILED" "^State put back: no: Nuts left running: com.brumeh.pocketnuts.debug/.TdpService *$" "^Failed: End: state not put back: Nuts left running: com.brumeh.pocketnuts.debug/.TdpService"
+rc=$(run_reg nutsproc "$HERE" FAKE_NUTS=proc); expect "a Nuts process woken with no service is not a difference" 1 "$rc" "$W/nutsproc/summary.txt" "^State put back: yes"
+grep -q "^State put back: yes" "$W/full/summary.txt" && echo "OK   Nuts' release build up from start to end is not a difference" || { echo "FAIL the whole suite's state line"; bad=1; }
 
 for c in clean flaky twice cut many; do echo "--- summary: $c"; cat "$W/$c/summary.txt"; done
 echo "--- summary: whole suite on a fake device"; cat "$W/full/summary.txt"

@@ -85,7 +85,7 @@ suite_finish() {
     declare -F suite_restore >/dev/null && { echo "== Putting the device back"; suite_restore; }
   fi
   back="not checked"; [ -z "$STOPPED" ] && declare -F state_back >/dev/null && back=$(state_back)
-  case "$back" in yes|"not checked") ;; *) FAILED_LIST="${FAILED_LIST}End: state not put back"$'\n'; fail=$((fail+1)) ;; esac
+  case "$back" in yes|"not checked") ;; *) FAILED_LIST="${FAILED_LIST}End: state not put back: ${back#no: }"$'\n'; fail=$((fail+1)) ;; esac
   local h n=0
   while IFS= read -r h; do
     [ -n "$h" ] || continue; n=$((n+1)); [ $n -le $HARD_REPORTED ] && continue
@@ -97,9 +97,9 @@ suite_finish() {
   elif [ $fail -gt 0 ]; then rc=1; RESULT="FAILED"
   elif [ $unstable -gt 0 ]; then rc=3; RESULT="UNSTABLE"
   else rc=0; RESULT="PASSED"; fi
-  # A crash or ANR comes first: it is what must be read even when the list is cut.
-  items=$( { printf '%s\n' "$FAILED_LIST" | grep -E ': (crash|ANR): ' | sed 's/^/Failed: /'
-             printf '%s\n' "$FAILED_LIST" | grep -vE ': (crash|ANR): ' | sed '/^$/d; s/^/Failed: /'
+  # A crash or ANR, and a device not put back, come first: they must be read even when the list is cut.
+  items=$( { printf '%s\n' "$FAILED_LIST" | grep -E ': (crash|ANR): |^End: ' | sed 's/^/Failed: /'
+             printf '%s\n' "$FAILED_LIST" | grep -vE ': (crash|ANR): |^End: ' | sed '/^$/d; s/^/Failed: /'
              printf '%s' "$UNSTABLE_LIST" | sed '/^$/d; s/^/Unstable: /'
              printf '%s' "$NOT_RUN_LIST" | sed '/^$/d; s/^/Not run: /'; } | cut -c1-160)
   {

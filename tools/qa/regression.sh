@@ -135,6 +135,12 @@ KEYS="global:locked_focus_display_id global:dual_display_mode system:screen_brig
 # Android may rewrite an accessibility entry as pkg/.Class: always spelled pkg/pkg.Class here.
 before() { local k; for k in $KEYS; do echo "$k=$(g "${k%%:*}" "${k#*:}")"; done | sed -E '/enabled_accessibility/s#([=:])([^/:]+)/\.#\1\2/\2.#g'; echo "locales=$(S cmd locale get-app-locales "$PKG" 2>/dev/null | sed -E 's/^Unknown package .*|^Locales for .* are \[\]$/none/')"; }   # not installed yet = none set
 before > "$TMP/start.txt"   # the device as found, compared again after everything is put back
+# Pocket Nuts' running services: a debug Hinge talks to Nuts through its companion provider and can start one. Only a
+# service running at the end and not at the start counts. Processes are left out: Android starts and drops Nuts'
+# cached process by itself.
+nuts_state() { local p; for p in com.brumeh.pocketnuts com.brumeh.pocketnuts.debug; do
+  S dumpsys activity services "$p" | tr -d '\r' | grep -oE 'ServiceRecord\{[^ ]+ u0 [^}]+' | sed 's/.* u0 //'; done | sort -u; }
+nuts_state > "$TMP/nuts-start.txt"
 A11Y_WAS=$(g secure enabled_accessibility_services); A11Y_ON_WAS=$(g secure accessibility_enabled)
 PKG_WAS=0; installed "$PKG" && PKG_WAS=1
 # A release build beside the debug one draws its own panel over the debug build's windows and takes their taps.
@@ -166,6 +172,8 @@ state_back() {
   before > "$TMP/end.txt"; d=$(diff "$TMP/start.txt" "$TMP/end.txt" | grep '^>' | cut -c3- | cut -d= -f1 | tr '\n' ' ')
   c=$(S dumpsys accessibility | grep -m1 -o 'Crashed services:{[^}]*}')
   [ -n "$c" ] && [ "$c" != "Crashed services:{}" ] && d="$d$c "
+  n=$(nuts_state | comm -13 "$TMP/nuts-start.txt" - | paste -sd, -)
+  [ -n "$n" ] && d="${d}Nuts left running: $n "
   [ -z "$d" ] && echo yes || echo "no: $d"
 }
 
