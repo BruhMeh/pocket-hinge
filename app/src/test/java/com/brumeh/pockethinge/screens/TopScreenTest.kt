@@ -313,6 +313,22 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
         settle()
     }
 
+    /** Opened by a finger from the foot of the page: the preview comes into view by itself. */
+    @Test fun thePreviewOpenedByTouchIsInView() {
+        keepRound(5, listOf(true, true, true, false, false))
+        device {
+            open(5)
+            val send = text("ghost_send")
+            for (i in 1..60) if (!runCatching { whole(send) }.getOrDefault(false)) scrollPage(60f)
+            touch(place(send).first.center)
+            until("the report is made") { page().any { it.label == text("ghost_rep_share") && it.enabled } }
+            settle()
+            assertTrue("not in touch mode", inTouchMode)
+            assertTrue("the title is out of view", whole(text("ghost_rep_title")))
+            assertTrue("Read is out of view", page().any { it.label == text("ghost_rep_read") && it.whole })
+        }
+    }
+
     private val Handheld.vm get() = androidx.lifecycle.ViewModelProvider(activity)[com.brumeh.pockethinge.ui.HomeViewModel::class.java]
 
     /** The root reads take a moment on the DS: Read takes the focus while the text is made, and A waits for it. */

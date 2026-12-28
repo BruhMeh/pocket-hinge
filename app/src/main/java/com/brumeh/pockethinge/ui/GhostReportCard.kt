@@ -83,6 +83,15 @@ internal fun ReportPreview(vm: HomeViewModel, s: HomeState) {
     val block = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     val size = remember { intArrayOf(0, 0) }
     val scope = rememberCoroutineScope()
+    val controls = LocalPageControls.current
+    // Opened by a tap no focus brings it into view (touch mode), and it opens below what was tapped: from its top, what fits.
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { }
+        if (keys.inputMode == androidx.compose.ui.input.InputMode.Touch) {
+            val fits = (controls?.pane?.size?.height ?: 600) * 0.8f
+            block.bringIntoView(androidx.compose.ui.geometry.Rect(0f, 0f, size[0].toFloat(), minOf(size[1].toFloat(), fits)))
+        }
+    }
     // It keeps the focus while open, as a confirm does: no direction leaves it, and Up or Down with no control that way
     // brings the block's top or foot into view instead of scrolling the page away from the focus.
     Column(
