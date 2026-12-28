@@ -856,6 +856,30 @@
     <string name="ghost_next_support">They came in every round. Contact AYANEO support about the screen and send them the report. Until then, lock bottom touch while you play.</string>
     <string name="ghost_next_again">Record again when the touches usually happen. If you contact AYANEO support, send them the report.</string>
 
+    <!-- Ghost recorder: the touchscreen's own signal -->
+    <string name="ghost_panel_all">Seen by the touchscreen: %1$d of %1$d.</string>
+    <string name="ghost_panel_none">Seen only by Android: %1$d of %1$d.</string>
+    <string name="ghost_panel_none_tail">The touchscreen itself reported none of them.</string>
+    <string name="ghost_panel_mixed">Seen by the touchscreen: %1$d of %2$d.</string>
+    <string name="ghost_panel_mixed_tail">Seen only by Android: %1$d.</string>
+    <string name="ghost_panel_noroot">Touchscreen not checked:</string>
+    <string name="ghost_panel_noroot_tail">reading its own signal needs root.</string>
+    <string name="ghost_panel_failed">Touchscreen not checked in this round:</string>
+    <string name="ghost_panel_failed_tail">its signal couldn\'t be read.</string>
+    <string name="ghost_panel_explain">Android passes on what the touchscreen reports, and apps with special access can add touches of their own. This tells the two apart; it doesn\'t say why the touches came.</string>
+    <string name="ghost_legend_panel">seen by the touchscreen</string>
+    <string name="ghost_legend_android">seen only by Android</string>
+    <string name="ghost_col_panel">Screen</string>
+    <string name="ghost_check_title">Round %1$d · %2$s · first, one tap</string>
+    <string name="ghost_check_body">Tap the bottom screen once, anywhere. It checks that Hinge can read the touchscreen\'s own signal, so this round can tell what the touchscreen reported from what only Android saw. Needed once after each restart; the tap doesn\'t count.</string>
+    <string name="ghost_check_skip">Start without the check</string>
+    <string name="ghost_check_target">Tap here once</string>
+    <string name="ghost_check_target_sub">Checks the touchscreen\'s signal · not counted</string>
+    <string name="ghost_check_failed">The touchscreen\'s signal didn\'t come through for your tap, so this round won\'t be checked.</string>
+    <string name="ghost_panel_skipped">Touchscreen not checked in this round:</string>
+    <string name="ghost_panel_skipped_tail">it started without the check tap.</string>
+    <string name="ghost_btn_services_off">Next: other apps\' services off</string>
+
     <!-- Motion sensor fix -->
     <string name="gyro_title">Motion sensor</string>
     <string name="gyro_desc">On this DS the motion sensor is set turned around: in games that aim with motion, up and down are swapped, and so are left and right. Tilting like a steering wheel works.</string>

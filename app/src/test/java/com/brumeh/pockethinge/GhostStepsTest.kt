@@ -48,6 +48,36 @@ class GhostStepsTest {
 
     private fun row(vararg rounds: GhostRound) = GhostSteps.soFar(rounds.toList()).step.row
 
+    /** The touchscreen checked: [seen] of each touch, true when it reported it. */
+    private fun GhostRound.screen(seen: Int) = copy(screen = List(touches.size) { it < seen })
+
+    /** Checked, 4 touches or more, 60 % or more seen only by Android: the services round comes first. */
+    @Test
+    fun mostTouchesOnlyThroughAndroidPointToTheServices() {
+        val first = GhostSteps.soFar(listOf(r(STILL, 8).screen(0))).step
+        assertEquals(0, first.row)
+        assertEquals(GhostNext.ROUND_4, first.next)
+        assertEquals(GhostNext.ROUND_4, GhostSteps.soFar(listOf(r(STILL, 5).screen(2))).step.next)
+        // The touches came while tapping on top: round 2 again with services off.
+        assertEquals(GhostNext.ROUND_2_NO_SERVICES, GhostSteps.soFar(listOf(r(STILL, 0), appSign().screen(0))).step.next)
+        // A round 4 with a service still on: round 4 again.
+        assertEquals(GhostNext.ROUND_4_AGAIN, GhostSteps.soFar(listOf(r(STILL, 8).screen(0), r(SERVICES_OFF, 3, services = 1))).step.next)
+        // Not checked, too few, or mostly seen by the touchscreen: the table as before.
+        assertEquals(3, row(r(STILL, 8)))
+        assertEquals(3, row(r(STILL, 3).screen(0)))
+        assertEquals(3, row(r(STILL, 8).screen(4)))
+        // Services already ruled out by a still round without them: the table as before.
+        assertTrue(row(r(STILL, 8).screen(0), appSign(), r(SERVICES_OFF, 6)) > 0)
+    }
+
+    /** Row 0 lets go once its own round is done: round 4 with 0 touches is the answer, and the table goes on to row 12. */
+    @Test
+    fun rowZeroLetsGoOnceItsRoundIsDone() {
+        assertEquals(12, row(r(STILL, 8).screen(0), r(TOP_ONLY, 0), r(SERVICES_OFF, 0)))
+        // Tapping: round 2 again without services, 0 touches.
+        assertEquals(12, row(r(STILL, 0), appSign().screen(0), r(TOP_ONLY, 0, services = 0)))
+    }
+
     @Test
     fun roundTwoWithTooFewTapsOnTopIsNoRoundTwo() {
         val few = { n: Int -> List(n) { it * 3_000L } }
@@ -345,6 +375,9 @@ class GhostStepsTest {
         assertEquals("2 top only, battery: stopped, no result, 1 service on", GhostReport.round(r(TOP_ONLY, stop = GhostStop.LEFT)))
         assertEquals("4 services off, battery: 0 touches, 1 service on", GhostReport.round(r(SERVICES_OFF, servicesEnd = 1)))
         assertEquals("4 services off, battery: 0 touches, 0 services on", GhostReport.round(r(SERVICES_OFF)))
+        // The touchscreen checked: what it saw; not checked: nothing added.
+        assertEquals("1 still, battery: 7 touches, no pattern, screen 5/7, 1 service on", GhostReport.round(r(STILL, 7).screen(5)))
+        assertEquals("1 still, battery: 0 touches, 1 service on", GhostReport.round(r(STILL, 0).screen(0)))
         assertEquals("2 top only, battery: 0 touches, tapped too often (taps covered 50%), 1 service on", GhostReport.round(r(TOP_ONLY, taps = tooOften)))
     }
 

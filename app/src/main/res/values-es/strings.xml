@@ -833,6 +833,30 @@
     <string name="ghost_next_support">Llegaron en todas las rondas. Contacta con el soporte de AYANEO sobre la pantalla y envíales el reporte. Mientras tanto, bloquea el táctil de abajo cuando juegues.</string>
     <string name="ghost_next_again">Graba otra vez cuando suelen llegar los toques. Si contactas con el soporte de AYANEO, envíales el reporte.</string>
 
+    <!-- Ghost recorder: the touchscreen's own signal -->
+    <string name="ghost_panel_all">Visto por la pantalla táctil: %1$d de %1$d.</string>
+    <string name="ghost_panel_none">Visto solo por Android: %1$d de %1$d.</string>
+    <string name="ghost_panel_none_tail">La propia pantalla táctil no informó ninguno.</string>
+    <string name="ghost_panel_mixed">Visto por la pantalla táctil: %1$d de %2$d.</string>
+    <string name="ghost_panel_mixed_tail">Visto solo por Android: %1$d.</string>
+    <string name="ghost_panel_noroot">Pantalla táctil no comprobada:</string>
+    <string name="ghost_panel_noroot_tail">leer su propia señal necesita root.</string>
+    <string name="ghost_panel_failed">Pantalla táctil no comprobada en esta ronda:</string>
+    <string name="ghost_panel_failed_tail">no se pudo leer su señal.</string>
+    <string name="ghost_panel_explain">Android transmite lo que informa la pantalla táctil, y las apps con acceso especial pueden añadir toques propios. Esto distingue ambos casos; no dice por qué llegaron los toques.</string>
+    <string name="ghost_legend_panel">visto por la pantalla táctil</string>
+    <string name="ghost_legend_android">visto solo por Android</string>
+    <string name="ghost_col_panel">Pantalla</string>
+    <string name="ghost_check_title">Ronda %1$d · %2$s · antes, un toque</string>
+    <string name="ghost_check_body">Toca una vez la pantalla de abajo, en cualquier lugar. Así se comprueba que Hinge puede leer la señal de la propia pantalla táctil, para que esta ronda distinga lo que informó la pantalla táctil de lo que solo vio Android. Hace falta una vez tras cada reinicio; el toque no cuenta.</string>
+    <string name="ghost_check_skip">Empezar sin comprobar</string>
+    <string name="ghost_check_target">Toca aquí una vez</string>
+    <string name="ghost_check_target_sub">Comprueba la señal de la pantalla táctil · no cuenta</string>
+    <string name="ghost_check_failed">La señal de la pantalla táctil no llegó con tu toque, así que esta ronda no se comprobará.</string>
+    <string name="ghost_panel_skipped">Pantalla táctil no comprobada en esta ronda:</string>
+    <string name="ghost_panel_skipped_tail">empezó sin el toque de comprobación.</string>
+    <string name="ghost_btn_services_off">Siguiente: servicios de otras apps apagados</string>
+
     <!-- Motion sensor fix -->
     <string name="gyro_title">Sensor de movimiento</string>
     <string name="gyro_desc">En este DS el sensor de movimiento está configurado al revés: en juegos que apuntan con movimiento, arriba y abajo están cambiados, y también izquierda y derecha. Inclinar como un volante funciona.</string>

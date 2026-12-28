@@ -403,7 +403,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val length = if (long) com.brumeh.pockethinge.touch.GhostRules.LONG_MS else com.brumeh.pockethinge.touch.GhostRules.ROUND_MS
         viewModelScope.launch {
             _state.update { it.copy(ghostStopped = null, ghostChosen = null) }
-            val ok = readyBottom() && deps.touchTests.startGhost(kind, length, asked, { l ->
+            val ok = readyBottom() && deps.touchTests.startGhost(kind, length, asked, deps.shell.status.value.hasRoot, { l ->
                 _state.update { it.copy(ghostLive = l) }
                 // A lock, a dark bottom or one of Hinge's windows over the test would read as 0 touches: it ends without a result.
                 val covered = com.brumeh.pockethinge.touch.GhostGate.covered(
@@ -443,6 +443,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun ghostTap() = deps.touchTests.ghostTap()
+
+    /** "Start without the check": the round runs without the touchscreen check. */
+    fun ghostSkipCheck() = deps.touchTests.ghostSkipCheck()
 
     fun clearGhost() {
         _state.update { it.copy(ghostRounds = emptyList(), ghostStopped = null, ghostChosen = null) }

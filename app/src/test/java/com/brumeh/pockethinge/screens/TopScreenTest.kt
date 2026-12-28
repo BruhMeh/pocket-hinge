@@ -16,7 +16,7 @@ import org.robolectric.annotation.GraphicsMode
  * say, in the app's own strings, and judged by what a person sees: whole on screen, reachable, focused, chosen.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
-@Config(sdk = [33], shadows = [FakeShell::class], instrumentedPackages = ["com.brumeh.pockethinge.shell"])
+@Config(sdk = [33], shadows = [FakeShell::class, NoResizeFrame::class], instrumentedPackages = ["com.brumeh.pockethinge.shell"])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TopScreenTest(private val lang: String, private val scale: Float) {
     @get:Rule val rule = createEmptyComposeRule()
@@ -172,6 +172,103 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
         val w = walk(watch = listOf(text("swap_nothing")))
         assertEquals(emptyList<String>(), w.disabledCut())
         assertTrue("the reason is never whole on screen", text("swap_nothing") in w.textsSeen)
+    }
+
+    // --- the recorder's touchscreen check ---
+
+    /** One still round of [n] touches, kept on the device before the app starts; [screen] its verdict, [notChecked] why not. */
+    private fun keepRound(n: Int, screen: List<Boolean>?, notChecked: com.brumeh.pockethinge.touch.TouchSignal.Unchecked? = null) {
+        val touches = List(n) { i -> com.brumeh.pockethinge.touch.Contact(1_000L + i * 4_000, 120f + i * 90f, 200f + (i % 3) * 120f, 40, group = i + 1) }
+        val power = com.brumeh.pockethinge.touch.GhostPower(false, 30f)
+        val round = com.brumeh.pockethinge.touch.GhostRound(
+            com.brumeh.pockethinge.touch.GhostKind.STILL, 60_000, 0, 722f, 541f, power, power, 1, 1, touches,
+            screen = screen, notChecked = notChecked,
+        )
+        com.brumeh.pockethinge.touch.GhostStore.save(org.robolectric.RuntimeEnvironment.getApplication().filesDir, listOf(round))
+    }
+
+    private fun Handheld.panelLine(head: String, tail: String? = null) = if (tail == null) head else "$head $tail"
+
+    @Test fun recorderSaysWhatTheTouchscreenSaw() {
+        keepRound(5, listOf(true, true, true, false, false))
+        device {
+            open(5)
+            val line = panelLine(activity.getString(com.brumeh.pockethinge.R.string.ghost_panel_mixed, 3, 5), activity.getString(com.brumeh.pockethinge.R.string.ghost_panel_mixed_tail, 2))
+            val legend = "● " + text("ghost_legend_panel") + "   ○ " + text("ghost_legend_android")
+            val w = walk(watch = listOf(line, text("ghost_panel_explain"), legend, "3/5"))
+            assertEquals("never whole on screen", setOf(line, text("ghost_panel_explain"), legend, "3/5"), w.textsSeen)
+        }
+    }
+
+    @Test fun recorderSaysTheTouchscreenWasNotChecked() {
+        keepRound(4, null, com.brumeh.pockethinge.touch.TouchSignal.Unchecked.NO_ROOT)
+        device {
+            open(5)
+            val line = panelLine(text("ghost_panel_noroot"), text("ghost_panel_noroot_tail"))
+            val w = walk(watch = listOf(line))
+            assertTrue("never whole on screen: $line", line in w.textsSeen)
+            assertTrue("a not-checked round claims a verdict", !shows(text("ghost_legend_android")))
+        }
+    }
+
+    /** Puts the card in a round's live state, as the bottom screen's window would report it, without the window itself. */
+    private fun Handheld.live(g: com.brumeh.pockethinge.touch.GhostLive) {
+        val vm = androidx.lifecycle.ViewModelProvider(activity)[com.brumeh.pockethinge.ui.HomeViewModel::class.java]
+        @Suppress("UNCHECKED_CAST")
+        val state = org.robolectric.util.ReflectionHelpers.getField<kotlinx.coroutines.flow.MutableStateFlow<com.brumeh.pockethinge.ui.HomeState>>(vm, "_state")
+        state.value = state.value.copy(testing = com.brumeh.pockethinge.touch.TouchTest.GHOST, ghostLive = g)
+        settle()
+    }
+
+    private val checking = com.brumeh.pockethinge.touch.GhostLive(com.brumeh.pockethinge.touch.GhostKind.STILL, 60_000, 3, check = true)
+
+    /** The check page: Stop focused, its text whole, its two controls reached whole, the focus never leaving them. */
+    private fun Handheld.checkPage() {
+        open(5)
+        live(checking)
+        until("the check page") { shows(text("ghost_check_body")) }
+        settle()
+        assertEquals("focus on the check page", text("test_stop"), focused()?.label)
+        val mine = listOf(text("test_stop"), text("ghost_check_skip"))
+        val w = walk(watch = listOf(text("ghost_check_body")))
+        assertTrue("the check's text is never whole", text("ghost_check_body") in w.textsSeen)
+        assertEquals(emptyList<String>(), w.problems(mine).filter { p -> mine.any { it in p } })
+        assertTrue("the focus left the check: ${w.stops}", w.stops.all { it in mine })
+        repeat(3) { if (focused()?.label != text("test_stop")) press(KeyEvent.KEYCODE_DPAD_LEFT) }
+        assertEquals("Left doesn't go back to Stop", text("test_stop"), focused()?.label)
+    }
+
+    @Test fun afterStartWithoutTheCheckStopKeepsTheFocus() = device {
+        checkPage()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals(text("ghost_check_skip"), focused()?.label)
+        // What the window reports once the check is skipped: the countdown.
+        live(checking.copy(check = false))
+        until("the countdown") { !shows(text("ghost_check_body")) }
+        settle()
+        assertEquals("Stop lost the focus after Start without the check", text("test_stop"), focused()?.label)
+    }
+
+    @Test fun afterTheCheckTapStopKeepsTheFocus() = device {
+        checkPage()
+        // What the window reports after the tap when the touchscreen's signal didn't come: the countdown and the warning.
+        live(checking.copy(check = false, checkFailed = true))
+        until("the countdown") { !shows(text("ghost_check_body")) }
+        settle()
+        assertEquals("Stop lost the focus after the check tap", text("test_stop"), focused()?.label)
+        assertTrue("no warning for the failed check", shows(text("ghost_check_failed")))
+    }
+
+    @Test fun mostlyOnlyAndroidOffersTheServicesRound() {
+        keepRound(8, List(8) { false })
+        device {
+            open(5)
+            val next = text("ghost_btn_services_off")
+            // The round's own button, whole on screen; it may wait behind the services' settings while one is on.
+            val w = walk(watch = listOf(next))
+            assertTrue("no button for the services round: ${w.seen().map { it.label }}", w.seen().any { it.label == next })
+            assertTrue("its label is never whole", next in w.textsSeen)
+        }
     }
 
     // --- texts that depend on a reading ---

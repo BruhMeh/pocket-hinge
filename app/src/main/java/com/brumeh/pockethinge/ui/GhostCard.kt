@@ -2,6 +2,10 @@
 
 package com.brumeh.pockethinge.ui
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+
+import com.brumeh.pockethinge.touch.TouchSignal
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -155,10 +159,22 @@ private fun RoundLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester) {
     val n = g.kind.ordinal + 1
     val title = stringArrayResource(R.array.ghost_kind_title)[g.kind.ordinal]
     val countdown = g.countdown
+    // The check's Stop and the countdown's are two controls: once the check gives way, the focus goes back to Stop.
+    val keys = androidx.compose.ui.platform.LocalInputModeManager.current
+    val wasCheck = remember { booleanArrayOf(g.check) }
+    LaunchedEffect(g.check) {
+        if (wasCheck[0] && !g.check && keys.inputMode == androidx.compose.ui.input.InputMode.Keyboard) {
+            withFrameNanos { }
+            runCatching { slot.requestFocus() }
+        }
+        wasCheck[0] = g.check
+    }
+    if (g.check) { CheckLive(vm, slot, title, n); return }
     // One Stop call for the whole round: the countdown turning into the recording keeps the same control, so the focus
     // stays on it (a new Stop would leave the focus to whatever Compose picks next).
     if (g.kind == GhostKind.TOP_ONLY) TopOnlyLive(vm, g, slot, title, n) else {
         if (countdown != null) {
+            if (g.checkFailed) WarnLine(stringResource(R.string.ghost_check_failed))
             Strong(stringResource(R.string.ghost_cd_title, n, title, countdown))
             Text(stringResource(R.string.ghost_cd_body), style = MaterialTheme.typography.bodyLarge)
             Muted(stringResource(R.string.ghost_cd_stop))
@@ -196,6 +212,7 @@ private fun TopOnlyLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester, t
             StopButton(vm, slot, 140.dp)
         }
         if (countdown != null) {
+            if (g.checkFailed) WarnLine(stringResource(R.string.ghost_check_failed))
             Text(stringResource(R.string.ghost_cd_body), style = MaterialTheme.typography.bodyLarge)
             Muted(stringResource(R.string.ghost_cd_stop))
         } else {
@@ -207,9 +224,27 @@ private fun TopOnlyLive(vm: HomeViewModel, g: GhostLive, slot: FocusRequester, t
     }
 }
 
+/**
+ * Before the first round since the DS started, with root: one tap on the bottom proves the touchscreen's signal comes
+ * through. Stop keeps the focus as in the round; Right reaches "Start without the check", which hands it back to Stop.
+ */
+@Composable
+private fun CheckLive(vm: HomeViewModel, slot: FocusRequester, title: String, n: Int) {
+    val skip = remember { FocusRequester() }
+    Strong(stringResource(R.string.ghost_check_title, n, title))
+    Text(stringResource(R.string.ghost_check_body), style = MaterialTheme.typography.bodyLarge)
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        StopButton(vm, slot, 160.dp, right = skip)
+        OutlinedButton(
+            { vm.ghostSkipCheck(); runCatching { slot.requestFocus() } },
+            Modifier.control().focusRequester(skip).focusProperties { left = slot; up = FocusRequester.Cancel; down = FocusRequester.Cancel; right = FocusRequester.Cancel },
+        ) { Text(stringResource(R.string.ghost_check_skip)) }
+    }
+}
+
 /** Keeps the focus for the whole round (the pad can't move it away); A, B or a tap stop the round without a result. */
 @Composable
-private fun StopButton(vm: HomeViewModel, slot: FocusRequester, width: Dp) {
+private fun StopButton(vm: HomeViewModel, slot: FocusRequester, width: Dp, right: FocusRequester? = null) {
     val stop = { vm.stopGhost(left = false) }
     RunningStop(slot, stop)
     OutlinedButton(
@@ -218,7 +253,7 @@ private fun StopButton(vm: HomeViewModel, slot: FocusRequester, width: Dp) {
             up = FocusRequester.Cancel
             down = FocusRequester.Cancel
             left = FocusRequester.Cancel
-            right = FocusRequester.Cancel
+            this.right = right ?: FocusRequester.Cancel
         },
     ) { Text(stringResource(R.string.test_stop)) }
 }
@@ -312,7 +347,7 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
     // Another test on the bottom: nothing starts meanwhile.
     val idle = s.testing == null
     val canStart = reason == null && idle
-    val showLong = target.kind != null && !target.long && !target.asked && s.ghostChosen == null && stopped == null && (rounds.isEmpty() || soFar.step.row <= 3)
+    val showLong = target.kind != null && !target.long && !target.asked && s.ghostChosen == null && stopped == null && (rounds.isEmpty() || soFar.step.row in 1..3)
     val canLong = showLong && longReason == null && idle
     val hasRounds = rounds.isNotEmpty()
     // After a stopped round too, even with none recorded: a stopped 10 minutes is not the only way on.
@@ -354,10 +389,20 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
             WarnLine(stringResource(if (stopped.left) R.string.ghost_stopped_left else R.string.ghost_stopped_user, stopped.kind.ordinal + 1, clock(stopped.atMs)))
             if (stopped.left) Muted(stringResource(R.string.ghost_stopped_left_detail))
         }
-        last?.let { r -> ResultHead(r, s.ghostEndNames?.takeIf { it.first == r.startedAt }?.second, warn = !badInBlock) }
+        // The result is text with no control of its own, down to the map and the compare line: one run, a part a stop only
+        // when the D-pad would pass it without showing it whole (larger text).
+        val headRun = rememberTextRun()
+        last?.let { r ->
+            Column(Modifier.textStop(headRun), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ResultHead(r, s.ghostEndNames?.takeIf { it.first == r.startedAt }?.second, warn = !badInBlock)
+                panelLine(r)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                // Under the first checked result only: what it tells and what it doesn't.
+                if (r.screen != null && rounds.dropLast(1).none { it.screen != null }) Muted(stringResource(R.string.ghost_panel_explain))
+            }
+        }
         if (detailAbove) {
-            last?.let { ResultDetail(it) }
-            compare?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            last?.let { Column(Modifier.textStop(headRun), verticalArrangement = Arrangement.spacedBy(8.dp)) { ResultDetail(it) } }
+            compare?.let { Text(it, Modifier.textStop(headRun), style = MaterialTheme.typography.bodyLarge) }
         }
         if (otherOpen) return@Column
         TestNeeds(vm)
@@ -456,7 +501,11 @@ private fun target(s: HomeState, f: GhostSoFar): GhostTarget {
         return GhostTarget(st.kind, if (st.long) record else stringResource(R.string.ghost_start_again, st.kind.ordinal + 1), st.long, st.asked, st.asked)
     }
     val n = com.brumeh.pockethinge.touch.GhostNextRounds.of(s.ghostRounds, f)
-    val label = when (f.step.next) {
+    val label = when {
+        // Most touches came only through Android: the services round, said as such.
+        f.step.row == 0 && f.step.next == GhostNext.ROUND_4 -> stringResource(R.string.ghost_btn_services_off)
+        else -> null
+    } ?: when (f.step.next) {
         GhostNext.ROUND_1 -> stringResource(R.string.ghost_start_round, 1, short(GhostKind.STILL))
         GhostNext.ROUND_2 -> stringResource(R.string.ghost_btn_round2)
         GhostNext.ROUND_2_AGAIN, GhostNext.ONLY_WHILE_TAPPING, GhostNext.ROUND_2_NO_SERVICES -> stringResource(R.string.ghost_start_again, 2)
@@ -588,6 +637,23 @@ private fun ResultHead(r: GhostRound, endNames: List<String>?, warn: Boolean) {
     }
 }
 
+/** Whether the touchscreen itself reported the round's touches, or why it wasn't checked; null for a round before the check, or with no touches. */
+@Composable
+private fun panelLine(r: GhostRound): AnnotatedString? {
+    if (r.screen == null && r.notChecked == null) return null
+    val seen = r.screen.orEmpty()
+    val n = seen.count { it }
+    return when (TouchSignal.line(r.notChecked, seen)) {
+        TouchSignal.Line.ALL_SEEN -> bold(stringResource(R.string.ghost_panel_all, seen.size))
+        TouchSignal.Line.NONE_SEEN -> bold(stringResource(R.string.ghost_panel_none, seen.size), stringResource(R.string.ghost_panel_none_tail))
+        TouchSignal.Line.MIXED -> bold(stringResource(R.string.ghost_panel_mixed, n, seen.size), stringResource(R.string.ghost_panel_mixed_tail, seen.size - n))
+        TouchSignal.Line.NO_ROOT -> bold(stringResource(R.string.ghost_panel_noroot), stringResource(R.string.ghost_panel_noroot_tail))
+        TouchSignal.Line.NOT_READ -> bold(stringResource(R.string.ghost_panel_failed), stringResource(R.string.ghost_panel_failed_tail))
+        TouchSignal.Line.SKIPPED -> bold(stringResource(R.string.ghost_panel_skipped), stringResource(R.string.ghost_panel_skipped_tail))
+        null -> null
+    }
+}
+
 /** The newest round's map with its touch or pattern lines, and in round 2 when the taps covered too much, that line. */
 @Composable
 private fun ResultDetail(r: GhostRound) {
@@ -597,7 +663,7 @@ private fun ResultDetail(r: GhostRound) {
         GhostVerdict.TOO_FEW -> {
             val spots = stringArrayResource(R.array.ghost_spot)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                MiniMap(r)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { MiniMap(r); MapLegend(r) }
                 Column(Modifier.weight(1f)) {
                     r.touches.forEach { c ->
                         Text(stringResource(R.string.ghost_touch_line, clock(c.atMs), spots[spotIndex(GhostRead.spot(c.x, c.y, r.widthDp, r.heightDp))], c.ms), style = MaterialTheme.typography.bodyMedium)
@@ -607,7 +673,7 @@ private fun ResultDetail(r: GhostRound) {
             }
         }
         GhostVerdict.SEEN -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            MiniMap(r)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { MiniMap(r); MapLegend(r) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(patternLine(res), style = MaterialTheme.typography.bodyMedium)
                 if (res.backSwipes > 0) Text(pluralStringResource(R.plurals.ghost_back, res.backSwipes, res.backSwipes), style = MaterialTheme.typography.bodyMedium)
@@ -650,14 +716,26 @@ private fun MiniMap(r: GhostRound) {
         val strip = GhostRules.EDGE_DP * k
         drawRect(Color(0xFF1A1B1F), Offset.Zero, Size(strip, size.height))
         drawRect(Color(0xFF1A1B1F), Offset(size.width - strip, 0f), Size(strip, size.height))
-        r.touches.forEach { c -> drawCircle(dot, 4.dp.toPx(), Offset(c.x * k, c.y * k)) }
+        // By shape: a filled dot seen by the touchscreen (and every touch when it wasn't checked), a ring only by Android.
+        val marks = TouchSignal.marks(r.screen, r.touches.size)
+        r.touches.forEachIndexed { i, c ->
+            if (marks[i] == TouchSignal.Mark.ONLY_ANDROID) drawCircle(dot, 4.dp.toPx(), Offset(c.x * k, c.y * k), style = Stroke(1.5.dp.toPx()))
+            else drawCircle(dot, 4.dp.toPx(), Offset(c.x * k, c.y * k))
+        }
     }
+}
+
+/** Under a checked round's map: what the two marks mean. */
+@Composable
+private fun MapLegend(r: GhostRound) {
+    if (r.screen.isNullOrEmpty()) return
+    Muted("● " + stringResource(R.string.ghost_legend_panel) + "   ○ " + stringResource(R.string.ghost_legend_android))
 }
 
 @Composable
 private fun RoundsTable(rounds: List<GhostRound>) {
     // Power wide enough for "Charging 30 °C" on one line in every language; the last column has room to give.
-    val weights = listOf(150f, 150f, 80f, 345f)
+    val weights = listOf(150f, 150f, 80f, 80f, 265f)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val tableNames = stringArrayResource(R.array.ghost_kind_table)
     @Composable
@@ -673,14 +751,14 @@ private fun RoundsTable(rounds: List<GhostRound>) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(if (head) MaterialTheme.colorScheme.outlineVariant else Color(0xFF2A2B30)))
     }
     Column(Modifier.fillMaxWidth()) {
-        Line(listOf(R.string.ghost_col_round, R.string.ghost_col_power, R.string.ghost_col_touches, R.string.ghost_col_look).map { stringResource(it) }, head = true)
+        Line(listOf(R.string.ghost_col_round, R.string.ghost_col_power, R.string.ghost_col_touches, R.string.ghost_col_panel, R.string.ghost_col_look).map { stringResource(it) }, head = true)
         rounds.takeLast(6).forEach { r ->
             var name = stringResource(R.string.ghost_table_name, r.kind.ordinal + 1, tableNames[r.kind.ordinal])
             if (r.servicesAsked && r.kind == GhostKind.TOP_ONLY) name = stringResource(R.string.ghost_table_asked, name)
             if (r.long) name = stringResource(R.string.ghost_table_long, name)
             val pow = stringResource(if (r.powerStart.charging) R.string.ghost_pow_charging else R.string.ghost_pow_battery)
             val power = r.powerStart.tempC?.let { stringResource(R.string.ghost_pow_temp, pow, it.roundToInt()) } ?: pow
-            Line(listOf(name, power, r.touches.size.toString(), look(r)), head = false)
+            Line(listOf(name, power, r.touches.size.toString(), TouchSignal.screen(r.screen), look(r)), head = false)
         }
     }
 }

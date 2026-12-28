@@ -17,7 +17,7 @@ enum class GhostNext {
     NO_CHARGER, ROUND_4, ROUND_4_AGAIN, CLEAN_DRY, NO_PROTECTOR, SUPPORT, AGAIN,
 }
 
-/** The table's [row] (1-24, first match wins), its step, and the numbers its line uses. */
+/** The table's [row] (0-24, first match wins; 0: most touches came only through Android), its step, and the numbers its line uses. */
 data class GhostStep(val row: Int, val next: GhostNext, val minutes: Int = 0, val before: Int = 0)
 
 /**
@@ -146,7 +146,17 @@ object GhostSteps {
             still.any { it.kind == GhostKind.CLEAN_DRY && it.n >= 1 } &&
             still.any { it.kind == GhostKind.NO_PROTECTOR && it.n >= 1 }
         fun s(row: Int, next: GhostNext, before: Int = 0) = GhostStep(row, next, minutes, before)
+        // The touchscreen itself reported few of a round's touches: the services round first, only while it is still to do
+        // (round 2 without services for touches while tapping, a valid round 4 otherwise). Once done, the table goes on.
+        val onlyAndroid = all.lastOrNull { it.onlyAndroid }
+        val servicesRoundToDo = onlyAndroid != null && if (onlyAndroid.tapping) valid2.none { it.servicesOff } else !r4Valid
         return when {
+            onlyAndroid != null && servicesRoundToDo -> s(0, when {
+                // Touches while tapping on top: round 2 again, services off (row 9's step); else round 4 (rows 19, 20).
+                onlyAndroid.tapping -> GhostNext.ROUND_2_NO_SERVICES
+                r4Bad -> GhostNext.ROUND_4_AGAIN
+                else -> GhostNext.ROUND_4
+            })
             all.isEmpty() -> s(1, GhostNext.ROUND_1)
             !r1 -> s(2, GhostNext.ROUND_1)
             !r2 && !r2Redo -> s(3, GhostNext.ROUND_2)
@@ -248,6 +258,8 @@ object GhostReport {
                 else if (res.tooOften) add("tapped too often (taps covered ${res.coverPct}%)")
                 else res.afterTaps?.takeIf { it > 0 }?.let { add("$it <0.5 s after a top tap (taps covered ${res.coverPct}%)") }
             }
+            // How many the touchscreen itself reported, when it was checked.
+            if (res.verdict != GhostVerdict.STOPPED && !r.screen.isNullOrEmpty()) add("screen ${TouchSignal.screen(r.screen)}")
         }.joinToString(", ")
         val services = maxOf(r.servicesStart, r.servicesEnd)
         return "$head$body, $services service${if (services == 1) "" else "s"} on"

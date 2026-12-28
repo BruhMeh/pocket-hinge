@@ -71,6 +71,8 @@ data class Contact(
     val pressure: Float = 0f,
     /** Contacts down at the same time share a group. */
     val group: Int = 0,
+    /** Its down's MotionEvent.eventTime (uptime ms): matched to the touchscreen's own touch-downs on that clock. */
+    val downAt: Long = 0,
 )
 
 /**
@@ -80,7 +82,7 @@ data class Contact(
 class ContactRecorder(private val startMs: Long) {
     private class Open(
         val at: Long, val x: Float, val y: Float, val tool: Int, val device: String, val source: Int,
-        val size: Float, val pressure: Float, val group: Int, var fingers: Int,
+        val size: Float, val pressure: Float, val group: Int, var fingers: Int, val downAt: Long,
     ) {
         var lastX = x
         var lastY = y
@@ -103,7 +105,7 @@ class ContactRecorder(private val startMs: Long) {
         val group = open.values.firstOrNull()?.group ?: ++groups
         val fingers = open.size + ignored.size + 1
         open.values.forEach { it.fingers = maxOf(it.fingers, fingers) }
-        open[id] = Open(timeMs - startMs, x, y, tool, device, source, size, pressure, group, fingers)
+        open[id] = Open(timeMs - startMs, x, y, tool, device, source, size, pressure, group, fingers, timeMs)
     }
 
     fun move(id: Int, x: Float, y: Float) {
@@ -134,7 +136,7 @@ class ContactRecorder(private val startMs: Long) {
 
     private fun Open.end(timeMs: Long, cancelled: Boolean) = Contact(
         at, x, y, (timeMs - startMs - at).coerceAtLeast(0), fingers, far > GhostRules.MOVE_DP, lastX - x, lastY - y,
-        cancelled, tool, device, source, size, pressure, group,
+        cancelled, tool, device, source, size, pressure, group, downAt,
     )
 }
 
@@ -169,7 +171,14 @@ data class GhostRound(
     val stoppedAtMs: Long? = null,
     /** Started from the request to turn other apps' services off (round 4, or round 2 again). */
     val servicesAsked: Boolean = false,
+    /** With the touchscreen checked: for each touch, whether the touchscreen itself reported it. Null: not checked. */
+    val screen: List<Boolean>? = null,
+    /** Why the touchscreen was not checked, when it wasn't. */
+    val notChecked: TouchSignal.Unchecked? = null,
 ) {
+    /** Most of its touches came only through Android, the touchscreen checked. */
+    val onlyAndroid get() = screen != null && TouchSignal.onlyAndroid(null, screen)
+
     val stopped get() = stop != null
     val charging get() = powerStart.charging || powerEnd.charging
     val unplugged get() = !powerStart.charging && !powerEnd.charging

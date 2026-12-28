@@ -833,6 +833,30 @@
     <string name="ghost_next_support">Eles vieram em todas as rodadas. Fale com o suporte da AYANEO sobre a tela e envie o relato. Até lá, bloqueie o toque de baixo enquanto joga.</string>
     <string name="ghost_next_again">Grave de novo quando os toques costumam aparecer. Se falar com o suporte da AYANEO, envie o relato.</string>
 
+    <!-- Ghost recorder: the touchscreen's own signal -->
+    <string name="ghost_panel_all">Visto pela tela de toque: %1$d de %1$d.</string>
+    <string name="ghost_panel_none">Visto só pelo Android: %1$d de %1$d.</string>
+    <string name="ghost_panel_none_tail">A própria tela de toque não relatou nenhum deles.</string>
+    <string name="ghost_panel_mixed">Visto pela tela de toque: %1$d de %2$d.</string>
+    <string name="ghost_panel_mixed_tail">Visto só pelo Android: %1$d.</string>
+    <string name="ghost_panel_noroot">Tela de toque não conferida:</string>
+    <string name="ghost_panel_noroot_tail">ler o sinal dela precisa de root.</string>
+    <string name="ghost_panel_failed">Tela de toque não conferida nesta rodada:</string>
+    <string name="ghost_panel_failed_tail">não deu para ler o sinal dela.</string>
+    <string name="ghost_panel_explain">O Android repassa o que a tela de toque relata, e apps com acesso especial podem criar toques próprios. Isto separa os dois; não diz por que os toques vieram.</string>
+    <string name="ghost_legend_panel">visto pela tela de toque</string>
+    <string name="ghost_legend_android">visto só pelo Android</string>
+    <string name="ghost_col_panel">Tela</string>
+    <string name="ghost_check_title">Rodada %1$d · %2$s · antes, um toque</string>
+    <string name="ghost_check_body">Toque uma vez na tela de baixo, em qualquer lugar. Isso confere se o Hinge consegue ler o sinal da própria tela de toque, para esta rodada separar o que a tela de toque relatou do que só o Android viu. É preciso só uma vez depois de cada reinício; o toque não conta.</string>
+    <string name="ghost_check_skip">Começar sem conferir</string>
+    <string name="ghost_check_target">Toque aqui uma vez</string>
+    <string name="ghost_check_target_sub">Confere o sinal da tela de toque · não conta</string>
+    <string name="ghost_check_failed">O sinal da tela de toque não chegou para o seu toque, então esta rodada não será conferida.</string>
+    <string name="ghost_panel_skipped">Tela de toque não conferida nesta rodada:</string>
+    <string name="ghost_panel_skipped_tail">ela começou sem o toque de conferência.</string>
+    <string name="ghost_btn_services_off">Próxima: serviços de outros apps desligados</string>
+
     <!-- Motion sensor fix -->
     <string name="gyro_title">Sensor de movimento</string>
     <string name="gyro_desc">Neste DS o sensor de movimento está configurado ao contrário: em jogos que miram com movimento, cima e baixo ficam trocados, e esquerda e direita também. Inclinar como um volante funciona.</string>

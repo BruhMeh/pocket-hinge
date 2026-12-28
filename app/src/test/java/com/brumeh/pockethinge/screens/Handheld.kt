@@ -57,6 +57,15 @@ class FakeShell {
     }
 }
 
+/**
+ * Robolectric takes a window that starts keeping the screen on for one being resized, and draws it from a thread that
+ * never ends while the test holds the frames: the reset after the test waited for it without end. Here it ends at once.
+ */
+@Implements(className = "com.android.internal.policy.BackdropFrameRenderer", isInAndroidSdk = false)
+class NoResizeFrame {
+    @Implementation fun run() = Unit
+}
+
 /** One control on screen. [whole]: nothing cuts it, neither its card, the pane's edge nor a squeezed layout. */
 class Spot(
     val label: String, val clickable: Boolean, val enabled: Boolean, val focused: Boolean, val rail: Boolean,

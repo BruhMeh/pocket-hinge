@@ -20,6 +20,7 @@ import com.brumeh.pockethinge.R
 import com.brumeh.pockethinge.shell.Privilege
 import com.brumeh.pockethinge.shell.ShellManager
 import kotlin.math.hypot
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 /** Hinge may show windows over other apps, granting it through the shell when it can. */
@@ -73,13 +74,57 @@ class TouchTests(private val context: Context) {
         }
     }
 
-    /** A Ghost recorder round of [kind], [lengthMs] long after its countdown; [live] follows it, [onDone] gets its result. */
-    fun startGhost(kind: GhostKind, lengthMs: Long, asked: Boolean, live: (GhostLive) -> Unit, onDone: (GhostRound) -> Unit): Boolean {
+    /** The round's touchscreen reader, from the round's start to its end. */
+    private var reader: TouchReader? = null
+    private val signalPrefs by lazy { context.getSharedPreferences("touch_signal", Context.MODE_PRIVATE) }
+    private val readerScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
+    private fun bootCount() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+
+    /** A reading has delivered a real touch since the DS last started. */
+    private fun proved() = signalPrefs.getInt(PROVED_BOOT, -2) == bootCount()
+
+    /** The round's touchscreen check with root: the reader runs from the round's start (proof tap included) to its end. */
+    private fun check(root: Boolean): GhostCheck {
+        val r = if (root) TouchReader({ (context.applicationContext as com.brumeh.pockethinge.PocketHingeApp).shell.spawn(it) }).also { it.start() } else null
+        reader = r
+        return GhostCheck(
+            proofNeeded = r != null && !proved(),
+            proofTap = { tapAt, answer ->
+                readerScope.launch {
+                    // Until the raw touch-down's time has passed: matched, the reading is proven for this boot.
+                    var ok = false
+                    while (!ok && SystemClock.uptimeMillis() <= tapAt + TouchSignal.PROOF_MS + PROOF_SLACK_MS) {
+                        ok = r != null && TouchSignal.proofTap(tapAt, r.downs().map { it.atMs })
+                        if (!ok) kotlinx.coroutines.delay(25)
+                    }
+                    if (ok) signalPrefs.edit().putInt(PROVED_BOOT, bootCount()).apply()
+                    answer(ok)
+                }
+            },
+            judge = { startMs, endMs, skipped, touches ->
+                val reading = r?.stop()
+                val unchecked = TouchSignal.check(root, reading, startMs, endMs, proved(), skipped)
+                (if (unchecked == null) TouchSignal.match(touches.map { it.downAt }, r!!.downs().map { it.atMs }) else null) to unchecked
+            },
+        )
+    }
+
+    /** "Start without the check", while the proof tap waits. */
+    fun ghostSkipCheck() {
+        (window?.second as? GhostView)?.skipCheck()
+    }
+
+    /**
+     * A Ghost recorder round of [kind], [lengthMs] long after its countdown; [live] follows it, [onDone] gets its result.
+     * With [root] the touchscreen's own signal is read for the round.
+     */
+    fun startGhost(kind: GhostKind, lengthMs: Long, asked: Boolean, root: Boolean, live: (GhostLive) -> Unit, onDone: (GhostRound) -> Unit): Boolean {
         stop()
         val display = context.getSystemService(DisplayManager::class.java).getDisplay(BOTTOM) ?: return false
         val wc = com.brumeh.pockethinge.windowContext(context, display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
         val wm = wc.getSystemService(WindowManager::class.java)
-        val view = GhostView(wc, kind, lengthMs, asked, live) { round ->
+        val view = GhostView(wc, kind, lengthMs, asked, check(root), live) { round ->
             stop()
             onDone(round)
         }
@@ -93,6 +138,12 @@ class TouchTests(private val context: Context) {
         )
         return runCatching { wm.addView(view, lp) }.isSuccess.also {
             if (it) window = wm to view
+            else {
+                // No window: nothing would ever end the round, so its reader stops here.
+                view.cancel()
+                reader?.stop()
+                reader = null
+            }
             active.value = it
         }
     }
@@ -103,6 +154,9 @@ class TouchTests(private val context: Context) {
     }
 
     fun stop() {
+        // Stop, B, a closed page or the round's end: the reader never outlives the round.
+        reader?.stop()
+        reader = null
         window?.let { (wm, v) ->
             (v as? TestView)?.cancel()
             (v as? GhostView)?.cancel()
@@ -114,6 +168,9 @@ class TouchTests(private val context: Context) {
 
     private companion object {
         const val BOTTOM = 2
+        const val PROVED_BOOT = "proved_boot"
+        /** The reader's line can trail the tap's raw event by a moment. */
+        const val PROOF_SLACK_MS = 200L
     }
 }
 

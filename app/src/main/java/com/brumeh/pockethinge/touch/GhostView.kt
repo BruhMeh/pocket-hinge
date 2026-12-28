@@ -29,6 +29,21 @@ data class GhostLive(
     val taps: Int = 0,
     val onTime: Int = 0,
     val lit: Boolean = false,
+    /** Waiting for the proof tap, before the countdown. */
+    val check: Boolean = false,
+    /** The proof tap came, but the touchscreen's signal didn't come with it: this round won't be checked. */
+    val checkFailed: Boolean = false,
+)
+
+/**
+ * The touchscreen check of one round, from the reader. [proofNeeded]: the round starts with the proof tap. [proofTap]
+ * answers whether a tap at that time (uptime ms) came with a raw touch-down. [judge] gives, at the round's end, each
+ * touch's verdict (null when not checked) and why it isn't checked.
+ */
+class GhostCheck(
+    val proofNeeded: Boolean,
+    val proofTap: (tapAt: Long, answer: (Boolean) -> Unit) -> Unit,
+    val judge: (startMs: Long, endMs: Long, skipped: Boolean, touches: List<Contact>) -> Pair<List<Boolean>?, TouchSignal.Unchecked?>,
 )
 
 /** "0:38" */
@@ -45,13 +60,19 @@ internal class GhostView(
     private val kind: GhostKind,
     private val lengthMs: Long,
     private val asked: Boolean,
+    private val check: GhostCheck?,
     private val live: (GhostLive) -> Unit,
     private val done: (GhostRound) -> Unit,
 ) : View(context) {
     private val handler = Handler(Looper.getMainLooper())
     private val density = resources.displayMetrics.density
-    private val startMs = SystemClock.uptimeMillis() + GhostRules.COUNTDOWN_MS
-    private val recorder = ContactRecorder(startMs)
+    /** Waiting for the proof tap: the countdown starts after it. */
+    private var proving = check?.proofNeeded == true
+    private var proofTapped = false
+    private var skipped = false
+    private var checkFailed = false
+    private var startMs = if (proving) Long.MAX_VALUE else SystemClock.uptimeMillis() + GhostRules.COUNTDOWN_MS
+    private var recorder = ContactRecorder(startMs)
 
     /** Where each touch began, px, and when, ms from the start: for the map only. */
     private class Mark(val atMs: Long, val x: Float, val y: Float)
@@ -94,10 +115,29 @@ internal class GhostView(
     }
 
     private fun now() = SystemClock.uptimeMillis()
-    private fun elapsed() = (now() - startMs).coerceIn(0, lengthMs)
+    private fun elapsed() = if (proving) 0 else (now() - startMs).coerceIn(0, lengthMs)
+
+    /** The proof tap is over (or skipped): the countdown starts now. */
+    private fun counting() {
+        if (!proving || finished) return
+        proving = false
+        startMs = now() + GhostRules.COUNTDOWN_MS
+        recorder = ContactRecorder(startMs)
+        publish()
+        invalidate()
+    }
+
+    /** "Start without the check": the round runs, not checked. */
+    fun skipCheck() {
+        if (!proving) return
+        skipped = true
+        counting()
+    }
     private fun lit(el: Long) = kind == GhostKind.TOP_ONLY && el % GhostRules.CUE_EVERY_MS < GhostRules.CUE_LIT_MS
 
     private fun step() {
+        // Waiting for the proof tap: no start yet (and no end to reach).
+        if (proving) { publish(); invalidate(); return }
         val t = now()
         if (t >= startMs && powerStart == null) {
             startedAt = System.currentTimeMillis()
@@ -118,8 +158,8 @@ internal class GhostView(
     private fun publish() {
         val t = now()
         val el = elapsed()
-        val left = if (t < startMs) ((startMs - t + 999) / 1000).toInt() else null
-        live(GhostLive(kind, lengthMs, left, el, recorder.count, power, taps.size, onTime, lit(el)))
+        val left = if (proving) (GhostRules.COUNTDOWN_MS / 1000).toInt() else if (t < startMs) ((startMs - t + 999) / 1000).toInt() else null
+        live(GhostLive(kind, lengthMs, left, el, recorder.count, power, taps.size, onTime, lit(el), check = proving, checkFailed = checkFailed))
     }
 
     /** A tap in round 2's box on the top screen; before the start it counts for nothing. */
@@ -135,6 +175,14 @@ internal class GhostView(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (finished) return true
+        if (proving) {
+            // One tap, not counted: the countdown starts once it is judged.
+            if (e.actionMasked == MotionEvent.ACTION_DOWN && !proofTapped) {
+                proofTapped = true
+                check?.proofTap?.invoke(e.eventTime) { ok -> handler.post { checkFailed = !ok; counting() } }
+            }
+            return true
+        }
         recorder.feed(e, density)
         val a = e.actionMasked
         if ((a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) && e.eventTime >= startMs) {
@@ -150,10 +198,11 @@ internal class GhostView(
         finished = true
         handler.removeCallbacksAndMessages(null)
         val touches = recorder.finish(startMs + lengthMs).filter { it.atMs < lengthMs }
+        val (screen, notChecked) = check?.judge?.invoke(startMs, startMs + lengthMs, skipped, touches) ?: (null to null)
         done(
             GhostRound(
                 kind, lengthMs, startedAt, width / density, height / density, powerStart ?: ghostPower(context), ghostPower(context),
-                servicesStart, ghostServices(context), touches, taps.toList(), servicesAsked = asked,
+                servicesStart, ghostServices(context), touches, taps.toList(), servicesAsked = asked, screen = screen, notChecked = notChecked,
             ),
         )
     }
@@ -169,6 +218,14 @@ internal class GhostView(
         val w = width.toFloat()
         val h = height.toFloat()
         val t = now()
+        if (proving) {
+            // A 120 dp target with a dot in it and the words under it: one tap anywhere does, the target says where.
+            c.drawCircle(w / 2, h * 0.45f, 60 * density, ring)
+            c.drawCircle(w / 2, h * 0.45f, 8 * density, dot)
+            c.drawText(context.getString(R.string.ghost_check_target), w / 2, h * 0.45f + 100 * density, big)
+            c.drawText(context.getString(R.string.ghost_check_target_sub), w / 2, h * 0.45f + 130 * density, small)
+            return
+        }
         if (t < startMs) {
             val n = ((startMs - t + 999) / 1000).toInt()
             c.drawText(n.toString(), w / 2, h * 0.46f, number)
