@@ -115,6 +115,17 @@ abstract class Device(protected val rule: ComposeTestRule) : AutoCloseable {
     fun frame() {
         rule.mainClock.advanceTimeByFrame()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME))
+        layOut()
+    }
+
+    /** Lays out what changed outside a frame (a scroll without animation), as the next draw does on a device: here nothing draws. */
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    private fun layOut() {
+        fun under(v: android.view.View) {
+            if (v is androidx.compose.ui.platform.ViewRootForTest) v.measureAndLayoutForTest()
+            else if (v is android.view.ViewGroup) for (i in 0 until v.childCount) under(v.getChildAt(i))
+        }
+        windows().filter { it.isAttachedToWindow }.forEach(::under)
     }
 
     fun frames(ms: Long) = repeat(((ms + FRAME - 1) / FRAME).toInt()) { frame() }

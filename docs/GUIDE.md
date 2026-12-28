@@ -43,7 +43,10 @@ permission back.
   the top screen, without the charger, with other apps' accessibility services off, after cleaning, without the
   protector), says what they rule out and gives one next step. With root, each round also says whether the
   touchscreen itself reported the touches or only Android saw them (an app with special access can add touches of its
-  own); one tap on the bottom screen checks that reading after each restart. Rounds are kept until you clear them. While a Pocket Nuts profile holds the refresh rate, Hinge
+  own); one tap on the bottom screen checks that reading after each restart. Rounds are kept until you clear them.
+  Once a round saw a touch, Send report… shows what the detailed report holds and what it never does, and lets you
+  read it whole first. Nothing leaves the DS until you choose Share file (both files go to Downloads, then Android's
+  share menu) or Open GitHub form, which opens a public issue: anyone can read what you post there. While a Pocket Nuts profile holds the refresh rate, Hinge
   leaves it alone and says so; Put everything back keeps it for later.
 - **Panel:** the bottom panel's settings.
 - **Settings:** access, Safety, extras, automation, updates, and Report on GitHub and Copy diagnostics in About.

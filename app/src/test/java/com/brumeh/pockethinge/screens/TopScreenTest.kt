@@ -284,6 +284,152 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
         assertEquals(emptyList<String>(), w.problems(listOf(set)).filter { set in it })
     }
 
+    // --- Send report ---
+
+    /** Opens the report's preview from the card and waits for its text. */
+    private fun Handheld.openReport() {
+        open(5)
+        goTo(text("ghost_send"))
+        frames(1000)
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        until("the report is made") { page().any { it.label == text("ghost_rep_share") && it.enabled } }
+        settle()
+    }
+
+    private val Handheld.vm get() = androidx.lifecycle.ViewModelProvider(activity)[com.brumeh.pockethinge.ui.HomeViewModel::class.java]
+
+    /** The root reads take a moment on the DS: Read takes the focus while the text is made, and A waits for it. */
+    @Test fun readTakesTheFocusBeforeTheTextIsThere() {
+        keepRound(5, listOf(true, true, true, false, false))
+        device {
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            vm.reportMaker = { _, _ -> gate.await(); "Pocket Hinge ghost touch report\nslow" }
+            open(5)
+            goTo(text("ghost_send"))
+            frames(1000)
+            press(KeyEvent.KEYCODE_BUTTON_A)
+            settle()
+            assertEquals("focus on open, before the text", text("ghost_rep_read"), focused()?.label)
+            press(KeyEvent.KEYCODE_BUTTON_A)
+            assertTrue("A opened the whole report without a text", shows(text("ghost_rep_title")) && !shows(text("ghost_rep_whole_title")))
+            gate.complete(Unit)
+            until("the text") { vm.state.value.reportText != null }
+            settle()
+            press(KeyEvent.KEYCODE_BUTTON_A)
+            until("the whole report") { shows(text("ghost_rep_whole_title")) }
+        }
+    }
+
+    /** Turning the names switch off drops the text with the names at once: nothing can send it while the new one is made. */
+    @Test fun theNamesSwitchDropsTheOldTextAtOnce() {
+        keepRound(5, listOf(true, true, true, false, false))
+        device {
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            vm.reportMaker = { _, names -> if (slow && !names) gate.await(); if (names) "with Example Mapper" else "without names" }
+            openReport()
+            repeat(6) { if (focused()?.label?.contains(text("ghost_rep_names")) != true) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            assertTrue("the names switch not reached: ${focused()?.label}", focused()?.label?.contains(text("ghost_rep_names")) == true)
+            press(KeyEvent.KEYCODE_BUTTON_A)
+            until("the text with names") { vm.state.value.reportText == "with Example Mapper" }
+            slow = true
+            press(KeyEvent.KEYCODE_BUTTON_A)
+            settle()
+            assertEquals("the old text stayed after the switch went off", null, vm.state.value.reportText)
+            assertTrue("Share is pressable without a text", page().none { it.label == text("ghost_rep_share") && it.enabled })
+            gate.complete(Unit)
+            until("the new text") { vm.state.value.reportText == "without names" }
+        }
+    }
+
+    private var slow = false
+
+    @Test fun reportPreviewStartsOnReadAndBCloses() {
+        keepRound(5, listOf(true, true, true, false, false))
+        device {
+            openReport()
+            assertEquals("focus on open", text("ghost_rep_read"), focused()?.label)
+            focusOnPage("preview open")
+            assertEquals(activity.getString(com.brumeh.pockethinge.R.string.hint_bar_page, text("ghost_rep_close")), hint())
+            assertTrue("the first lines are not shown", shows("Pocket Hinge ghost touch report"))
+            press(KeyEvent.KEYCODE_BUTTON_B)
+            assertTrue("B left the preview open", !shows(text("ghost_rep_title")))
+            focusOnPage("preview closed")
+        }
+    }
+
+    /** Down the preview: each of its controls reached, whole and above the hint bar, the focus never leaving it. */
+    @Test fun thePreviewsControlsAreReachedWhole() {
+        keepRound(5, listOf(true, true, true, false, false))
+        device {
+            openReport()
+            val mine = listOf("ghost_rep_read", "ghost_rep_names", "ghost_rep_share", "ghost_rep_close").map(::text)
+            val w = walk()
+            val problems = w.problems(emptyList()).filter { p -> mine.any { it in p } || p.startsWith("focus lost") || p.startsWith("text cut") && "Configura" !in p }
+            assertEquals(emptyList<String>(), problems)
+            assertTrue("the focus left the preview: ${w.stops}", w.stops.all { stop -> mine.any { it in stop } || stop.contains(text("ghost_rep_github")) })
+        }
+    }
+
+    @Test fun theWholeReportPagesAndGoesBack() {
+        keepRound(5, listOf(true, true, true, false, false))
+        device {
+            openReport()
+            frames(1000)
+            press(KeyEvent.KEYCODE_BUTTON_A)
+            until("the whole report") { shows(text("ghost_rep_whole_title")) }
+            settle()
+            assertEquals(text("ghost_rep_whole_hint"), hint())
+            assertTrue(shows("Pocket Hinge ghost touch report"))
+            // L1 and R1 page the text: the section stays.
+            press(KeyEvent.KEYCODE_BUTTON_R1)
+            assertTrue("R1 left the page", shows(text("ghost_rep_whole_title")))
+            press(KeyEvent.KEYCODE_BUTTON_B)
+            assertTrue("B didn't go back to the preview", shows(text("ghost_rep_title")) && !shows(text("ghost_rep_whole_title")))
+            assertEquals("focus back on Read the whole report", text("ghost_rep_read"), focused()?.label)
+        }
+    }
+
+    @Test fun theWholeReportSaysWhichLinesShow() {
+        keepRound(5, listOf(true, true, true, false, false))
+        device {
+            // Longer than the page, with lines too wide for it: each of those takes more than one on screen.
+            vm.reportMaker = { _, _ -> List(80) { "a long line of the report ".repeat(12) }.joinToString("\n") }
+            openReport()
+            frames(1000)
+            press(KeyEvent.KEYCODE_BUTTON_A)
+            until("the whole report") { shows(text("ghost_rep_whole_title")) }
+            settle()
+            val sub = activity.getString(com.brumeh.pockethinge.R.string.ghost_rep_whole_sub, 0, 0, 0).substringBefore("0")
+            fun lines(): List<Int> {
+                val shown = texts().firstOrNull { it.startsWith(sub) } ?: error("which lines show isn't on screen: ${texts().map { it.take(60) }}")
+                return Regex("(\\d+)-(\\d+)\\D+(\\d+)").find(shown)!!.destructured.toList().map(String::toInt)
+            }
+            val (first, last, all) = lines()
+            assertEquals("opens at the first line", 1, first)
+            assertTrue("$first-$last of $all", last in 2 until all && all > 80)
+            press(KeyEvent.KEYCODE_BUTTON_R1)
+            settle()
+            frames(1000)
+            val (first2, last2) = lines()
+            assertTrue("R1 went from $first-$last to $first2-$last2", first2 in 10..last + 1 && last2 in last + 1..all)
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            frames(1000)
+            assertEquals("Down moves one line", first2 + 1, lines()[0])
+            press(KeyEvent.KEYCODE_BUTTON_L1)
+            frames(1000)
+            assertTrue("L1 went to ${lines()}", lines()[0] in 1..2)
+        }
+    }
+
+    @Test fun noSendReportWithoutATouch() {
+        keepRound(0, emptyList())
+        device {
+            open(5)
+            val w = walk()
+            assertTrue("Send report… without a touch", w.seen().none { it.label == text("ghost_send") })
+        }
+    }
+
     // --- quick presses and touch ---
 
     /**

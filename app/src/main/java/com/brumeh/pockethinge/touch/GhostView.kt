@@ -43,8 +43,11 @@ data class GhostLive(
 class GhostCheck(
     val proofNeeded: Boolean,
     val proofTap: (tapAt: Long, answer: (Boolean) -> Unit) -> Unit,
-    val judge: (startMs: Long, endMs: Long, skipped: Boolean, touches: List<Contact>) -> Pair<List<Boolean>?, TouchSignal.Unchecked?>,
+    val judge: (startMs: Long, endMs: Long, skipped: Boolean, touches: List<Contact>) -> ScreenVerdict,
 )
+
+/** A round's touchscreen verdict: each touch seen or not (null: not checked), why not, and the touch-downs never delivered. */
+data class ScreenVerdict(val screen: List<Boolean>?, val notChecked: TouchSignal.Unchecked?, val undelivered: List<GhostRawPoint>? = null)
 
 /** "0:38" */
 fun clock(ms: Long): String = (ms / 1000).let { "%d:%02d".format(Locale.ROOT, it / 60, it % 60) }
@@ -198,11 +201,11 @@ internal class GhostView(
         finished = true
         handler.removeCallbacksAndMessages(null)
         val touches = recorder.finish(startMs + lengthMs).filter { it.atMs < lengthMs }
-        val (screen, notChecked) = check?.judge?.invoke(startMs, startMs + lengthMs, skipped, touches) ?: (null to null)
+        val v = check?.judge?.invoke(startMs, startMs + lengthMs, skipped, touches) ?: ScreenVerdict(null, null)
         done(
             GhostRound(
                 kind, lengthMs, startedAt, width / density, height / density, powerStart ?: ghostPower(context), ghostPower(context),
-                servicesStart, ghostServices(context), touches, taps.toList(), servicesAsked = asked, screen = screen, notChecked = notChecked,
+                servicesStart, ghostServices(context), touches, taps.toList(), servicesAsked = asked, screen = v.screen, notChecked = v.notChecked, undelivered = v.undelivered, startUptimeMs = startMs,
             ),
         )
     }

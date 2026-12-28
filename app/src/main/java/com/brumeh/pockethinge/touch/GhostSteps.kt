@@ -221,6 +221,9 @@ object GhostNextRounds {
 object GhostReport {
     private val NAMES = listOf("still", "top only", "no charger", "services off", "clean and dry", "no protector")
 
+    /** A place in words, for the report's touches table. */
+    fun place(s: Spot) = spot(s)
+
     private fun spot(s: Spot): String {
         val across = listOf("left", "centre", "right")[s.across.ordinal]
         val down = listOf("high", "middle", "low")[s.down.ordinal]

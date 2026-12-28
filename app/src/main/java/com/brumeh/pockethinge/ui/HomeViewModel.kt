@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 data class HomeState(
@@ -84,6 +85,18 @@ data class HomeState(
     val ghostServices: List<com.brumeh.pockethinge.touch.GhostService> = emptyList(),
     /** Other apps' services on at the end of the round that started at this time (wall clock): kept in memory only. */
     val ghostEndNames: Pair<Long, List<String>>? = null,
+    /** The detailed report's preview is open; its text as it would leave now (null while it is made). */
+    val reportOpen: Boolean = false,
+    val reportText: String? = null,
+    /** Both files' size, bytes. */
+    val reportBytes: Int = 0,
+    /** The whole report's page is shown. */
+    val reportWhole: Boolean = false,
+    /** Include the names of other apps' accessibility services (this report only). */
+    val reportNames: Boolean = false,
+    val reportOutcome: ReportOutcome = ReportOutcome.NONE,
+    /** The names Downloads gave the last saved files. */
+    val reportFiles: Pair<String, String>? = null,
     /** Brightness as the ledger keeps it: top "mode,value", bottom "value"; null until read. */
     val topBright: String? = null,
     val bottomBright: String? = null,
@@ -102,6 +115,9 @@ data class GhostStopped(val kind: com.brumeh.pockethinge.touch.GhostKind, val lo
 /** The AYANEO Pocket DS, by what its firmware reports (`ro.product.manufacturer` / `ro.product.model`). */
 fun isPocketDs(manufacturer: String, model: String): Boolean =
     manufacturer.equals("AYANEO", ignoreCase = true) && model.trim().equals("Pocket DS", ignoreCase = true)
+
+/** What the last Send report did, one line in the card until the next round. */
+enum class ReportOutcome { NONE, SHARED, GITHUB, FAILED }
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val deps = app as PocketHingeApp
@@ -402,9 +418,14 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun startGhost(kind: com.brumeh.pockethinge.touch.GhostKind, long: Boolean = false, asked: Boolean = false) {
         val length = if (long) com.brumeh.pockethinge.touch.GhostRules.LONG_MS else com.brumeh.pockethinge.touch.GhostRules.ROUND_MS
         viewModelScope.launch {
-            _state.update { it.copy(ghostStopped = null, ghostChosen = null) }
+            _state.update { it.copy(ghostStopped = null, ghostChosen = null, reportOutcome = ReportOutcome.NONE) }
+            // The bottom chip's interrupt count once recording starts (after the check and the countdown).
+            var interruptsAtStart: kotlinx.coroutines.Deferred<Long?>? = null
             val ok = readyBottom() && deps.touchTests.startGhost(kind, length, asked, deps.shell.status.value.hasRoot, { l ->
                 _state.update { it.copy(ghostLive = l) }
+                if (interruptsAtStart == null && l.countdown == null && !l.check) {
+                    interruptsAtStart = viewModelScope.async(kotlinx.coroutines.Dispatchers.IO) { com.brumeh.pockethinge.touch.GhostEnvRead.interruptsNow(deps.shell) }
+                }
                 // A lock, a dark bottom or one of Hinge's windows over the test would read as 0 touches: it ends without a result.
                 val covered = com.brumeh.pockethinge.touch.GhostGate.covered(
                     deps.touchpad.active.value, com.brumeh.pockethinge.keyboard.HingeIme.showing.value,
@@ -419,7 +440,18 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     val others = on.filter { it.who == com.brumeh.pockethinge.touch.GhostService.Who.OTHER }.map { it.name }
                     _state.update { it.copy(ghostServices = on, ghostEndNames = round.startedAt to others) }
                 }
-                viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.brumeh.pockethinge.touch.GhostStore.save(getApplication<Application>().filesDir, rounds) }
+                viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    val dir = getApplication<Application>().filesDir
+                    com.brumeh.pockethinge.touch.GhostStore.save(dir, rounds)
+                    // Its surroundings for the detailed report, read now, then kept with the round and saved again.
+                    val start = runCatching { interruptsAtStart?.await() }.getOrNull()
+                    val env = com.brumeh.pockethinge.touch.GhostEnvRead.read(getApplication(), deps.shell, round.powerEnd.charging, start)
+                    var kept = emptyList<com.brumeh.pockethinge.touch.GhostRound>()
+                    _state.update { st ->
+                        st.copy(ghostRounds = st.ghostRounds.map { if (it.startedAt == round.startedAt && it.kind == round.kind) it.copy(env = env) else it }.also { kept = it })
+                    }
+                    com.brumeh.pockethinge.touch.GhostStore.save(dir, kept)
+                }
             }
             val first = com.brumeh.pockethinge.touch.GhostLive(kind, length, (com.brumeh.pockethinge.touch.GhostRules.COUNTDOWN_MS / 1000).toInt())
             _state.update { it.copy(testing = if (ok) TouchTest.GHOST else null, testFailed = !ok, ghostLive = if (ok) first else null) }
@@ -447,8 +479,63 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     /** "Start without the check": the round runs without the touchscreen check. */
     fun ghostSkipCheck() = deps.touchTests.ghostSkipCheck()
 
+    /** Send report…: the preview, with the report's text made from what can be read now. */
+    fun openReport() {
+        _state.update { it.copy(reportOpen = true, reportWhole = false, reportNames = false, reportText = null, reportOutcome = ReportOutcome.NONE) }
+        makeReport()
+    }
+
+    fun closeReport() = _state.update { it.copy(reportOpen = false, reportWhole = false, reportText = null) }
+
+    fun setReportNames(on: Boolean) {
+        // The old text goes at once: Share or GitHub pressed before the new one is made must not send the old names.
+        _state.update { it.copy(reportNames = on, reportText = null) }
+        makeReport()
+    }
+
+    fun showWholeReport(on: Boolean) = _state.update { it.copy(reportWhole = on) }
+
+    /** Makes the report's text; tests swap it for a slow one. */
+    internal var reportMaker: suspend (List<com.brumeh.pockethinge.touch.GhostRound>, Boolean) -> String =
+        { rounds, names -> com.brumeh.pockethinge.touch.GhostReportMaker.text(deps, rounds, names) }
+
+    private fun makeReport() {
+        val names = _state.value.reportNames
+        viewModelScope.launch {
+            val rounds = _state.value.ghostRounds
+            val text = reportMaker(rounds, names)
+            val png = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                java.io.ByteArrayOutputStream().also { com.brumeh.pockethinge.touch.GhostReportMaker.maps(rounds).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.size()
+            }
+            _state.update { if (it.reportNames == names && it.reportOpen) it.copy(reportText = text, reportBytes = text.toByteArray().size + png) else it }
+        }
+    }
+
+    /** Share file: both files in Downloads, then Android's share menu. */
+    fun shareReport() {
+        val text = _state.value.reportText ?: return
+        viewModelScope.launch {
+            val files = com.brumeh.pockethinge.touch.GhostReportMaker.save(getApplication(), text, _state.value.ghostRounds)
+            if (files != null) com.brumeh.pockethinge.touch.GhostReportMaker.share(getApplication(), files)
+            _state.update { it.copy(reportOpen = false, reportOutcome = if (files != null) ReportOutcome.SHARED else ReportOutcome.FAILED, reportFiles = files?.let { f -> f.txtName to f.pngName }) }
+        }
+    }
+
+    /** Open GitHub form: the summary in the link, the full report on the clipboard, both files in Downloads. */
+    fun githubReport() {
+        val text = _state.value.reportText ?: return
+        viewModelScope.launch {
+            val files = com.brumeh.pockethinge.touch.GhostReportMaker.save(getApplication(), text, _state.value.ghostRounds)
+            val summary = com.brumeh.pockethinge.touch.GhostReport.lines(_state.value.ghostRounds).joinToString("\n")
+            val sent = com.brumeh.pockethinge.touch.GhostReportMaker.github(getApplication(), summary, text)
+            // Saved but the form or the clipboard failed: the files are still in Downloads, and the line says so.
+            val outcome = if (files == null) ReportOutcome.FAILED else if (sent) ReportOutcome.GITHUB else ReportOutcome.SHARED
+            _state.update { it.copy(reportOpen = false, reportOutcome = outcome, reportFiles = files?.let { f -> f.txtName to f.pngName }) }
+        }
+    }
+
     fun clearGhost() {
-        _state.update { it.copy(ghostRounds = emptyList(), ghostStopped = null, ghostChosen = null) }
+        _state.update { it.copy(ghostRounds = emptyList(), ghostStopped = null, ghostChosen = null, reportOutcome = ReportOutcome.NONE) }
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { com.brumeh.pockethinge.touch.GhostStore.clear(getApplication<Application>().filesDir) }
     }
 

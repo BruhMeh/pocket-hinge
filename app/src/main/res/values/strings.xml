@@ -915,4 +915,42 @@
     <string name="gyro_fix_unfinished">The last fix didn\'t finish. Nothing changed.</string>
     <string name="gyro_undo_unfinished">The last undo didn\'t finish. The fix is still in.</string>
     <string name="safe_gyro_kept">Kept: the motion sensor fix. Put everything back, a crash and uninstalling leave it in; undo it in Input › Motion sensor.</string>
+
+    <!-- Ghost recorder: the detailed report -->
+    <string name="ghost_send">Send report…</string>
+    <string name="ghost_rep_title">Report preview</string>
+    <string name="ghost_rep_size">%1$d rounds, %2$d touches, one picture of the maps, about %3$d KB</string>
+    <string name="ghost_rep_also_title">Also in it</string>
+    <string name="ghost_rep_also_round">Each round: date and time, charger, temperatures, brightness, refresh rate and state of both screens, and the time since the DS started</string>
+    <string name="ghost_rep_also_touch">Each touch: time, place, length, fingers, whether it moved, size, pressure, kind of input (touchscreen, mouse or virtual) and whether the touchscreen saw it</string>
+    <string name="ghost_rep_also_versions">Hinge, firmware and Android versions</string>
+    <string name="ghost_rep_also_settings">AYANEO\'s touch and screen settings, and what Hinge had on</string>
+    <string name="ghost_rep_also_counts">How many controllers, keyboards, mice and accessibility services</string>
+    <string name="ghost_rep_also_root">With root: the touch chip\'s settings and counters, touches Android didn\'t deliver, and the touch driver\'s messages</string>
+    <string name="ghost_rep_not_title">Not in it</string>
+    <string-array name="ghost_rep_not">
+        <item>Serial number</item>
+        <item>Accounts</item>
+        <item>App list</item>
+        <item>Which game was open</item>
+        <item>Wi-Fi and Bluetooth names</item>
+        <item>Location</item>
+        <item>Files</item>
+        <item>Anything typed</item>
+    </string-array>
+    <string name="ghost_rep_names">Include the names of apps with an accessibility service</string>
+    <string name="ghost_rep_names_off">Off: only how many were on. On now: %1$s.</string>
+    <string name="ghost_rep_names_none">No other app has one on now.</string>
+    <string name="ghost_rep_read">Read the whole report</string>
+    <string name="ghost_rep_whole_title">Whole report</string>
+    <string name="ghost_rep_whole_sub">Exactly what leaves, as it is now · lines %1$d-%2$d of %3$d · the maps picture at the end</string>
+    <string name="ghost_rep_whole_hint">↑↓ Scroll L1/R1 Page Ⓑ Back to the preview</string>
+    <string name="ghost_rep_share">Share file</string>
+    <string name="ghost_rep_share_desc">Opens Android\'s share menu with the report and the maps picture. A copy is saved in Downloads.</string>
+    <string name="ghost_rep_public">GitHub issues are public: anyone can read the report. Hinge opens the form in your browser; you check it and submit it with your GitHub account.</string>
+    <string name="ghost_rep_github">Open GitHub form</string>
+    <string name="ghost_rep_close">Close</string>
+    <string name="ghost_rep_github_done">The form has the summary. The full report is on the clipboard and in Downloads as %1$s: paste it, or attach it with %2$s.</string>
+    <string name="ghost_rep_shared">Saved in Downloads as %1$s and %2$s.</string>
+    <string name="ghost_rep_failed">Couldn\'t save the report. Copy diagnostics in Settings still has the summary.</string>
 </resources>

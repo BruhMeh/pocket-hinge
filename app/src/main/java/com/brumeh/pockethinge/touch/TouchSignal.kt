@@ -78,6 +78,19 @@ object TouchSignal {
         return seen.toList()
     }
 
+    /**
+     * The raw touch-downs no window touch took in [match]: sent by the touchscreen, never delivered by Android. Only
+     * those from [from] to [to]: one just outside the round can belong to a touch the recorder ignores.
+     */
+    fun undelivered(window: List<Long>, raw: List<RawDown>, from: Long = Long.MIN_VALUE, to: Long = Long.MAX_VALUE): List<RawDown> {
+        val free = raw.sortedBy { it.atMs }.toMutableList()
+        for (w in window.sorted()) {
+            val at = free.indexOfFirst { kotlin.math.abs(it.atMs - w) <= MATCH_MS }
+            if (at >= 0) free.removeAt(at)
+        }
+        return free.filter { it.atMs in from..to }
+    }
+
     /** Why a round is not checked; null in [Check] means it is. */
     enum class Unchecked { NO_ROOT, NOT_READ, NO_PROOF, SKIPPED }
 

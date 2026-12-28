@@ -43,6 +43,8 @@ fun TouchScreen(vm: HomeViewModel) {
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { vm.stopTest() }
     // The Ghost recorder's Lock bottom touch moves focus to the lock card's button.
     val lock = rememberConfirm()
+    val st by vm.state.collectAsStateWithLifecycle()
+    if (st.reportOpen && st.reportWhole) { WholeReport(vm, st); return }
     Page(R.string.nav_touch, vm) {
         CheckCard(vm)
         AccuracyCard(vm)

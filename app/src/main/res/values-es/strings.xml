@@ -892,4 +892,42 @@
     <string name="gyro_fix_unfinished">La última corrección no terminó. No cambió nada.</string>
     <string name="gyro_undo_unfinished">El último deshacer no terminó. La corrección sigue aplicada.</string>
     <string name="safe_gyro_kept">Se mantiene: la corrección del sensor de movimiento. Restaurar todo, un fallo y la desinstalación no la quitan; deshazla en Controles › Sensor de movimiento.</string>
+
+    <!-- Ghost recorder: the detailed report -->
+    <string name="ghost_send">Enviar informe…</string>
+    <string name="ghost_rep_title">Vista previa del informe</string>
+    <string name="ghost_rep_size">%1$d rondas, %2$d toques, una imagen de los mapas, unos %3$d KB</string>
+    <string name="ghost_rep_also_title">También incluye</string>
+    <string name="ghost_rep_also_round">Cada ronda: fecha y hora, cargador, temperaturas, brillo, frecuencia y estado de ambas pantallas, y el tiempo desde que el DS se encendió</string>
+    <string name="ghost_rep_also_touch">Cada toque: hora, lugar, duración, dedos, si se arrastró, tamaño, presión, tipo de entrada (pantalla táctil, ratón o virtual) y si la pantalla táctil lo vio</string>
+    <string name="ghost_rep_also_versions">Versiones de Hinge, del firmware y de Android</string>
+    <string name="ghost_rep_also_settings">Ajustes de AYANEO para el táctil y las pantallas, y lo que Hinge tenía activado</string>
+    <string name="ghost_rep_also_counts">Cuántos mandos, teclados, ratones y servicios de accesibilidad</string>
+    <string name="ghost_rep_also_root">Con root: ajustes y contadores del chip táctil, toques que Android no entregó y mensajes del controlador táctil</string>
+    <string name="ghost_rep_not_title">No incluye</string>
+    <string-array name="ghost_rep_not">
+        <item>Número de serie</item>
+        <item>Cuentas</item>
+        <item>Lista de apps</item>
+        <item>Qué juego estaba abierto</item>
+        <item>Nombres de Wi-Fi y Bluetooth</item>
+        <item>Ubicación</item>
+        <item>Archivos</item>
+        <item>Nada escrito</item>
+    </string-array>
+    <string name="ghost_rep_names">Incluir los nombres de las apps con servicio de accesibilidad</string>
+    <string name="ghost_rep_names_off">Desactivado: solo cuántos estaban activos. Activos ahora: %1$s.</string>
+    <string name="ghost_rep_names_none">Ninguna otra app tiene uno activo ahora.</string>
+    <string name="ghost_rep_read">Leer el informe completo</string>
+    <string name="ghost_rep_whole_title">Informe completo</string>
+    <string name="ghost_rep_whole_sub">Exactamente lo que sale, tal como está ahora · líneas %1$d-%2$d de %3$d · la imagen de los mapas al final</string>
+    <string name="ghost_rep_whole_hint">↑↓ Desplazar L1/R1 Página Ⓑ Volver a la vista previa</string>
+    <string name="ghost_rep_share">Compartir archivo</string>
+    <string name="ghost_rep_share_desc">Abre el menú de compartir de Android con el informe y la imagen de los mapas. Se guarda una copia en Descargas.</string>
+    <string name="ghost_rep_public">Las issues de GitHub son públicas: cualquiera puede leer el informe. Hinge abre el formulario en tu navegador; tú lo revisas y lo envías con tu cuenta de GitHub.</string>
+    <string name="ghost_rep_github">Abrir formulario de GitHub</string>
+    <string name="ghost_rep_close">Cerrar</string>
+    <string name="ghost_rep_github_done">El formulario tiene el resumen. El informe completo está en el portapapeles y en Descargas como %1$s: pégalo, o adjúntalo con %2$s.</string>
+    <string name="ghost_rep_shared">Guardado en Descargas como %1$s y %2$s.</string>
+    <string name="ghost_rep_failed">No se pudo guardar el informe. Copiar diagnóstico, en Ajustes, aún tiene el resumen.</string>
 </resources>

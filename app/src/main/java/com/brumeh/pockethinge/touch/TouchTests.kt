@@ -105,7 +105,12 @@ class TouchTests(private val context: Context) {
             judge = { startMs, endMs, skipped, touches ->
                 val reading = r?.stop()
                 val unchecked = TouchSignal.check(root, reading, startMs, endMs, proved(), skipped)
-                (if (unchecked == null) TouchSignal.match(touches.map { it.downAt }, r!!.downs().map { it.atMs }) else null) to unchecked
+                if (unchecked != null) ScreenVerdict(null, unchecked) else {
+                    // The round's own raw touch-downs: from its start to its end.
+                    val raw = r!!.downs().filter { it.atMs in (startMs - TouchSignal.MATCH_MS)..(endMs + TouchSignal.MATCH_MS) }
+                    val at = touches.map { it.downAt }
+                    ScreenVerdict(TouchSignal.match(at, raw.map { it.atMs }), null, TouchSignal.undelivered(at, raw, startMs, endMs - TouchSignal.MATCH_MS).map { GhostRawPoint(it.x, it.y) })
+                }
             },
         )
     }

@@ -129,10 +129,10 @@ fun SettingsScreen(vm: HomeViewModel, onSetup: () -> Unit) {
     }
 }
 
-/** A page: top bar with refresh, then its cards in one scrolling column. [name] replaces [title]'s text. */
+/** A page: top bar with refresh, then its cards in one scrolling column. [name] replaces [title]'s text; [under] stays under it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Page(title: Int, vm: HomeViewModel, name: String? = null, content: @Composable () -> Unit) {
+internal fun Page(title: Int, vm: HomeViewModel, name: String? = null, under: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     // Back from the system installer, Shizuku or Settings: re-read what is available.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
@@ -172,16 +172,21 @@ internal fun Page(title: Int, vm: HomeViewModel, name: String? = null, content: 
             }
         },
         topBar = {
-            TopAppBar(
-                expandedHeight = topBarHeight(),
-                title = { Text(name ?: stringResource(title), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-                actions = {
-                    if (state.loading) CircularProgressIndicator(Modifier.size(24.dp).padding(end = 4.dp), strokeWidth = 2.dp)
-                    IconButton(onClick = { vm.refresh(force = true) }, modifier = Modifier.focusRing(inset = true)) {
-                        Icon(Icons.Rounded.Refresh, stringResource(R.string.refresh))
-                    }
-                },
-            )
+            Column {
+                TopAppBar(
+                    expandedHeight = topBarHeight(),
+                    title = { Text(name ?: stringResource(title), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+                    actions = {
+                        if (state.loading) CircularProgressIndicator(Modifier.size(24.dp).padding(end = 4.dp), strokeWidth = 2.dp)
+                        IconButton(onClick = { vm.refresh(force = true) }, modifier = Modifier.focusRing(inset = true)) {
+                            Icon(Icons.Rounded.Refresh, stringResource(R.string.refresh))
+                        }
+                    },
+                )
+                if (under != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.widthIn(max = 900.dp).fillMaxWidth().padding(horizontal = 16.dp)) { under() }
+                }
+            }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).onGloballyPositioned { controls?.pane = it }, contentAlignment = Alignment.TopCenter) {

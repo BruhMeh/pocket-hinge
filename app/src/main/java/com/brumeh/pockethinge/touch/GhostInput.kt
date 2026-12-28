@@ -12,13 +12,23 @@ import android.view.MotionEvent
 fun ContactRecorder.feed(e: MotionEvent, density: Float) {
     fun down(i: Int) = down(
         e.getPointerId(i), e.eventTime, e.getX(i) / density, e.getY(i) / density, e.getToolType(i),
-        InputDevice.getDevice(e.deviceId)?.name.orEmpty(), e.source, e.getSize(i), e.getPressure(i),
+        InputDevice.getDevice(e.deviceId)?.name.orEmpty(), e.source, e.getSize(i), e.getPressure(i), inputKind(e),
     )
     when (e.actionMasked) {
         MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> down(e.actionIndex)
         MotionEvent.ACTION_MOVE -> for (i in 0 until e.pointerCount) move(e.getPointerId(i), e.getX(i) / density, e.getY(i) / density)
         MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> up(e.getPointerId(e.actionIndex), e.eventTime)
         MotionEvent.ACTION_CANCEL -> cancel(e.eventTime)
+    }
+}
+
+/** The kind of input an event came from, for the report: an app's or adb's (virtual), a mouse, or the touchscreen. Never a name. */
+fun inputKind(e: MotionEvent): String {
+    val device = InputDevice.getDevice(e.deviceId)
+    return when {
+        e.deviceId < 0 || device == null || device.isVirtual -> "virtual"
+        e.isFromSource(InputDevice.SOURCE_MOUSE) -> "mouse"
+        else -> "touchscreen"
     }
 }
 

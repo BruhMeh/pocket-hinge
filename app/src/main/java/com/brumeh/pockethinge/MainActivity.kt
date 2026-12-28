@@ -442,7 +442,7 @@ class MainActivity : ComponentActivity() {
                                             .focusGroup(),
                                     ) { CompositionLocalProvider(LocalPageStart provides pageStart, LocalRailShown provides true, LocalPageControls provides controls, content = content) }
                                     HintBar(
-                                        when {
+                                        com.brumeh.pockethinge.ui.hintOverride.value ?: when {
                                             com.brumeh.pockethinge.ui.roundHold.value -> stringResource(R.string.hint_bar_stop)
                                             openConfirms.intValue > 0 -> stringResource(R.string.hint_bar_confirm)
                                             backLabel != null -> stringResource(R.string.hint_bar_page, backLabel.orEmpty())
@@ -515,6 +515,8 @@ class MainActivity : ComponentActivity() {
         }
         val walk = sectionStep ?: return super.dispatchKeyEvent(event)
         if (com.brumeh.pockethinge.ui.roundHold.value) return true
+        // A page that pages its text with them keeps them.
+        if (com.brumeh.pockethinge.ui.pageKeys.value) return super.dispatchKeyEvent(event)
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) walk(step)
         return true
     }

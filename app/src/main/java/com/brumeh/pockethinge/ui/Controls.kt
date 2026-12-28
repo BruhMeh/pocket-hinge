@@ -345,6 +345,12 @@ fun fieldEntry(inField: Boolean): FieldEntry = if (inField) FieldEntry.KEEP else
 /** Frames after a confirm opens in which it takes the focus back from a refocus outside it (about a fifth of a second). */
 const val CONFIRM_HOLD_FRAMES = 12
 
+/** A page's own hint bar text, over the usual ones while it is set (the whole report's scroll keys). */
+val hintOverride = mutableStateOf<String?>(null)
+
+/** A page that takes L1 and R1 for itself (to page through a text) instead of changing the section. */
+val pageKeys = mutableStateOf(false)
+
 /** How many [ConfirmBlock]s are open: the hint bar then says that B cancels. */
 val openConfirms = mutableIntStateOf(0)
 

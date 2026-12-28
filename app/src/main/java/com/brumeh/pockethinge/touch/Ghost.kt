@@ -73,6 +73,8 @@ data class Contact(
     val group: Int = 0,
     /** Its down's MotionEvent.eventTime (uptime ms): matched to the touchscreen's own touch-downs on that clock. */
     val downAt: Long = 0,
+    /** The kind of input it came from (touchscreen, mouse or virtual), never the device's name. Empty: not known. */
+    val input: String = "",
 )
 
 /**
@@ -82,7 +84,7 @@ data class Contact(
 class ContactRecorder(private val startMs: Long) {
     private class Open(
         val at: Long, val x: Float, val y: Float, val tool: Int, val device: String, val source: Int,
-        val size: Float, val pressure: Float, val group: Int, var fingers: Int, val downAt: Long,
+        val size: Float, val pressure: Float, val group: Int, var fingers: Int, val downAt: Long, val input: String,
     ) {
         var lastX = x
         var lastY = y
@@ -97,7 +99,7 @@ class ContactRecorder(private val startMs: Long) {
     /** Contacts so far, the ones still down included. */
     val count: Int get() = done.size + open.size
 
-    fun down(id: Int, timeMs: Long, x: Float, y: Float, tool: Int = 0, device: String = "", source: Int = 0, size: Float = 0f, pressure: Float = 0f) {
+    fun down(id: Int, timeMs: Long, x: Float, y: Float, tool: Int = 0, device: String = "", source: Int = 0, size: Float = 0f, pressure: Float = 0f, input: String = "") {
         if (timeMs < startMs) {
             ignored += id
             return
@@ -105,7 +107,7 @@ class ContactRecorder(private val startMs: Long) {
         val group = open.values.firstOrNull()?.group ?: ++groups
         val fingers = open.size + ignored.size + 1
         open.values.forEach { it.fingers = maxOf(it.fingers, fingers) }
-        open[id] = Open(timeMs - startMs, x, y, tool, device, source, size, pressure, group, fingers, timeMs)
+        open[id] = Open(timeMs - startMs, x, y, tool, device, source, size, pressure, group, fingers, timeMs, input)
     }
 
     fun move(id: Int, x: Float, y: Float) {
@@ -136,7 +138,7 @@ class ContactRecorder(private val startMs: Long) {
 
     private fun Open.end(timeMs: Long, cancelled: Boolean) = Contact(
         at, x, y, (timeMs - startMs - at).coerceAtLeast(0), fingers, far > GhostRules.MOVE_DP, lastX - x, lastY - y,
-        cancelled, tool, device, source, size, pressure, group, downAt,
+        cancelled, tool, device, source, size, pressure, group, downAt, input,
     )
 }
 
@@ -175,6 +177,12 @@ data class GhostRound(
     val screen: List<Boolean>? = null,
     /** Why the touchscreen was not checked, when it wasn't. */
     val notChecked: TouchSignal.Unchecked? = null,
+    /** Its surroundings, for the detailed report; null in rounds from before it was read. */
+    val env: GhostEnv? = null,
+    /** Checked: the touchscreen's touch-downs Android never delivered to the window. */
+    val undelivered: List<GhostRawPoint>? = null,
+    /** Its start on the uptime clock (the kernel log's), 0 in rounds from before it was kept. */
+    val startUptimeMs: Long = 0,
 ) {
     /** Most of its touches came only through Android, the touchscreen checked. */
     val onlyAndroid get() = screen != null && TouchSignal.onlyAndroid(null, screen)

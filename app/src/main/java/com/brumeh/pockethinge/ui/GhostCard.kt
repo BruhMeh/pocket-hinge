@@ -458,6 +458,11 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
         Column(Modifier.textStop(run), verticalArrangement = Arrangement.spacedBy(8.dp)) { RoundsTable(rounds) }
         Column(Modifier.textStop(run), verticalArrangement = Arrangement.spacedBy(8.dp)) { SoFar(rounds, soFar) }
     }
+    ReportOutcomeLine(s.reportOutcome, s.reportFiles)
+    if (s.reportOpen) {
+        ReportPreview(vm, s)
+        return
+    }
     if (confirm.open) {
         ConfirmBlock(
             confirm,
@@ -483,6 +488,8 @@ private fun Rounds(vm: HomeViewModel, s: HomeState, slot: FocusRequester, lock: 
             if (canOther && target.asked) {
                 OutlinedButton({ otherOpen = true }, m.control().focusRequester(otherButton).bringIntoViewRequester(otherView)) { Text(stringResource(R.string.ghost_other), textAlign = TextAlign.Center) }
             }
+            // Once a kept round saw a touch: what would leave, read first.
+            if (rounds.any { it.touches.isNotEmpty() }) OutlinedButton(vm::openReport, m.control()) { Text(stringResource(R.string.ghost_send), textAlign = TextAlign.Center) }
             if (hasRounds) ConfirmTrigger(confirm, stringResource(R.string.ghost_clear), enabled = true, modifier = m)
         }
     }
