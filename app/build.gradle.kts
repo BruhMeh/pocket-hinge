@@ -1,3 +1,5 @@
+import java.time.Duration
+
 import java.util.Properties
 
 plugins {
@@ -74,6 +76,8 @@ android {
 // -Pscreens=all runs the screen tests in every language and font size; without it, one window each.
 tasks.withType<Test>().configureEach {
     systemProperty("screens", providers.gradleProperty("screens").getOrElse(""))
+    // A hung test fails the build instead of waiting forever; the full screen matrix takes about 6 minutes.
+    timeout.set(Duration.ofMinutes(20))
 }
 
 dependencies {
