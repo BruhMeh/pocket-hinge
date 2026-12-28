@@ -477,10 +477,18 @@ class Handheld(
     }
 
     /** The page's scrolling pane on screen: the part of the page a person sees. */
-    fun pane(): Rect? {
+    fun pane(): Rect? = paneNode()?.boundsInRoot
+
+    private fun paneNode(): SemanticsNode? {
         fun find(n: SemanticsNode): SemanticsNode? =
-            if (n.config.getOrNull(SemanticsActions.ScrollBy) != null && n.positionInRoot.x > RAIL * n.layoutInfo.density.density) n else n.children.firstNotNullOfOrNull(::find)
-        return roots().firstNotNullOfOrNull(::find)?.boundsInRoot
+            if (n.config.getOrNull(SemanticsActions.ScrollBy) != null && n.positionInRoot.x >= RAIL * n.layoutInfo.density.density) n else n.children.firstNotNullOfOrNull(::find)
+        return roots().firstNotNullOfOrNull(::find)
+    }
+
+    /** Scrolls the page [by] px, the focus staying where it is. */
+    fun scrollPage(by: Float) {
+        paneNode()!!.config[SemanticsActions.ScrollBy].action!!.invoke(0f, by)
+        settle()
     }
 
     /**

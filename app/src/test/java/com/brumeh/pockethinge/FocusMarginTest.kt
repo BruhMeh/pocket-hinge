@@ -2,6 +2,7 @@ package com.brumeh.pockethinge
 
 import com.brumeh.pockethinge.ui.dpadScrollStep
 import com.brumeh.pockethinge.ui.marginScroll
+import com.brumeh.pockethinge.ui.outOfView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,6 +26,25 @@ class FocusMarginTest {
         assertEquals(-30f, scroll(10f, 400f))
         // Taller than the viewport: its top edge goes to the top.
         assertEquals(100f, scroll(100f, 600f))
+    }
+
+    @Test fun aPressesOnlyAControlInView() {
+        fun by(top: Float, size: Float = 48f) = outOfView(top, size, 480f, 64f)
+        // Whole, also right at an edge, and with 1 px past it.
+        assertEquals(0f, by(0f))
+        assertEquals(0f, by(432f))
+        assertEquals(0f, by(-1f))
+        assertEquals(0f, by(433f))
+        // Cut or gone: scrolled back with its margin.
+        assertEquals(-66f, by(-2f))
+        assertEquals(66f, by(434f))
+        assertEquals(-264f, by(-200f))
+        assertEquals(832f, by(1200f))
+        // Taller than the pane: in view while it covers half of it, else its top comes in.
+        assertEquals(0f, by(-360f, 600f))
+        assertEquals(-361f, by(-361f, 600f))
+        assertEquals(0f, by(240f, 600f))
+        assertEquals(241f, by(241f, 600f))
     }
 
     @Test fun downWithNothingBelowScrollsTwoThirdsPastTheLastControl() {

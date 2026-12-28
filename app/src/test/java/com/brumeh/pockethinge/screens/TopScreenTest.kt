@@ -228,6 +228,44 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
         assertTrue("the next Down does not move", focused()?.label != start)
     }
 
+    // --- A on a control the page scrolled away from ---
+
+    /** Without access the end of Touch is texts and disabled controls: Down scrolls on, the focus stays on the last Start above. */
+    @Test fun aOnAControlOutOfViewOnlyBringsItBack() = device(root = false) {
+        press(KeyEvent.KEYCODE_BUTTON_R1, 5)
+        for (i in 1..20) if (focused()?.whole != false) press(KeyEvent.KEYCODE_DPAD_DOWN)
+        val away = focused()!!
+        assertTrue("no control is ever left out of view: $away", !away.whole)
+        frames(1000)
+        clicked.clear()
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals("A pressed a control nobody sees", emptyList<String>(), clicked)
+        assertEquals("the focus moved", away.label, focused()?.label)
+        focusOnPage("A on a control out of view")
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals("the next A presses it", listOf(away.label), clicked)
+    }
+
+    /** On a stop that is only read, A neither presses nor scrolls, also when the page cuts it. */
+    @Test fun aOnATextStopDoesNothing() = device {
+        // Automation on, with its five last commands, is the longest run of text between two controls.
+        val automation = (activity.application as com.brumeh.pockethinge.PocketHingeApp).automation
+        automation.set(true)
+        repeat(5) { automation.handle(android.os.Bundle().apply { repeat(12) { k -> putString("command_$k", "a long value") } }) }
+        open(7)
+        for (i in 1..40) if (focused()?.let { !it.rail && !it.clickable } != true) press(KeyEvent.KEYCODE_DPAD_DOWN)
+        val stop = focused()!!
+        assertTrue("no text stop on this page: ${page()}", !stop.rail && !stop.clickable)
+        scrollPage(stop.full.top - pane()!!.top + 20)
+        val was = focused()!!
+        assertTrue("the text stop is not cut: $was", was.label == stop.label && !was.whole)
+        frames(1000)
+        clicked.clear()
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals(emptyList<String>(), clicked)
+        assertEquals("A scrolled the page", was.full, focused()?.full)
+    }
+
     // --- the motion sensor card ---
 
     /** The sensor file as root reads it, turned as before firmware 20261226. */

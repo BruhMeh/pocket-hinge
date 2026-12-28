@@ -216,7 +216,7 @@ fun OnboardingScreen(vm: HomeViewModel, startAtAccess: Boolean, onFinish: (Scree
             ) {
                 // Read out when it takes the focus, instead of an empty stop.
                 val dots = stringResource(R.string.ob_step_of, step.ordinal + 1, Step.entries.size)
-                Box(Modifier.focusRequester(top).onFocusChanged { dotsFocused[0] = it.isFocused }.focusable().semantics { contentDescription = dots }) { StepDots(step.ordinal) }
+                Box(Modifier.focusRequester(top).onFocusChanged { dotsFocused[0] = it.isFocused }.textOnly().focusable().semantics { contentDescription = dots }) { StepDots(step.ordinal) }
                 when (step) {
                     Step.WELCOME -> Welcome(s)
                     Step.ACCESS -> Access(s, vm, access, onDone = { step = Step.EXTRAS })

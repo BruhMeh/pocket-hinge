@@ -318,6 +318,8 @@ class PageControls {
     /** No control of the page can take focus: the pane itself is the stop, with no ring. */
     val paneStop = mutableStateOf(false)
     val paneFocus = FocusRequester()
+    /** The [textOnly] stop that has the focus. */
+    internal var text: Any? = null
 
     internal fun add(key: Any, requester: FocusRequester) { entries[key] = Entry(requester) }
     internal fun remove(key: Any) { entries.remove(key) }
@@ -477,7 +479,15 @@ fun Modifier.textStop(run: TextRun): Modifier = composed {
             pane?.size?.height?.toFloat()?.let { if (run.pane != it) run.pane = it }
         }
         .focusProperties { canFocus = key in run.stops }
+        .textOnly()
         .focusable()
+}
+
+/** A stop that is only read: A on it does nothing, so [dpadScrollPane] must not scroll it into view either. */
+fun Modifier.textOnly(): Modifier = composed {
+    val controls = LocalPageControls.current
+    val key = remember { Any() }
+    onFocusChanged { if (it.isFocused) controls?.text = key else if (controls?.text === key) controls.text = null }
 }
 
 /** Asks for the page's start to take the focus again ([refocusPage]); read by the activity. */
@@ -559,7 +569,42 @@ class DpadScroll(val state: ScrollState) {
 @Composable
 fun rememberDpadScroll(): DpadScroll = rememberScrollState().let { remember(it) { DpadScroll(it) } }
 
-fun Modifier.dpadScrollPane(d: DpadScroll): Modifier = onGloballyPositioned { d.pane = it }
+/** On the scrolling column. A click key on a control out of view ([outOfView]) only scrolls it back; the next one presses it. */
+fun Modifier.dpadScrollPane(d: DpadScroll): Modifier = composed {
+    val scope = rememberCoroutineScope()
+    val margin = with(LocalDensity.current) { FOCUS_MARGIN.toPx() }
+    val controls = LocalPageControls.current
+    // The press that scrolled: its repeats and its up press nothing either.
+    val scrolled = remember { booleanArrayOf(false) }
+    onGloballyPositioned { d.pane = it }.onPreviewKeyEvent { e ->
+        if (e.nativeKeyEvent.keyCode !in ClickGuard.CLICK_KEYS) return@onPreviewKeyEvent false
+        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent scrolled[0].also { scrolled[0] = false }
+        if (e.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent scrolled[0]
+        scrolled[0] = false
+        val pane = d.pane?.takeIf { it.isAttached }
+        val f = d.focused?.takeIf { it.isAttached }
+        if (pane == null || f == null || roundHold.value || controls?.text != null) return@onPreviewKeyEvent false
+        // From its centre: the focus ring's growth is not part of the control.
+        val size = f.size.height.toFloat()
+        val top = pane.localPositionOf(f, Offset(f.size.width / 2f, size / 2)).y - size / 2
+        val by = outOfView(top, size, pane.size.height.toFloat(), margin)
+        // At the page's end nothing can bring it closer: it is pressed.
+        if (by == 0f || (by < 0 && !d.state.canScrollBackward) || (by > 0 && !d.state.canScrollForward)) return@onPreviewKeyEvent false
+        scrolled[0] = true
+        scope.launch { d.state.animateScrollBy(by) }
+        true
+    }
+}
+
+/**
+ * How far to scroll for a control at [top], [size] tall, before A may press it; 0: enough of it shows in a pane
+ * [height] tall. 1 px past an edge is still in view, and so is a control taller than the pane that covers half of it.
+ */
+fun outOfView(top: Float, size: Float, height: Float, margin: Float): Float {
+    val bottom = top + size
+    val seen = if (size > height) minOf(bottom, height) - maxOf(top, 0f) >= height / 2 else top >= -1f && bottom <= height + 1f
+    return if (seen) 0f else marginScroll(top, size, height, margin)
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.dpadScrollKeys(d: DpadScroll): Modifier = composed {
