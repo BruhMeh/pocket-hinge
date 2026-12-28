@@ -1,6 +1,7 @@
 package com.brumeh.pockethinge.shell
 
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.system.ErrnoException
 import android.system.Os
@@ -91,23 +92,35 @@ class ShellManager(context: Context) {
         else -> null
     }
 
-    /** xsu does not pass our stdin on, so the command reads a FIFO in our cache instead. */
+    /**
+     * xsu does not pass our stdin on, and its daemon holds the command's output back until the command ends: the command
+     * uses two FIFOs in our cache instead.
+     */
     private fun xsuSpawn(command: String): Process? {
         val fifo = File(cacheDir, "spawn.fifo")
+        val outFifo = File(cacheDir, "spawn.out")
         return runCatching {
-            fifo.delete()
-            Os.mkfifo(fifo.path, "600".toInt(8))
-            val p = ProcessBuilder(XsuShell.XSU_PATH, "$command < ${fifo.path}").start()
-            val probe = readerOpened(fifo) ?: run {
-                p.destroy()
-                fifo.delete()
-                return null
+            for (f in listOf(fifo, outFifo)) { f.delete(); Os.mkfifo(f.path, "600".toInt(8)) }
+            // A reader already there, or the command would wait for one before it opens its input.
+            val read = Os.open(outFifo.path, OsConstants.O_RDONLY or OsConstants.O_NONBLOCK, 0)
+            try {
+                val p = ProcessBuilder(XsuShell.XSU_PATH, "{ $command; } > ${outFifo.path} < ${fifo.path}").start()
+                val probe = readerOpened(fifo) ?: run {
+                    p.destroy()
+                    fifo.delete()
+                    return null
+                }
+                // A reader is there now, so this blocking open returns at once; the probe stays open
+                // until then, or the command would read end-of-file in between and quit.
+                val out = FileOutputStream(fifo)
+                Os.close(probe)
+                // The command opened its output before its input: from here a read waits for a line, or for its end.
+                Os.fcntlInt(read, OsConstants.F_SETFL, 0)
+                FifoProcess(p, out, ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(read)), fifo)
+            } finally {
+                Os.close(read)
+                outFifo.delete()
             }
-            // A reader is there now, so this blocking open returns at once; the probe stays open
-            // until then, or the command would read end-of-file in between and quit.
-            val out = FileOutputStream(fifo)
-            Os.close(probe)
-            FifoProcess(p, out, fifo)
         }.getOrNull()
     }
 
@@ -125,10 +138,10 @@ class ShellManager(context: Context) {
         return null
     }
 
-    /** The xsu client, with the FIFO as its stdin; closing it ends the command. */
-    private class FifoProcess(private val p: Process, private val out: OutputStream, private val fifo: File) : Process() {
+    /** The xsu client, with the FIFOs as its stdin and stdout; closing its stdin ends the command. */
+    private class FifoProcess(private val p: Process, private val out: OutputStream, private val input: InputStream, private val fifo: File) : Process() {
         override fun getOutputStream(): OutputStream = out
-        override fun getInputStream(): InputStream = p.inputStream
+        override fun getInputStream(): InputStream = input
         override fun getErrorStream(): InputStream = p.errorStream
         override fun waitFor(): Int = p.waitFor()
         override fun exitValue(): Int = p.exitValue()
