@@ -8,8 +8,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Reads the touch device's raw events for one recorder round, in a root process of its own (never the shared shell
- * session, which it would hold for the whole round). The device is found by its name. [stop] ends the process; started
- * through Hinge's xsu client, it also ends when Hinge's process does, as the daemon ends a command whose client has gone.
+ * session, which it would hold for the whole round). The device is found by its name. The process ends when its input
+ * closes: at [stop], and when Hinge's own process ends.
  */
 class TouchReader(
     private val spawn: suspend (String) -> Process?,
@@ -60,9 +60,11 @@ class TouchReader(
 
         /**
          * The device whose name is [TouchSignal.DEVICE], read with getevent; one group, so the spawn's stdin redirect covers
-         * it all, and `exec` so ending the command ends getevent.
+         * it all, and `exec` so ending the command ends getevent. Closing the client isn't enough: xsu's daemon
+         * keeps the command's output open, so getevent would run on without end. A second process waits for the input to
+         * close and ends it (it keeps the shell's pid, `$$`).
          */
-        val COMMAND = "{ for e in /sys/class/input/event*; do n=\$(cat \$e/device/name 2>/dev/null); " +
+        val COMMAND = "{ exec 3<&0; (cat <&3; grep -q getevent /proc/\$\$/cmdline && kill \$\$) >/dev/null 2>&1 & for e in /sys/class/input/event*; do n=\$(cat \$e/device/name 2>/dev/null); " +
             "[ \"\$n\" = ${TouchSignal.DEVICE} ] && echo \"$MARK \$n\" && exec getevent -lt /dev/input/\${e##*/}; done; echo no-device; }"
     }
 }

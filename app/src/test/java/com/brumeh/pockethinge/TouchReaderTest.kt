@@ -47,6 +47,8 @@ class TouchReaderTest {
         val cmd = asked!!
         assertTrue(cmd.startsWith("{ ") && cmd.endsWith("; }"))
         assertTrue("exec getevent -lt" in cmd && "device/name" in cmd && "event4" !in cmd)
+        // getevent outlives a closed client (the root daemon keeps its output open): something must end it when its input closes.
+        assertTrue("nothing ends getevent with its input", "cat <&3" in cmd && "kill \$\$" in cmd)
         assertNull(TouchSignal.check(true, r, countdownEnd = 3_000, roundEnd = 9_000, proved = true, skipped = false))
     }
 
