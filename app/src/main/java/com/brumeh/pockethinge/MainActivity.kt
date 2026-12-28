@@ -306,6 +306,7 @@ class MainActivity : ComponentActivity() {
                         }
                         // The first key after a touch only shows the focus: on the running round's Stop; else the page's start if
                         // it is whole on screen, else the topmost control that is; with none, the page back at its top and its start.
+                        // A page of text only stays where it is.
                         // Whatever it placed is the user's focus now: a start the page names later (its data) never moves it.
                         // [keepAt]: the control that had the focus when touch mode ended, read then: Android's handover to the
                         // window's first control names that one in controls.keep before this runs.
