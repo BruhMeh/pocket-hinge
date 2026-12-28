@@ -168,8 +168,7 @@ internal fun WholeReport(vm: HomeViewModel, s: HomeState) {
     val hint = stringResource(R.string.ghost_rep_whole_hint)
     DisposableEffect(hint) {
         hintOverride.value = hint
-        pageKeys.value = true
-        onDispose { hintOverride.value = null; pageKeys.value = false }
+        onDispose { hintOverride.value = null }
     }
     val text = s.reportText.orEmpty().trimEnd()
     val lines = remember(text) { text.lines() }
@@ -178,16 +177,17 @@ internal fun WholeReport(vm: HomeViewModel, s: HomeState) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var shown by remember { mutableStateOf(1 to lines.size) }
     val maps = remember(s.ghostRounds) { GhostReportMaker.maps(s.ghostRounds).asImageBitmap() }
+    DisposableEffect(controls) {
+        pageStep = { step -> controls?.scroll?.let { scope.launch { it.scrollBy(step * (controls.pane?.size?.height ?: 600) * 0.9f) } } }
+        onDispose { pageStep = null }
+    }
     // The page holds no control, so its pane has the focus: the keys are taken around the page, not on the text.
     Box(Modifier.onPreviewKeyEvent { e ->
         val scroll = controls?.scroll ?: return@onPreviewKeyEvent false
         val line = layout?.let { it.size.height.toFloat() / it.lineCount.coerceAtLeast(1) } ?: 40f
-        val page = (controls.pane?.size?.height ?: 600) * 0.9f
         val by = when (e.key) {
             Key.DirectionDown -> line
             Key.DirectionUp -> -line
-            Key.ButtonR1 -> page
-            Key.ButtonL1 -> -page
             else -> return@onPreviewKeyEvent false
         }
         if (e.type == KeyEventType.KeyDown) scope.launch { scroll.scrollBy(by) }

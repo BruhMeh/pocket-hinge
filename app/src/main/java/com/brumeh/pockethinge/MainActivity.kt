@@ -515,8 +515,8 @@ class MainActivity : ComponentActivity() {
         }
         val walk = sectionStep ?: return super.dispatchKeyEvent(event)
         if (com.brumeh.pockethinge.ui.roundHold.value) return true
-        // A page that pages its text with them keeps them.
-        if (com.brumeh.pockethinge.ui.pageKeys.value) return super.dispatchKeyEvent(event)
+        // A page that pages its text with them takes them here: after a touch nothing on it has the focus to get a key.
+        com.brumeh.pockethinge.ui.pageStep?.let { if (event.action == KeyEvent.ACTION_DOWN) it(step); return true }
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) walk(step)
         return true
     }

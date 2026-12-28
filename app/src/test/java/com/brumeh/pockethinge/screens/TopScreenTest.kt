@@ -329,6 +329,14 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
             // The whole report takes the page's place: back from it, the page starts at its top again.
             touch(place(text("ghost_rep_read")).first.center)
             until("the whole report") { shows(text("ghost_rep_whole_title")) }
+            settle()
+            // Nothing has the focus after a touch: R1 pages at once all the same.
+            val sub = activity.getString(com.brumeh.pockethinge.R.string.ghost_rep_whole_sub, 0, 0, 0).substringBefore("0")
+            fun lines() = texts().first { it.startsWith(sub) }
+            val at = lines()
+            press(KeyEvent.KEYCODE_BUTTON_R1)
+            frames(1000)
+            assertTrue("R1 after a touch left $at", inTouchMode && lines() != at)
             press(KeyEvent.KEYCODE_BUTTON_B)
             assertTrue("back, the title is out of view", whole(text("ghost_rep_title")))
             assertTrue("back, Read is out of view", page().any { it.label == text("ghost_rep_read") && it.whole })

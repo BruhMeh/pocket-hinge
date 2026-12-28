@@ -348,8 +348,8 @@ const val CONFIRM_HOLD_FRAMES = 12
 /** A page's own hint bar text, over the usual ones while it is set (the whole report's scroll keys). */
 val hintOverride = mutableStateOf<String?>(null)
 
-/** A page that takes L1 and R1 for itself (to page through a text) instead of changing the section. */
-val pageKeys = mutableStateOf(false)
+/** What L1 (-1) and R1 (1) do on a page that takes them (to page through a text) instead of changing the section. */
+var pageStep: ((Int) -> Unit)? = null
 
 /** How many [ConfirmBlock]s are open: the hint bar then says that B cancels. */
 val openConfirms = mutableIntStateOf(0)
