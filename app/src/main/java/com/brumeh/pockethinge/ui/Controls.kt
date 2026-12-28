@@ -22,6 +22,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -235,7 +236,7 @@ private fun SideOrStacked(content: @Composable () -> Unit) {
  * the focus, or in touch mode (after a tap; B keeps it) the focus goes. The next B goes back; with the keys put away
  * (⌄) B goes back at once.
  */
-@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun PadTextField(
     value: String,
@@ -260,7 +261,7 @@ fun PadTextField(
     val keysUp = androidx.compose.foundation.layout.WindowInsets.isImeVisible || hingeKeys
     val view = androidx.compose.ui.platform.LocalView.current
     val inputMode = LocalInputModeManager.current
-    BackHandler(enabled = inField && keysUp) {
+    val leave = {
         when (fieldBack(inputMode.inputMode == InputMode.Touch)) {
             FieldBack.RING -> runCatching { outer.requestFocus() }
             // The ring is a clickable, which refuses the focus in touch mode: the request fell through to the field and
@@ -268,6 +269,7 @@ fun PadTextField(
             FieldBack.CLEAR -> { allowed = false; focusManager.clearFocus() }
         }
     }
+    BackHandler(enabled = inField && keysUp) { leave() }
     LaunchedEffect(ask) { if (ask > 0) { withFrameNanos { }; runCatching { field.requestFocus() } } }
     Box(
         modifier.fillMaxWidth().focusRing(8).focusRequester(outer)
@@ -303,6 +305,10 @@ fun PadTextField(
                     if (it.isFocused) { inField = true; controls?.keep = field }
                     // Android keeps the keys marked shown after an editor loses the focus: a keyboard switched in later would open by itself.
                     else if (inField) { inField = false; allowed = false; hideKeys(view) }
+                }
+                // The pad's B, before the keyboard gets it: Gboard keeps the key and does nothing with it, so no Back followed.
+                .onInterceptKeyBeforeSoftKeyboard { e ->
+                    (keysUp && e.key == Key.ButtonB).also { if (it && e.type == KeyEventType.KeyDown) leave() }
                 }
                 // Up and Down leave the field (the pad has no other way out); A asks for the keys again (after ⌄). Enter
                 // stays the field's: a new line in a note, or the keyboard's action.
