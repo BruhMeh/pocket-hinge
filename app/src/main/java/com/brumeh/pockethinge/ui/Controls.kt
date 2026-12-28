@@ -9,6 +9,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -139,7 +140,7 @@ fun AppChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: Mod
 }
 
 /**
- * One choice out of a few, as equal-width chips. As many per row as fit at [minWidth] each, and
+ * One choice out of a few, as equal-width chips. As many per row as fit at [minWidth] each (wider at a larger font size), and
  * the rows balanced (four that fit three a row become two and two), so no label is cut.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -147,7 +148,8 @@ fun AppChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: Mod
 fun <T> ChoiceChips(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, minWidth: Dp = 104.dp, enabled: Boolean = true, start: FocusRequester? = null) {
     if (options.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val fit = ((maxWidth + FocusGap) / (minWidth + FocusGap)).toInt().coerceIn(1, options.size)
+        val least = minWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val fit = ((maxWidth + FocusGap) / (least + FocusGap)).toInt().coerceIn(1, options.size)
         val rows = (options.size + fit - 1) / fit
         val perRow = (options.size + rows - 1) / rows
         FlowRow(

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -405,7 +406,7 @@ private fun androidx.compose.foundation.layout.RowScope.StackTile(t: TileSpec) {
 }
 
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun androidx.compose.foundation.layout.RowScope.TileView(
     icon: ImageVector, word: String, state: String?, enabled: Boolean = true, onLongClick: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
@@ -420,8 +421,11 @@ private fun androidx.compose.foundation.layout.RowScope.TileView(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(icon, null, tint = TouchLo, modifier = Modifier.size(24.dp))
-        Text(word, color = TouchHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-        state?.let { Text(it, color = TouchLo, fontSize = 14.sp, maxLines = 1) }
+        // The state goes under the word when both do not fit side by side (a long word, a larger font size).
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(word, color = TouchHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.align(Alignment.CenterVertically).padding(end = if (state == null) 0.dp else 12.dp))
+            state?.let { Text(it, color = TouchLo, fontSize = 14.sp, maxLines = 1, modifier = Modifier.align(Alignment.CenterVertically)) }
+        }
     }
 }
 

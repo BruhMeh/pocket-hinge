@@ -55,6 +55,20 @@ class BottomPanelTest(private val lang: String, private val scale: Float) {
         nothingCut()
     }
 
+    /** The Controller tile's word and each of its states, side by side or one under the other, never cut. */
+    @Test fun controllerTileShowsEveryState() = panel {
+        wake()
+        val settings = org.robolectric.RuntimeEnvironment.getApplication().contentResolver
+        val lock = (org.robolectric.RuntimeEnvironment.getApplication() as com.brumeh.pockethinge.PocketHingeApp).controller
+        for ((value, state) in listOf("0" to "ctl_top", "2" to "ctl_bottom", "none" to "tile_follow")) {
+            android.provider.Settings.Global.putString(settings, "locked_focus_display_id", value)
+            FakeShell.answers["locked_focus_display_id"] = value
+            lock.refresh()
+            until("the tile says ${text(state)}") { page().any { it.label == "${text("tile_controller")} ${text(state)}" } }
+            nothingCut()
+        }
+    }
+
     @Test fun screensSheetOpensAndCloses() = panel {
         wake()
         tap(text("tile_screens"))

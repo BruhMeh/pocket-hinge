@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -591,7 +592,7 @@ private fun SideRail(
 ) {
     val inputMode = LocalInputModeManager.current
     var chosen by remember { mutableStateOf(false) }
-    val width by animateDpAsState(if (expanded) 204.dp else RAIL_WIDTH, tween(if (expanded) 160 else 120), label = "rail")
+    val width by animateDpAsState(if (expanded) 204.dp * LocalDensity.current.fontScale.coerceAtLeast(1f) else RAIL_WIDTH, tween(if (expanded) 160 else 120), label = "rail")
     LaunchedEffect(current) {
         // Once the picked section is laid out, focus moves into it (D-pad only).
         if (chosen) {
@@ -629,7 +630,7 @@ private fun SideRail(
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent)
                     // The ring alone marks focus: an accent fill under the accent ring hides it.
-                    .clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) {
+                    .selectable(on, remember { MutableInteractionSource() }, null, role = Role.Tab) {
                         // From this A on: a new page can take longer to compose than a quick second A takes to come.
                         if (inputMode.inputMode == InputMode.Keyboard) com.brumeh.pockethinge.ui.armClickGuard()
                         // The open section does not change, so nothing would reset [chosen]: move now.

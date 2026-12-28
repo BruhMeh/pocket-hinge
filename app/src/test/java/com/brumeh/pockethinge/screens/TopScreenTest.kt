@@ -73,6 +73,7 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
         for (i in 1..names.size) {
             press(KeyEvent.KEYCODE_BUTTON_R1)
             assertEquals("R1 number $i", names[i % names.size], section())
+            assertEquals("the section the rail says is open", listOf(names[i % names.size]), spots().filter { it.rail && it.selected == true }.map { it.label })
             focusOnPage("R1 to ${section()}")
         }
         press(KeyEvent.KEYCODE_BUTTON_L1)
