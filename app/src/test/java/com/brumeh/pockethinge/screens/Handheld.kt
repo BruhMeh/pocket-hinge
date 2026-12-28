@@ -434,7 +434,7 @@ class Handheld(
         file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    /** The section open now, by its page's title (the rail marks it by colour alone). */
+    /** The section open now, by its page's title. */
     fun section(): String? = SECTIONS.map(::text).firstOrNull { t -> runCatching { node(t) }.isSuccess }
 
     /** The hint bar's text: the lowest line of the window, under the page. */

@@ -432,7 +432,7 @@ class TopScreenTest(private val lang: String, private val scale: Float) {
             openReport()
             val mine = listOf("ghost_rep_read", "ghost_rep_names", "ghost_rep_share", "ghost_rep_close").map(::text)
             val w = walk()
-            val problems = w.problems(emptyList()).filter { p -> mine.any { it in p } || p.startsWith("focus lost") || p.startsWith("text cut") && "Configura" !in p }
+            val problems = w.problems(emptyList()).filter { p -> mine.any { it in p } || p.startsWith("focus lost") || p.startsWith("text cut") }
             assertEquals(emptyList<String>(), problems)
             assertTrue("the focus left the preview: ${w.stops}", w.stops.all { stop -> mine.any { it in stop } || stop.contains(text("ghost_rep_github")) })
         }
