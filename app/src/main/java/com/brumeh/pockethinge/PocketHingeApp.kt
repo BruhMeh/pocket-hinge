@@ -147,8 +147,9 @@ class PocketHingeApp : Application() {
         panel.sync()
     }
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     private fun guard() {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope.launch {
             start()
             // No shell yet (just after a restart, or Shizuku starting late): what start skipped runs once one shows.

@@ -110,6 +110,14 @@ abstract class Device(protected val rule: ComposeTestRule) : AutoCloseable {
 
     fun text(name: String): String = app.getString(app.resources.getIdentifier(name, "string", app.packageName).also { check(it != 0) { "no string $name" } })
 
+    /** Ends what the app runs in the background: past the test, it would find Android gone and fail the next one. */
+    protected fun endBackground() {
+        val job = org.robolectric.util.ReflectionHelpers.getField<kotlinx.coroutines.CoroutineScope>(app, "scope").coroutineContext[kotlinx.coroutines.Job]!!
+        job.cancel()
+        val end = System.nanoTime() + 5_000_000_000
+        while (!job.isCompleted && System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(1) }
+    }
+
     // --- time ---
 
     fun frame() {
@@ -349,6 +357,7 @@ class Handheld(
 
     override fun close() {
         controller.pause().stop().destroy()
+        endBackground()
         shadowOf(Looper.getMainLooper()).idle()
         // State written while closing: left pending, the next test waits for it without end.
         androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
@@ -685,6 +694,7 @@ class BottomPanel(rule: ComposeTestRule, lang: String = "en", scale: Float = 1f,
 
     override fun close() {
         controller.destroy()
+        endBackground()
         shadowOf(Looper.getMainLooper()).idle()
         androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
     }
