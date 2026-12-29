@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.10 (beta)
+## 0.9.10
 
 ### Changes
 - **The Ghost recorder tells the touchscreen's touches from Android's.** With root, each round reads the bottom touchscreen's own signal and says how many touches it reported and how many only Android saw (an app with special access can add touches of its own). It asks for one tap on the bottom screen after each restart to check that reading, and you can start without it.
