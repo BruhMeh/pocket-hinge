@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.10 (beta)
+
+### Changes
+- **The Ghost recorder tells the touchscreen's touches from Android's.** With root, each round reads the bottom touchscreen's own signal and says how many touches it reported and how many only Android saw (an app with special access can add touches of its own). It asks for one tap on the bottom screen after each restart to check that reading, and you can start without it.
+- **The Ghost recorder can send a detailed report.** Send report… shows what is in the report and what never is, lets you read all of it, and then saves a text file and a picture of the touch maps for Android's share menu, or opens the GitHub form. App names stay out unless you turn them on. Nothing leaves the DS until you choose one of the two.
+- **A fix for the turned motion sensor.** On AYANEO firmware older than 20261226, games that aim with motion have up and down swapped, and left and right too. With root, Input › Motion sensor fixes it and can undo it. The card doesn't show on 20261226, which sets the sensor right by itself.
+- **Peanuts Native, PokeDaisy and 3comp keep the bottom screen** for their own page; the panel no longer covers it.
+
+### Fixes
+- A game in Peanuts Native gets its own name in the panel and the guides, not the name of its update file.
+- With a game in picture-in-picture over another, the panel shows the full-screen game, and Mode, Fan and FPS target go to that game's profile.
+- A frontend's list that opens on the bottom over a game and takes the controller there, such as Jump's game switcher, is no longer under the panel.
+- A no longer presses a control that has scrolled out of view: the first A brings it back, the next one presses it.
+- B on the controller closes Gboard in Hinge's text fields; the next B goes back.
+- Turning Hinge's keyboard off no longer opens the other keyboard over the page.
+- With a larger font size, words in the Screenshots options, the side menu and the panel's Controller tile are no longer cut. The side menu tells a screen reader which section is open.
+- The Touch page no longer says a top screen below 120 Hz delays touches on the bottom one: it slows only the top.
+
+### For contributors
+- The device regression is one command that puts everything back, runs a failed area once more and ends with a short summary; its exit code tells a failure from an unstable check.
+- The top screen's pages and the bottom panel have screen tests that run on a computer.
+
 ## 0.9.9 (beta)
 
 ### Fixes
