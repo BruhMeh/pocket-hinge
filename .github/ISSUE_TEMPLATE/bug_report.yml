@@ -30,7 +30,7 @@ body:
         - Root (AYANEO's xsu)
         - Root (Magisk)
         - Shizuku
-        - None
+        - No system access
         - Not sure
   - type: dropdown
     id: area
